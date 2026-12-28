@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calculadora de progreso</title>
+<style>
+html{color-scheme:light dark}:root{--bg:#f4f6f5;--card:#fff;--ink:#17211e;--mut:#5b6965;--line:#d5ddda;--ac:#0b5d4e;--soft:#e2f0eb;--warn:#8a4b00;--wb:#fff1dc}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2320;--ink:#e8efec;--mut:#9fb0aa;--line:#33403b;--ac:#6fd0b7;--soft:#203a33;--warn:#ffc983;--wb:#3a2a12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:20px 16px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}.mut{color:var(--mut);font-size:14px}section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}label{font-size:14px;display:block}input,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:3px}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k div{background:var(--soft);border-radius:8px;padding:10px 12px}.k b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.k span{font-size:13px;color:var(--mut)}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:13px;color:var(--mut)}.cg{white-space:normal;min-width:190px}.tot td{font-weight:700}
+button{font:inherit;font-weight:600;border:1px solid var(--ac);background:var(--ac);color:var(--card);border-radius:6px;padding:9px 14px;cursor:pointer}button.s{background:none;color:var(--ac)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.w{background:var(--wb);color:var(--warn);border-radius:8px;padding:10px 12px;margin-top:12px}.d{background:var(--soft);border-radius:8px;padding:12px;margin-top:12px}[hidden]{display:none}svg{width:100%;height:auto;display:block}h3{font-size:15px;margin:16px 0 6px}
+</style></head><body><main>
+<h1>Calculadora de progreso</h1><p class="mut">Calcula cuánto comer y cuánto bajar conservando músculo. Registra tus medidas cada 15 días y ajusta.</p>
+<section><h2>Tus datos</h2><form class="f" id="fm">
+<label>Sexo<select id="sexo"><option value="h">Hombre</option><option value="m">Mujer</option></select></label>
+<label>Peso (kg)<input id="peso" type="number" step="0.1" min="40" max="250" value="108"></label>
+<label>Altura (cm)<input id="alt" type="number" min="130" max="220" value="185"></label>
+<label>Edad<input id="edad" type="number" min="18" max="90" value="36"></label>
+<label>Actividad<select id="act"><option value="1.4">Baja: 1-3 entrenos</option><option value="1.55" selected>Media: 4-6 entrenos, trabajo sentado</option><option value="1.7">Alta: 6 entrenos y trabajo activo</option></select></label>
+<label>Días de entreno por semana<input id="dias" type="number" min="1" max="7" value="6"></label>
+<label>Cintura en el ombligo (cm)<input id="cin" type="number" step="0.5" min="50" max="200" value="97" placeholder="Opcional"></label>
+<label>Cuello (cm)<input id="cue" type="number" step="0.5" min="25" max="70" value="47" placeholder="Opcional"></label>
+<label id="lcad" hidden>Cadera (cm)<input id="cad" type="number" step="0.5" min="60" max="200" placeholder="Opcional"></label>
+<label>% de grasa, si lo conoces<input id="gra" type="number" step="0.5" min="4" max="60" placeholder="Opcional"></label>
+<label>% de grasa objetivo<input id="obj" type="number" step="0.5" min="8" max="35" value="15"></label>
+<label>Masa magra que quieres (kg)<input id="mm" type="number" step="0.5" min="40" max="130" value="100"></label>
+<label>Ritmo<select id="def"><option value="0.10">Suave: 10 % menos</option><option value="0.15" selected>Moderado: 15 % menos</option><option value="0.20">Rápido: 20 % menos</option></select></label>
+<label>Proteína (g por kg)<input id="pro" type="number" step="0.1" min="1.4" max="2.6" value="2"></label></form><p class="mut" id="fg"></p></section>
+<section><h2>Tus números</h2><div class="k" id="kp"></div><div id="av"></div></section>
+<section><h2>Macros por comida</h2><div id="ms"></div><p class="mut">Pesos en crudo. Usa los mismos bloques del PDF: verdura, grasa del desayuno y fruta de los extras no cambian.</p></section>
+<section><h2>Cuándo llegarías</h2><p id="cu"></p><div class="t"><table id="pr"></table></div><p class="mut">Proyección ideal: supone que todo lo que bajas es grasa. En la práctica suele ir algo más lento.</p></section>
+<section><h2>Tu meta de masa magra</h2><div class="k" id="mk"></div><div id="mt"></div></section>
+<section><h2>Medición cada 15 días</h2><form class="f" id="fr"><label>Fecha<input id="mf" type="date" required></label><label>Peso medio (kg)<input id="mp" type="number" step="0.1" min="40" max="250" required></label><label>Cintura (cm)<input id="mc" type="number" step="0.5" min="50" max="200" required></label><label>Fuerza<select id="mz"><option value="1">Igual o mejor</option><option value="0">Peor en varios ejercicios</option></select></label></form>
+<div class="row"><button id="add" type="button">Guardar medición</button><button id="csv" type="button" class="s">Descargar CSV</button><span class="mut" id="msg" role="status"></span></div>
+<div id="dec"></div><div id="gr"></div><div class="t"><table id="hi"></table></div><p class="mut">Los datos se guardan solo en este navegador. Descarga el CSV de vez en cuando como copia.</p></section>
+<p class="mut">Estimación orientativa para adultos; no sustituye a un profesional. Consulta antes si tienes enfermedad renal, diabetes, hipertensión, un trastorno alimentario, estás en embarazo o tomas medicación.</p>
+</main><script>
+// ---- cálculo
+function calc(i){
+  const tmb=10*i.peso+6.25*i.alt-5*i.edad+(i.sexo==='h'?5:-161),gasto=tmb*i.act;
+  let g=i.gra,src='dato tuyo';
+  if(!g&&i.cin&&i.cue&&(i.sexo==='h'||i.cad)){const L=Math.log10;
+    if((i.sexo==='h'?i.cin:i.cin+i.cad)>i.cue)g=i.sexo==='h'?495/(1.0324-0.19077*L(i.cin-i.cue)+0.15456*L(i.alt))-450:495/(1.29579-0.35004*L(i.cin+i.cad-i.cue)+0.221*L(i.alt))-450;src='estimado con cintura y cuello'}
+  if(!(g>=4&&g<=60)){g=i.sexo==='h'?25:33;src='supuesto: pon tus medidas'}
+  const magra=i.peso*(1-g/100),meta=magra/(1-i.obj/100);
+  const media=gasto*(1-i.def)+(i.aj||0),desc=7-i.dias,ent=media+380*desc/7,des=ent-380;
+  const mac=k=>{const P=i.pro*i.peso,G=Math.max(.73*i.peso,k*.22/9);return{k,P,G,C:(k-4*P-9*G)/4}};
+  return{tmb,gasto,g,src,magra,meta,media,desc,ent:mac(ent),des:mac(des),ritmo:(gasto-media)*7/7700}
+}
+const REP={e:[['Desayuno','Bloque 1 o 2',59,76,28],['Comida','Bloque 3 o 4',61,77,24],['Extra 1','Bloque extra',21,30,1],['Extra 2','Bloque extra',21,30,1],['Cena','Bloque 3 o 4',61,77,24]],
+d:[['Desayuno','Bloque 1',59,76,28],['Comida','Bloque 3',61,77,24],['Extra 1','Extra sin fruta',20,5,1],['Extra 2','Extra sin fruta',20,5,1],['Cena','Bloque 5',55,48,23]]};
+function comidas(m,t){ // los extras son fijos; el resto se reparte entre las 3 comidas
+  const R=REP[t],big=[0,1,4],fx=[2,3],s=(j,a)=>a.reduce((x,r)=>x+R[r][j],0),q=[m.P,m.C,m.G];
+  return R.map((r,n)=>{const v=[2,3,4].map((j,z)=>fx.includes(n)?r[j]:r[j]/s(j,big)*(q[z]-s(j,fx)));return{n:r[0],b:r[1],P:v[0],C:v[1],G:v[2],k:4*v[0]+4*v[1]+9*v[2]}})
+}
+function decidir(a,b,primera){
+  const d=(new Date(b.f)-new Date(a.f))/864e5,r=(b.p-a.p)/d*7,c=b.c-a.c,pc=r/a.p*100;
+  const x={d,r,c};
+  if(d<10)return{...x,aj:0,t:'Espera',m:'Han pasado menos de 10 días. Es poco tiempo para decidir.'};
+  if(!b.z)return{...x,aj:200,t:'Sube 200 kcal',m:'Has perdido fuerza. Come algo más y revisa sueño y descarga.'};
+  if(pc<-.75)return primera?{...x,aj:0,t:'Mantén',m:'Bajas rápido, pero al principio suele ser agua. Si se repite en la próxima medición, sube calorías.'}:{...x,aj:200,t:'Sube 200 kcal',m:'Bajas demasiado rápido para proteger el músculo.'};
+  if(pc<=-.13)return{...x,aj:0,t:'Mantén',m:'Buen ritmo y fuerza conservada. No cambies nada.'};
+  if(c<=-1)return{...x,aj:0,t:'Mantén',m:'El peso apenas cambia, pero baja la cintura: estás recomponiendo.'};
+  return{...x,aj:-200,t:'Baja 200 kcal',m:'No bajan ni el peso ni la cintura lo suficiente. Antes comprueba que pesas el aceite y los frutos secos.'}
+}
+if(typeof module!=='undefined')module.exports={calc,comidas,decidir};
+// ---- interfaz
+if(typeof document!=='undefined'){(()=>{
+const $=x=>document.getElementById(x),n=(x,d=0)=>x.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}),r5=x=>Math.max(0,Math.round(x/5)*5),ID=['sexo','peso','alt','edad','act','dias','cin','cue','cad','gra','obj','mm','def','pro'];
+let st={v:{},aj:0,m:[],ap:''};try{st={...st,...JSON.parse(localStorage.getItem('progreso')||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem('progreso',JSON.stringify(st));return true}catch(e){return false}};
+ID.forEach(k=>{if(st.v[k]!=null)$(k).value=st.v[k]});
+const hoy=new Date();$('mf').value=new Date(hoy-hoy.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fe=(d)=>d.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}),pf=s=>new Date(s+'T12:00');
+function leer(){const i={aj:st.aj};ID.forEach(k=>i[k]=k==='sexo'?$(k).value:parseFloat($(k).value)||0);return i}
+function tabla(m,t,tt){const c=comidas(m,t),e=t==='d';return`<h3>${tt}: ${n(m.k)} kcal</h3><div class="t"><table><tr><th>Comida y gramos de referencia</th><th>Proteína</th><th>Carbos</th><th>Grasas</th><th>Kcal</th></tr>${c.map((x,j)=>{let g;
+ if(j===0)g=`2 proteínas de ${n(x.P*.34)} g P + ${r5((x.C-11)/.587)} g avena`;else if(j===2||j===3)g=e?'Proteína (20 g P)':'Proteína (20 g P) + fruta';else{const h=Math.max(0,x.C-12);g=`${r5((x.P-4-h*.185)/.225)} g pollo + ${r5(h/.8)} g arroz (o ${r5(h/.175)} g patata) + ${r5(15+x.G-(j===4&&e?23:24))} g aceite`}
+ return`<tr><td class="cg"><b>${x.n}</b> · ${x.b}<br><span class="mut">${g}</span></td><td><b>${n(x.P)} g</b></td><td>${n(x.C)} g</td><td>${n(x.G)} g</td><td>${n(x.k)}</td></tr>`}).join('')}<tr class="tot"><td>Total</td><td>${n(m.P)} g</td><td>${n(m.C)} g</td><td>${n(m.G)} g</td><td>${n(m.k)}</td></tr></table></div>`}
+function pinta(){
+ const i=leer();$('lcad').hidden=i.sexo==='h';
+ const ok=i.peso>=40&&i.peso<=250&&i.alt>=130&&i.alt<=220&&i.edad>=18&&i.edad<=90&&i.dias>=1&&i.dias<=7&&i.obj>=8&&i.obj<=35&&i.pro>=1.4&&i.pro<=2.6;
+ if(!ok){$('av').innerHTML='<p class="w">Revisa los datos: hay alguno vacío o fuera de rango. La calculadora es para mayores de 18 años.</p>';$('kp').innerHTML=$('ms').innerHTML=$('mk').innerHTML=$('mt').innerHTML=$('pr').innerHTML=$('cu').textContent='';return}
+ const r=calc(i);$('fg').textContent=`Grasa usada en el cálculo: ${n(r.g,1)} % (${r.src}). Las fórmulas de cinta métrica pueden fallar unos 3-4 puntos.`;
+ $('kp').innerHTML=[['Gasto diario',n(r.gasto)+' kcal'],['Media que comes',n(r.media)+' kcal'],['Proteína diaria',n(r.ent.P)+' g'],['Ritmo previsto',(r.ritmo>=0?'−':'+')+n(Math.abs(r.ritmo),2)+' kg/sem'],['Masa magra estimada',n(r.magra,1)+' kg'],['Peso al '+n(i.obj,1)+' % de grasa',n(r.meta,1)+' kg']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ const w=[];if(r.des.k<r.tmb)w.push('Algún día queda por debajo de tu metabolismo basal. Elige un ritmo más suave.');if(i.obj<(i.sexo==='h'?10:18))w.push('Ese porcentaje objetivo es muy bajo y difícil de mantener.');if(r.des.C<80)w.push('Quedan muy pocos carbohidratos para entrenar fuerte.');if(i.peso/(i.alt/100)**2<20)w.push('Tu peso ya es bajo para tu altura: no conviene hacer déficit.');
+ $('av').innerHTML=w.map(x=>`<p class="w">${x}</p>`).join('')+(st.aj?`<p class="d">Ajuste aplicado: ${st.aj>0?'+':'−'}${Math.abs(st.aj)} kcal al día. <button class="s" id="rs" type="button">Quitar ajuste</button></p>`:'');
+ if($('rs'))$('rs').onclick=()=>{st.aj=0;st.ap='';save();pinta()};
+ $('ms').innerHTML=tabla(r.ent,'e','Día de entreno')+(r.desc?tabla(r.des,'d','Día de descanso'):'');
+ let p=i.peso,q=0,rows=[],fin=null;const ini=new Date();
+ if(r.meta<p&&r.ritmo>.03){while(q<60){const c=calc({...i,peso:p,gra:r.g});const b=c.ritmo*15/7;rows.push([q,p]);if(p-b<=r.meta){fin=q*15+(p-r.meta)/(b/15);break}if(b<.05)break;p-=b;q++}}
+ if(fin!=null){const D=new Date(+ini+fin*864e5);$('cu').innerHTML=`Llegarías a unos <b>${n(r.meta,1)} kg</b> alrededor del <b>${fe(D)}</b> (unas ${n(Math.ceil(fin/7))} semanas), conservando tus ${n(r.magra,1)} kg magros.`;rows.push([fin/15,r.meta])}
+ else $('cu').textContent=r.meta>=i.peso?'Ya estás en tu porcentaje objetivo o por debajo. Toca mantener o subir calorías poco a poco.':'Con este ritmo no se alcanza el objetivo en un plazo razonable.';
+ const lm=x=>100*(1-r.magra/x),sel=rows.length>9?rows.filter((_,j)=>j<8||j===rows.length-1):rows;
+ $('pr').innerHTML=rows.length?'<tr><th>Medición</th><th>Fecha</th><th>Peso previsto</th><th>Grasa prevista</th></tr>'+sel.map(x=>`<tr><td>Día ${n(Math.round(x[0]*15))}</td><td>${fe(new Date(+ini+x[0]*15*864e5))}</td><td>${n(x[1],1)} kg</td><td>${n(lm(x[1]),1)} %</td></tr>`).join(''):'';
+ if(i.mm)masa(i,r);hist(r)}
+function masa(i,r){const h2=(i.alt/100)**2,ff=x=>x/h2,top=i.sexo==='h'?25:22,tm=top*h2,f=i.mm-r.magra,o=1-i.obj/100;
+ $('mk').innerHTML=[['Masa magra hoy (estimada)',n(r.magra,1)+' kg'],['Tu meta',n(i.mm,1)+' kg'],['Te faltan',n(Math.max(0,f),1)+' kg'],['FFMI hoy → meta',n(ff(r.magra),1)+' → '+n(ff(i.mm),1)],['Peso con esa meta al '+n(i.obj,1)+' %',n(i.mm/o,1)+' kg'],['Referencia natural alta',n(tm,1)+' kg magros']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ let t=f<=0?'<p class="d">Ya estás en esa masa magra según la estimación. Toca conservarla mientras bajas grasa.</p>':`<p class="d">Ganando 1-2 kg de músculo al año, algo habitual con experiencia, tardarías entre ${n(Math.ceil(f/2))} y ${n(Math.ceil(f))} años.</p>`;
+ if(ff(i.mm)>top)t+=`<p class="w">Tu meta supera la referencia natural habitual (FFMI ${top}). ${r.magra<tm?`Meta intermedia: ${n(tm,1)} kg magros, que son ${n(tm/o,1)} kg de peso al ${n(i.obj,1)} % de grasa.`:`Según tus medidas ya estás en esa zona alta: conserva lo que tienes y suma 1 kg magro cada vez. Confirma el dato con una DEXA si puedes.`}</p>`;
+ $('mt').innerHTML=t+'<p class="mut">FFMI es la masa magra dividida por la altura al cuadrado. La referencia orienta: hay personas que la superan.</p>'}
+function hist(r){const m=st.m;$('dec').innerHTML=$('gr').innerHTML='';
+ if(!m.length){$('hi').innerHTML='';$('dec').innerHTML='<p class="d">Guarda tu primera medición hoy. Con la segunda, dentro de 15 días, te diré si mantener, subir o bajar.</p>';return}
+ if(m.length>1){const a=m[m.length-2],b=m[m.length-1],d=decidir(a,b,m.length===2),id=a.f+b.f;
+  $('dec').innerHTML=`<div class="d"><b>${d.t}.</b> ${d.m}<br><span class="mut">En ${n(d.d)} días: ${n(b.p-a.p,1)} kg y ${n(d.c,1)} cm de cintura (${n(d.r,2)} kg por semana).</span>${d.aj&&st.ap!==id?`<div class="row"><button id="ap" type="button">Aplicar ${d.aj>0?'+':'−'}200 kcal</button></div>`:d.aj?'<br>Ajuste ya aplicado.':''}</div>`;
+  if($('ap'))$('ap').onclick=()=>{st.aj+=d.aj;st.ap=id;save();pinta()};
+  const t=m.map(x=>+pf(x.f)),P=m.map(x=>x.p),x0=t[0],x1=t[t.length-1],lo=Math.min(...P)-.5,hi=Math.max(...P)+.5,X=v=>45+(v-x0)/(x1-x0||1)*535,Y=v=>15+(hi-v)/(hi-lo)*130;
+  $('gr').innerHTML=`<h3>Evolución del peso</h3><svg viewBox="0 0 600 175" role="img" aria-label="Peso de ${n(P[0],1)} a ${n(P[P.length-1],1)} kg"><line x1="45" x2="580" y1="150" y2="150" stroke="var(--line)"/><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${m.map((x,j)=>X(t[j])+','+Y(x.p)).join(' ')}"/>${m.map((x,j)=>`<circle cx="${X(t[j])}" cy="${Y(x.p)}" r="4" fill="var(--ac)"><title>${fe(pf(x.f))}: ${n(x.p,1)} kg</title></circle>`).join('')}<g fill="var(--mut)" font-size="12"><text x="2" y="${Y(hi-.5)+4}">${n(hi-.5,1)}</text><text x="2" y="${Y(lo+.5)+4}">${n(lo+.5,1)}</text><text x="45" y="168">${fe(pf(m[0].f))}</text><text x="580" y="168" text-anchor="end">${fe(pf(m[m.length-1].f))}</text></g></svg>`}
+ $('hi').innerHTML='<tr><th>Fecha</th><th>Peso</th><th>Cambio</th><th>Cintura</th><th>Cambio</th><th>Fuerza</th><th></th></tr>'+m.map((x,j)=>{const a=m[j-1],s=(v,u)=>(v>0?'+':'')+n(v,1)+u;return`<tr><td>${fe(pf(x.f))}</td><td>${n(x.p,1)} kg</td><td>${a?s(x.p-a.p,' kg'):'—'}</td><td>${n(x.c,1)} cm</td><td>${a?s(x.c-a.c,' cm'):'—'}</td><td>${x.z?'Igual o mejor':'Peor'}</td><td><button class="s" type="button" data-j="${j}">Borrar</button></td></tr>`}).join('');
+ $('hi').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(confirm('¿Borrar esta medición?')){st.m.splice(+b.dataset.j,1);save();pinta()}})}
+$('fm').addEventListener('input',()=>{ID.forEach(k=>st.v[k]=$(k).value);save();pinta()});$('fm').onsubmit=$('fr').onsubmit=e=>e.preventDefault();
+$('add').onclick=()=>{if(!$('fr').reportValidity())return;const x={f:$('mf').value,p:+$('mp').value,c:+$('mc').value,z:+$('mz').value};st.m=st.m.filter(y=>y.f!==x.f).concat(x).sort((a,b)=>a.f<b.f?-1:1);const u=st.m[st.m.length-1];$('peso').value=u.p;$('cin').value=u.c;st.v.peso=u.p;st.v.cin=u.c;const ok=save();$('msg').textContent=ok?'Guardado. He actualizado tu peso y cintura arriba.':'Añadido, pero este navegador no permite guardar. Descarga el CSV.';pinta()};
+$('csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufefffecha;peso_kg;cintura_cm;fuerza\n'+st.m.map(x=>[x.f,String(x.p).replace('.',','),String(x.c).replace('.',','),x.z?'igual o mejor':'peor'].join(';')).join('\n')],{type:'text/csv'}));a.download='mediciones.csv';a.click()};
+pinta()})()}
+</script></body></html>

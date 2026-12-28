@@ -1,0 +1,215 @@
+'use client';
+
+import type { Phase } from 'src/types/progress';
+
+import { useMemo, useState } from 'react';
+
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import TableRow from '@mui/material/TableRow';
+import MenuItem from '@mui/material/MenuItem';
+import TableCell from '@mui/material/TableCell';
+import TextField from '@mui/material/TextField';
+import AlertTitle from '@mui/material/AlertTitle';
+import Typography from '@mui/material/Typography';
+
+import { point, PHASE_NAMES } from 'src/lib/projection';
+import { useProgress } from 'src/store/progress-context';
+import { ffmi, targets, simulate } from 'src/lib/nutrition';
+import { num, fDate, toISO, fMonth, addDays, daysBetween } from 'src/lib/format';
+
+import { Label } from 'src/components/label';
+import { toast } from 'src/components/snackbar';
+import { Iconify } from 'src/components/iconify';
+import { ConfirmDialog } from 'src/components/custom-dialog';
+
+import { Page } from '../common/ui';
+import { DataTable } from '../common/data-table';
+import { LineChart } from '../common/line-chart';
+import { AccentCard, AccentShape } from '../common/widgets';
+
+// ----------------------------------------------------------------------
+
+const RATES = [1, 1.5, 2];
+const PHASE_COLORS = { deficit: 'info', maintenance: 'warning', surplus: 'success' } as const;
+const PHASES: Phase[] = ['deficit', 'maintenance', 'surplus'];
+
+export function GoalView() {
+  const { state, update, latest } = useProgress();
+  const { profile, phase } = state;
+  const [pending, setPending] = useState<Phase | null>(null);
+  const { goalLeanMin, goalLeanMax, targetBodyFat, leanGainPerYear } = profile;
+  const today = toISO(new Date());
+
+  const { lean, fat, weight } = latest;
+
+  const scenarios = useMemo(
+    () =>
+      lean === null
+        ? []
+        : RATES.map((rate) => ({
+            rate,
+            min: simulate(profile, weight, lean, goalLeanMin, rate),
+            max: simulate(profile, weight, lean, goalLeanMax, rate),
+          })),
+    [profile, weight, lean, goalLeanMin, goalLeanMax]
+  );
+
+  if (lean === null || fat === null) {
+    return (
+      <Page title="Objetivo y fases">
+        <Alert severity="warning">Revisa cintura y cuello en la última medición: no se puede estimar tu masa magra.</Alert>
+      </Page>
+    );
+  }
+
+  const route = simulate(profile, weight, lean, goalLeanMax, leanGainPerYear);
+  const dateOf = (week: number) => addDays(latest.date, week * 7);
+  const years = (s: { weeks: number; reached: boolean }) => (s.reached ? `${num(s.weeks / 52, 1)} años` : 'Más de 25 años');
+
+  const next: { phase: Phase; text: string } | null =
+    phase === 'deficit' && fat <= targetBodyFat
+      ? { phase: 'maintenance', text: `Ya estás en torno al ${num(targetBodyFat)} % de grasa. Toca mantener dos semanas.` }
+      : phase === 'maintenance' && daysBetween(state.phaseStart, today) >= 14
+        ? { phase: 'surplus', text: 'Llevas dos semanas manteniendo. Puedes empezar a subir despacio.' }
+        : phase === 'surplus' && fat >= targetBodyFat + 3
+          ? { phase: 'deficit', text: `Has llegado al ${num(targetBodyFat + 3)} % de grasa. Toca una definición corta.` }
+          : null;
+
+  const changePhase = () => {
+    if (!pending) return;
+    update((prev) => ({
+      ...prev,
+      phase: pending,
+      // Una medición de hace 3 días o menos vale como punto de partida
+      phaseStart: daysBetween(latest.date, today) <= 3 ? latest.date : today,
+    }));
+    toast.success(`Fase cambiada a ${PHASE_NAMES[pending].toLowerCase()}`);
+    setPending(null);
+  };
+
+  return (
+    <Page
+      title={`Objetivo: ${num(goalLeanMin)}–${num(goalLeanMax)} kg de masa magra`}
+      description="Se avanza por ciclos: definir hasta bajar la grasa, mantener dos semanas y subir despacio. Así cada kilo nuevo es músculo en la mayor proporción posible."
+    >
+      <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
+        <AccentCard icon="solar:dumbbell-large-minimalistic-bold" color="secondary" label="Masa magra ahora" value={`${num(lean, 1)} kg`} detail={`FFMI ${num(ffmi(lean, profile.height), 1)}`} />
+        <AccentCard icon="solar:flag-bold" color="primary" label={`Falta hasta ${num(goalLeanMin)} kg`} value={`${num(Math.max(0, goalLeanMin - lean), 1)} kg`} detail={`FFMI ${num(ffmi(goalLeanMin, profile.height), 1)}`} />
+        <AccentCard icon="solar:cup-star-bold" color="warning" label={`Falta hasta ${num(goalLeanMax)} kg`} value={`${num(Math.max(0, goalLeanMax - lean), 1)} kg`} detail={`FFMI ${num(ffmi(goalLeanMax, profile.height), 1)}`} />
+        <AccentCard icon="solar:user-id-bold" color="info" label={`Peso en la báscula al ${num(targetBodyFat)} %`} value={`${num(goalLeanMin / (1 - targetBodyFat / 100))}–${num(goalLeanMax / (1 - targetBodyFat / 100))} kg`} detail="Lo que pesarías con el objetivo cumplido" />
+      </Box>
+
+      <Alert severity="warning" sx={{ my: 3 }}>
+        <AlertTitle>Es un objetivo muy por encima de lo habitual</AlertTitle>
+        En natural, pocas personas pasan de un FFMI de 25–26, y tu objetivo pide {num(ffmi(goalLeanMin, profile.height), 0)}–{num(ffmi(goalLeanMax, profile.height), 0)}. El plan va en esa dirección sin sacrificar músculo, pero no puedo asegurarte que llegues. Además, la cinta puede fallar 3–4 puntos de grasa: una DEXA te diría de cuánta masa magra partes de verdad.
+      </Alert>
+
+      <Card sx={{ p: 3, mb: 3 }}>
+        <AccentShape color={PHASE_COLORS[phase]} />
+        <Typography variant="h6" sx={{ gap: 1, mb: 1, display: 'flex', alignItems: 'center' }}>Fase actual <Label color={PHASE_COLORS[phase]}>{PHASE_NAMES[phase]}</Label></Typography>
+        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+          Desde el {fDate(state.phaseStart)}. {next ? next.text : { deficit: `Sigue hasta llegar al ${num(targetBodyFat)} % de grasa (ahora ${num(fat, 1)} %).`, maintenance: 'Mantén dos semanas para recuperar fuerza y conocer tu gasto real.', surplus: `Sigue subiendo despacio hasta el ${num(targetBodyFat + 3)} % de grasa.` }[phase]}
+        </Typography>
+        <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
+          {PHASES.map((p) => (
+            <Button key={p} disabled={p === phase} color={next?.phase === p ? 'primary' : 'inherit'} variant={next?.phase === p ? 'contained' : 'outlined'} startIcon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />} onClick={() => setPending(p)}>
+              Pasar a {PHASE_NAMES[p].toLowerCase()}
+            </Button>
+          ))}
+        </Box>
+      </Card>
+
+      <Box sx={{ mb: 3 }}>
+        <DataTable
+          title="Cuánto puede tardar"
+          subheader="Según el músculo que ganes en un año de volumen. A tu nivel, entre 1 y 1,5 kg ya es muy buen resultado."
+          headCells={[
+            { id: 'rate', label: 'Ritmo en volumen' },
+            { id: 'min', label: `Hasta ${num(goalLeanMin)} kg` },
+            { id: 'max', label: `Hasta ${num(goalLeanMax)} kg` },
+          ]}
+          rows={scenarios.map((s) => (
+            <TableRow hover key={s.rate} selected={s.rate === leanGainPerYear}>
+              <TableCell sx={{ typography: 'subtitle2' }}>{num(s.rate, 1)} kg de músculo al año</TableCell>
+              <TableCell>{years(s.min)}</TableCell>
+              <TableCell>{years(s.max)}</TableCell>
+            </TableRow>
+          ))}
+          footer={
+            <Typography variant="body2" sx={{ p: 3, color: 'text.secondary' }}>
+              Incluye el tiempo que pasas definiendo, en el que solo cuento con conservar músculo. El cálculo supone un ritmo constante, pero lo normal es ganar cada vez menos: toma estos plazos como el mejor caso.
+            </Typography>
+          }
+        />
+      </Box>
+
+      {route.blocks.length > 0 && (
+        <>
+          <Box sx={{ mb: 3 }}>
+            <LineChart
+              title="Camino previsto"
+              subheader={`Simulación ganando ${num(leanGainPerYear, 1)} kg de músculo por año de volumen`}
+              unit="kg"
+              height={340}
+              series={[
+                { name: 'Masa magra', data: [point(latest.date, lean), ...route.blocks.map((b) => point(dateOf(b.endWeek), b.endLean))] },
+                { name: 'Peso total', data: [point(latest.date, weight), ...route.blocks.map((b) => point(dateOf(b.endWeek), b.endWeight))] },
+              ]}
+            />
+          </Box>
+          <DataTable
+            title="Tus próximas fases"
+            subheader="Fechas y macros orientativos: se recalculan con cada medición"
+            minWidth={1040}
+            action={
+              <TextField
+                select
+                size="small"
+                label="Ritmo"
+                value={leanGainPerYear}
+                onChange={(e) => update((p) => ({ ...p, profile: { ...p.profile, leanGainPerYear: Number(e.target.value) } }))}
+                sx={{ minWidth: 130 }}
+              >
+                {RATES.map((r) => <MenuItem key={r} value={r}>{num(r, 1)} kg/año</MenuItem>)}
+              </TextField>
+            }
+            headCells={[
+              { id: 'phase', label: 'Fase' },
+              { id: 'dates', label: 'Fechas' },
+              { id: 'weeks', label: 'Semanas' },
+              { id: 'weight', label: 'Peso' },
+              { id: 'fat', label: 'Grasa al final' },
+              { id: 'kcal', label: 'Kcal entreno / descanso' },
+              { id: 'macros', label: 'P / C / G entreno' },
+            ]}
+            rows={route.blocks.slice(0, 7).map((b) => {
+              const t = targets(profile, b.startWeight, b.phase, state.adjustment);
+              return (
+                <TableRow hover key={b.startWeek} sx={{ '& td': { whiteSpace: 'nowrap' } }}>
+                  <TableCell><Label color={PHASE_COLORS[b.phase]}>{PHASE_NAMES[b.phase]}</Label></TableCell>
+                  <TableCell>{fMonth(dateOf(b.startWeek))} – {fMonth(dateOf(b.endWeek))}</TableCell>
+                  <TableCell>{b.endWeek - b.startWeek}</TableCell>
+                  <TableCell>{num(b.startWeight, 1)} → {num(b.endWeight, 1)} kg</TableCell>
+                  <TableCell>{num(b.endBodyFat, 1)} %</TableCell>
+                  <TableCell>{num(t.training.kcal)} / {num(t.rest.kcal)}</TableCell>
+                  <TableCell>{num(t.training.p)} / {num(t.training.c)} / {num(t.training.f)} g</TableCell>
+                </TableRow>
+              );
+            })}
+          />
+        </>
+      )}
+
+      <ConfirmDialog
+        open={!!pending}
+        onClose={() => setPending(null)}
+        title="Cambiar de fase"
+        content={pending && `Pasarás a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
+        action={<Button variant="contained" onClick={changePhase}>Cambiar fase</Button>}
+      />
+    </Page>
+  );
+}
