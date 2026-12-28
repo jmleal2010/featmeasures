@@ -22,6 +22,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/badges.ts`: insignias y sus niveles. No se guardan: se calculan con las mediciones, las fotos y el registro diario.
 - `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal y simulación por fases.
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
+- `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
 - `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).
 - `src/sections/clients/client-panel.tsx`: ventana lateral del cliente.
 - `src/sections/*`: una carpeta por pantalla.

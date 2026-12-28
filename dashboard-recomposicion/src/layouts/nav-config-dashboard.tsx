@@ -66,6 +66,7 @@ export const navData: NavSectionProps['data'] = [
     subheader: 'Servicios',
     items: [
       { title: 'Planes', path: paths.dashboard.plans, icon: ICONS.course },
+      { title: 'Rutinas', path: paths.dashboard.routines, icon: ICONS.job },
       { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
     ],
   },
@@ -105,6 +106,7 @@ export function useNavData(): NavSectionProps['data'] {
           { title: 'Historial y fotos', path: links.history, icon: ICONS.blog },
           { title: 'Calculadora', path: links.calculator, icon: ICONS.params },
           { title: 'Archivos y copia', path: links.files, icon: ICONS.file },
+          { title: 'Configuración', path: links.settings, icon: ICONS.user },
         ].slice(0, tracked ? undefined : 1), // sin sus medidas no hay nada más que enseñar
       },
       ...others,

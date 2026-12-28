@@ -58,7 +58,7 @@ export function ClientFilesView() {
         <ClientFilesTable client={client} />
         <BaseDocuments />
         <BackupCard
-          subheader="Su ficha, mediciones, hábitos, comidas, fotos, archivos, citas y cobros. Lleva también tus notas privadas: tenlo en cuenta si la compartes."
+          subheader="Su ficha, mediciones, hábitos, comidas, rutinas, fotos, archivos, citas y cobros. Lleva también tus notas privadas: tenlo en cuenta si la compartes."
           onDownload={() => downloadClient(state, client)}
           onFile={handleFile}
         />

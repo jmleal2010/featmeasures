@@ -12,8 +12,9 @@ import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { todayISO } from 'src/lib/coach';
+import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
-import { PLAN, dayDelta, trainsOn } from 'src/lib/plan';
+import { dayDelta, trainsOn } from 'src/lib/plan';
 import { useProgress } from 'src/store/progress-context';
 import { fDate, parseISO, daysBetween } from 'src/lib/format';
 
@@ -42,7 +43,8 @@ export function useToday() {
     macros: sumMacros(meals.map(diet.mealMacros)),
     // Si se han quitado comidas del día, sus marcas ya no cuentan
     done: (state.doneMeals[today] ?? []).filter((i) => i < meals.length),
-    routine: trainsOn(state, weekday) ? PLAN.routine[weekday] : null,
+    trains: trainsOn(state, weekday),
+    session: sessionOn(state, weekday),
   };
 }
 

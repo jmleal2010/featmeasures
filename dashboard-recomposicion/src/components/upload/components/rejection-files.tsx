@@ -32,7 +32,7 @@ export function RejectionFiles({ files, sx, className, ...other }: RejectionFile
             </ItemTitle>
 
             {errors.map((error) => (
-              <ItemCaption key={error.code}>- {error.code === 'file-invalid-type' ? 'Tipo de archivo no admitido' : error.message}</ItemCaption>
+              <ItemCaption key={error.code}>- {error.code === 'file-invalid-type' ? 'Tipo de archivo no admitido' : error.code === 'file-too-large' ? 'Pesa demasiado' : error.message}</ItemCaption>
             ))}
           </ListItem>
         );

@@ -9,6 +9,9 @@ export const PHASE_NAMES: Record<Phase, string> = {
   surplus: 'Volumen limpio',
 };
 
+export const PHASES: Phase[] = ['deficit', 'maintenance', 'surplus'];
+export const PHASE_COLORS = { deficit: 'info', maintenance: 'warning', surplus: 'success' } as const;
+
 /** Peso previsto cada 15 días, sin contar los cambios de agua. */
 export function expectedWeights(profile: Profile, phase: Phase, start: string, weight: number, checks = 4) {
   const list = [{ date: start, weight }];

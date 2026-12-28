@@ -14,6 +14,7 @@ import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
 import { num, fDate } from 'src/lib/format';
+import { restLabel } from 'src/lib/routine';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useProgress } from 'src/store/progress-context';
@@ -41,7 +42,7 @@ import { RadialsWidget, SummaryWidget } from '../dashboard/widgets';
 /** Panel de un cliente: el mismo esquema que el panel general, con sus datos */
 export function OverviewView() {
   const { client, state, latest, target } = useProgress();
-  const { started, rest, meals, macros, done, routine } = useToday();
+  const { started, rest, meals, macros, done, trains, session } = useToday();
   const links = paths.client(client.id);
   const [open, setOpen] = useState(false);
 
@@ -55,7 +56,7 @@ export function OverviewView() {
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h4" component="h1">Panel de {client.name}</Typography>
           <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
-            En {PHASE_NAMES[state.phase].toLowerCase()}, con {num(target.average)} kcal de media. Hoy toca {routine ? routine.name : 'descanso'}.
+            En {PHASE_NAMES[state.phase].toLowerCase()}, con {num(target.average)} kcal de media. Hoy toca {session ? session.name : trains ? 'entrenar' : 'descanso'}.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>Nueva medición</Button>
@@ -113,25 +114,25 @@ export function OverviewView() {
             <Card>
               <CardHeader
                 title="Entrenamiento de hoy"
-                subheader={routine ? routine.name : 'Hoy descansa'}
+                subheader={session ? session.name : trains ? 'Día de entreno' : 'Hoy descansa'}
                 action={<Button component={RouterLink} href={links.routine} size="small">Ver rutina</Button>}
               />
               <Stack component="ul" spacing={2} sx={{ p: 3, m: 0, listStyle: 'none' }}>
-                {routine ? (
-                  routine.exercises.map((e) => (
-                    <Box component="li" key={e.name} sx={{ gap: 2, display: 'flex', alignItems: 'center' }}>
+                {session ? (
+                  session.exercises.map((e) => (
+                    <Box component="li" key={e.id} sx={{ gap: 2, display: 'flex', alignItems: 'center' }}>
                       <Box sx={{ width: 40, height: 40, flexShrink: 0, display: 'flex', borderRadius: 1.25, alignItems: 'center', color: 'primary.main', justifyContent: 'center', bgcolor: 'background.neutral' }}>
                         <Iconify icon="solar:dumbbell-large-minimalistic-bold" />
                       </Box>
                       <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="subtitle2">{e.name}</Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{e.muscle}</Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{[e.muscle, e.rest !== undefined && `Descanso ${restLabel(e.rest)}`].filter(Boolean).join(' · ')}</Typography>
                       </Box>
                       <Label color="info">{e.sets} × {e.reps}</Label>
                     </Box>
                   ))
                 ) : (
-                  <Typography component="li" variant="body2">Sin sesión programada para hoy.</Typography>
+                  <Typography component="li" variant="body2">{trains ? 'Su rutina no tiene sesión para hoy: tiene menos sesiones que días de entreno.' : 'Sin sesión programada para hoy.'}</Typography>
                 )}
               </Stack>
             </Card>

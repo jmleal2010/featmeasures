@@ -16,6 +16,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
+import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
 import { PLAN, dayKey, dayDelta, trainsOn } from 'src/lib/plan';
@@ -49,6 +50,7 @@ export function PlanView() {
     return { rest, delta, writtenAsRest: d.rest, meals: diet.adaptMeals(d.meals, delta, d.delta) };
   });
   const selected = days[day];
+  const session = sessionOn(state, day);
   const date = addDays(state.planStart, cycle * 35 + week * 7 + day);
 
   const [editing, setEditing] = useState<number | null>(null); // -1 es una comida nueva
@@ -108,7 +110,7 @@ export function PlanView() {
         <Card>
           <CardHeader
             title={`${DAYS[day]}, ${fDate(date)}`}
-            subheader={selected.rest ? 'Día de descanso' : `Día de entrenamiento: ${PLAN.routine[day].name}`}
+            subheader={selected.rest ? 'Día de descanso' : `Día de entrenamiento${session ? `: ${session.name}` : ''}`}
           />
           <Box sx={{ px: 3, pt: 2, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
             <Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing(-1)}>Añadir comida</Button>

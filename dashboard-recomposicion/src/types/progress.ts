@@ -1,3 +1,4 @@
+import type { Routine } from './routine';
 import type { CustomDiet } from './plan';
 
 export type Sex = 'h' | 'm';
@@ -71,8 +72,12 @@ export type AppState = {
   appliedDecisions: string[];
   measurements: Measurement[];
   doneMeals: Record<string, number[]>;
-  /** Días con entrenamiento: 0 = lunes … 5 = sábado. Sin valor: los seis. */
+  /** Días con entrenamiento: 0 = lunes … 6 = domingo. Sin valor: de lunes a sábado. */
   routineDays?: number[];
+  /** Rutinas propias del cliente, creadas para él o copiadas de una plantilla */
+  routines?: Routine[];
+  /** La que sigue ahora. Sin valor: la rutina base. */
+  activeRoutine?: string;
   habits?: Record<string, HabitDay>;
   /** Cada cambio de metas, del más antiguo al más reciente */
   goals?: Goals[];

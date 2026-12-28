@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 
 import { bodyFat } from './nutrition';
 import { changeGoals } from './habits';
+import { activeRoutine } from './routine';
 import { PHASE_NAMES } from './projection';
 import { toISO, addDays, daysBetween } from './format';
 
@@ -207,6 +208,8 @@ export function logChanges(client: TrackedClient, next: AppState): Client {
   const rest = ({ profile }: AppState) => JSON.stringify({ ...profile, trainingDays: 0 });
   if (rest(prev) !== rest(next)) result = logOnce(result, 'Perfil y objetivos actualizados');
   if (String(prev.routineDays) !== String(next.routineDays)) result = logOnce(result, 'Días de entreno actualizados');
+  if (prev.activeRoutine !== next.activeRoutine) result = withLog(result, `Rutina en uso: ${activeRoutine(next).name}`);
+  else if (prev.routines !== next.routines) result = logOnce(result, 'Rutinas actualizadas');
   if (prev.diet !== next.diet) result = logOnce(result, 'Comidas personalizadas');
   return result;
 }

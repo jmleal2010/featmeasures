@@ -46,6 +46,25 @@ export async function readPhoto(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82);
 }
 
+const AVATAR_SIDE = 192;
+
+/** Recorta el centro en cuadrado. Queda en unos pocos KB, así que se guarda con los datos del cliente. */
+export async function readAvatar(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = AVATAR_SIDE;
+  canvas.height = AVATAR_SIDE;
+  const context = canvas.getContext('2d')!;
+  // Un PNG transparente saldría con el fondo negro
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, AVATAR_SIDE, AVATAR_SIDE);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, AVATAR_SIDE, AVATAR_SIDE);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
 export function usePhoto(id: string) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {

@@ -7,6 +7,7 @@ export const paths = {
     clients: `${ROOT}/clientes`,
     calendar: `${ROOT}/calendario`,
     plans: `${ROOT}/planes`,
+    routines: `${ROOT}/rutinas`,
     subscriptions: `${ROOT}/suscripciones`,
     billing: `${ROOT}/facturacion`,
     files: `${ROOT}/archivos`,
@@ -26,6 +27,7 @@ export const paths = {
       routine: `${base}/rutina`,
       calculator: `${base}/calculadora`,
       files: `${base}/archivos`,
+      settings: `${base}/configuracion`,
     };
   },
 };

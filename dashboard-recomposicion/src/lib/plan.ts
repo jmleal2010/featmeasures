@@ -30,12 +30,13 @@ export const planDelta = (training: Macros): Macros => ({
   f: training.f - BASE_MACROS.f,
 });
 
-export const trainsOn = (state: AppState, weekday: number) =>
-  weekday < 6 && (state.routineDays ?? [0, 1, 2, 3, 4, 5]).includes(weekday);
+export const trainingDaysOf = (state: AppState) => state.routineDays ?? [0, 1, 2, 3, 4, 5];
+
+export const trainsOn = (state: AppState, weekday: number) => trainingDaysOf(state).includes(weekday);
 
 /** Reparto habitual para un número de sesiones por semana. */
 export const routineDaysFor = (count: number) =>
-  ({ 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] })[count] ?? [0, 1, 2, 3, 4, 5];
+  ({ 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 7: [0, 1, 2, 3, 4, 5, 6] })[count] ?? [0, 1, 2, 3, 4, 5];
 
 /**
  * Diferencia con la que se adapta un día. El menú escrito como descanso (el del domingo) ya lleva

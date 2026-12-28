@@ -60,6 +60,7 @@ export function ClientLayout({ id, children }: { id: string; children: React.Rea
     ['Historial y fotos', links.history],
     ['Calculadora', links.calculator],
     ['Archivos y copia', links.files],
+    ['Configuración', links.settings],
   ];
 
   const header = (

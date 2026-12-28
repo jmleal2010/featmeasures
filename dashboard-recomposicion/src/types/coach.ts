@@ -1,3 +1,4 @@
+import type { Routine } from './routine';
 import type { AppState } from './progress';
 import type { PaletteColorKey } from 'src/theme/core';
 
@@ -39,6 +40,8 @@ export type Client = {
   name: string;
   email: string;
   phone: string;
+  /** Foto de perfil, ya reducida (JPEG en base64). Sin valor: su inicial. */
+  avatar?: string;
   createdAt: string;
   status: ClientStatus;
   interest: Interest | null;
@@ -84,4 +87,6 @@ export type CoachState = {
   plans: Plan[];
   payments: Payment[];
   events: CoachEvent[];
+  /** Plantillas de rutina: se copian a los clientes, nunca se comparten */
+  routines: Routine[];
 };

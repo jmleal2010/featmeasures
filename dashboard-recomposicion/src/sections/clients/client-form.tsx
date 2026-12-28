@@ -36,7 +36,7 @@ import { STORAGE_ERROR } from '../client-files/upload-dialog';
 const required = (min: number, max: number) =>
   z.number({ error: 'Rellena este campo' }).min(min, `Mínimo ${min}`).max(max, `Máximo ${max}`);
 
-const personal = {
+export const personal = {
   name: z.string().trim().min(1, 'Escribe el nombre').max(80, 'Máximo 80 caracteres'),
   email: z.union([z.literal(''), z.email('El correo no es válido')]),
   phone: z.string().max(30, 'Máximo 30 caracteres'),
@@ -82,7 +82,7 @@ export function ClientFormDialog({ open, client, activateAs, onClose, onCreated 
 const grid = { gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } };
 const plainSelect = { select: { sx: { textTransform: 'none' } } };
 
-function PersonalFields() {
+export function PersonalFields() {
   return (
     <Box sx={grid}>
       <Field.Text name="name" label="Nombre" sx={{ gridColumn: { sm: '1 / -1' } }} />

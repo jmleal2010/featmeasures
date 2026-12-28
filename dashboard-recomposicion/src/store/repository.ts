@@ -4,6 +4,7 @@ import type { Plan, Client, CoachState } from 'src/types/coach';
 import { z } from 'zod';
 
 import { PLAN } from 'src/lib/plan';
+import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
 
 import { PLANS, DAMIAN_PLAN, DAMIAN_PAYMENT } from './seed';
 
@@ -92,10 +93,44 @@ const dietSchema = z
     return used.every(([key]) => key in foods);
   }, 'El menú usa alimentos que no existen');
 
+const phase = z.enum(['deficit', 'maintenance', 'surplus']);
+
+/** Vale para las plantillas, las rutinas de cliente y el editor */
+export const routineSchema = z.object({
+  id: z.string(),
+  name: z.string().trim().min(1).max(60),
+  description: z.string().max(300),
+  phase: phase.nullable(),
+  sessions: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string().trim().min(1).max(40),
+        exercises: z
+          .array(
+            z.object({
+              id: z.string(),
+              name: z.string().trim().min(1).max(80),
+              muscle: z.string().trim().max(40),
+              sets: z.number().int().min(1).max(20),
+              reps: z.string().trim().min(1).max(20),
+              rest: z.number().int().min(0).max(MAX_REST).optional(),
+              notes: z.string().trim().max(200).optional(),
+            })
+          )
+          .min(1)
+          .max(20),
+      })
+    )
+    .min(1)
+    .max(MAX_SESSIONS),
+  source: z.object({ id: z.string(), name: z.string() }).optional(),
+});
+
 const stateSchema = z.object({
   version: z.literal(1),
   profile: profileSchema,
-  phase: z.enum(['deficit', 'maintenance', 'surplus']),
+  phase,
   phaseStart: date,
   planStart: date,
   adjustment: z.number(),
@@ -116,7 +151,9 @@ const stateSchema = z.object({
     )
     .min(1),
   doneMeals: z.record(z.string(), z.array(z.number())),
-  routineDays: z.array(z.number().int().min(0).max(5)).optional(),
+  routineDays: z.array(z.number().int().min(0).max(6)).optional(),
+  routines: z.array(routineSchema).optional(),
+  activeRoutine: z.string().optional(),
   diet: dietSchema.optional(),
   habits: z
     .record(
@@ -161,6 +198,7 @@ const clientBase = z.object({
   name: text.min(1),
   email: text,
   phone: text,
+  avatar: z.string().regex(/^data:image\/jpeg;base64,/).max(100_000).optional(),
   createdAt: date,
   status: z.enum(['active', 'paused']),
   goal: text,
@@ -219,6 +257,8 @@ const coachSchema = z
     ),
     payments: z.array(payment),
     events,
+    // Los datos guardados antes de las plantillas empiezan con las de ejemplo
+    routines: z.array(routineSchema).default(TEMPLATES),
     // Los posibles clientes iban aparte: ahora son clientes pendientes
     leads: z
       .array(
@@ -282,7 +322,7 @@ function migrateV1(old: z.infer<typeof coachV1Schema>): CoachState {
   // Los cobros mensuales del cliente de prueba se quedan en uno, el del plan
   const test = clients.find((c) => c.id === 'damian');
   const payments = old.payments.filter((p) => !p.id.startsWith('damian:'));
-  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events };
+  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES };
 }
 
 const fromLead = ({ planId, month: start, ...lead }: NonNullable<z.infer<typeof coachSchema>['leads']>[number]): Client => ({

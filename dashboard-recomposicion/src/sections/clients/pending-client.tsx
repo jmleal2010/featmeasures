@@ -17,6 +17,7 @@ import { fullMonth, interestPlan } from 'src/lib/coach';
 import { Fact } from './parts';
 import { useChangeStatus } from './status-context';
 import { DeleteClientButton } from './delete-client';
+import { AvatarCard } from '../client-settings/avatar-card';
 import { ClientFilesTable } from '../client-files/files-table';
 import { AppointmentsCard } from '../dashboard/appointments-card';
 
@@ -42,6 +43,7 @@ export function PendingClient({ client, onDeleted }: { client: Client; onDeleted
           <Fact label="Notas">{client.notes || '—'}</Fact>
         </Stack>
       </Card>
+      <AvatarCard client={client} />
       <ClientFilesTable client={client} />
       <AppointmentsCard clientId={client.id} />
       <DeleteClientButton client={client} onDeleted={onDeleted} />

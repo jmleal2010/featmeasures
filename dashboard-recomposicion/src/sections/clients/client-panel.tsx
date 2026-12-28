@@ -27,6 +27,8 @@ import { RouterLink } from 'src/routes/components';
 
 import { fCurrency } from 'src/utils/format-number';
 
+import { trainingDaysOf } from 'src/lib/plan';
+import { activeRoutine } from 'src/lib/routine';
 import { useCoach } from 'src/store/coach-context';
 import { num, fDate, signed } from 'src/lib/format';
 import { point, PHASE_NAMES } from 'src/lib/projection';
@@ -313,7 +315,7 @@ function PlanTab({ client }: { client: Client }) {
 function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
   const { state, target } = useProgress();
   const links = paths.client(client.id);
-  const days = state.routineDays ?? [0, 1, 2, 3, 4, 5];
+  const days = trainingDaysOf(state);
 
   return (
     <Stack spacing={3}>
@@ -326,6 +328,7 @@ function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
           ['Objetivo y fases', links.goal],
           ['Calculadora', links.calculator],
           ['Archivos y copia', links.files],
+          ['Configuración', links.settings],
         ].map(([label, href]) => (
           <Button key={href} variant="outlined" color="inherit" component={RouterLink} href={href} onClick={onClose}>{label}</Button>
         ))}
@@ -337,6 +340,7 @@ function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
           <Fact label="Calorías de media">{num(target.average)} kcal</Fact>
           {state.adjustment !== 0 && <Fact label="Ajuste aplicado">{signed(state.adjustment, 0)} kcal</Fact>}
           <Fact label="Ritmo previsto">{signed(target.weeklyChange, 2)} kg por semana</Fact>
+          <Fact label="Rutina">{activeRoutine(state).name}</Fact>
           <Fact label="Entrena">{days.map((d) => WEEKDAYS[d]).join(', ')}</Fact>
         </Stack>
       </Card>

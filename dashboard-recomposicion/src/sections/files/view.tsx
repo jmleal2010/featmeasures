@@ -53,7 +53,7 @@ export function FilesView() {
   };
 
   return (
-    <Page title="Archivos y copia" description="Documentos del plan base y copia de seguridad de clientes, comidas, fotos, archivos, planes, citas y cobros. Cada cliente tiene además la suya en su ficha.">
+    <Page title="Archivos y copia" description="Documentos del plan base y copia de seguridad de clientes, comidas, rutinas, fotos, archivos, planes, citas y cobros. Cada cliente tiene además la suya en su ficha.">
       <Stack spacing={3}>
         <BaseDocuments />
         <BackupCard subheader="De momento los datos viven solo en este navegador. Descarga una copia a menudo." onDownload={() => downloadAll(state)} onFile={handleFile} />

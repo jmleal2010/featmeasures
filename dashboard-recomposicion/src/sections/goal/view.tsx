@@ -1,6 +1,7 @@
 'use client';
 
-import type { Phase } from 'src/types/progress';
+import type { Routine } from 'src/types/routine';
+import type { Phase, AppState } from 'src/types/progress';
 
 import { useMemo, useState } from 'react';
 
@@ -14,11 +15,14 @@ import TableCell from '@mui/material/TableCell';
 import TextField from '@mui/material/TextField';
 import AlertTitle from '@mui/material/AlertTitle';
 import Typography from '@mui/material/Typography';
+import ListSubheader from '@mui/material/ListSubheader';
 
-import { point, PHASE_NAMES } from 'src/lib/projection';
+import { useCoach } from 'src/store/coach-context';
 import { useProgress } from 'src/store/progress-context';
 import { ffmi, targets, simulate } from 'src/lib/nutrition';
+import { point, PHASES, PHASE_NAMES, PHASE_COLORS } from 'src/lib/projection';
 import { num, fDate, toISO, fMonth, addDays, daysBetween } from 'src/lib/format';
+import { byPhase, fitsPhase, saveRoutine, activeRoutine, chooseRoutine, importTemplate } from 'src/lib/routine';
 
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
@@ -26,6 +30,7 @@ import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
+import { ALL_PHASES } from '../routine/parts';
 import { DataTable } from '../common/data-table';
 import { LineChart } from '../common/line-chart';
 import { AccentCard, AccentShape } from '../common/widgets';
@@ -33,13 +38,13 @@ import { AccentCard, AccentShape } from '../common/widgets';
 // ----------------------------------------------------------------------
 
 const RATES = [1, 1.5, 2];
-const PHASE_COLORS = { deficit: 'info', maintenance: 'warning', surplus: 'success' } as const;
-const PHASES: Phase[] = ['deficit', 'maintenance', 'surplus'];
 
 export function GoalView() {
   const { state, update, latest } = useProgress();
   const { profile, phase } = state;
+  const { state: coach } = useCoach();
   const [pending, setPending] = useState<Phase | null>(null);
+  const [routineId, setRoutineId] = useState('');
   const { goalLeanMin, goalLeanMax, targetBodyFat, leanGainPerYear } = profile;
   const today = toISO(new Date());
   const ffmiLimit = profile.sex === 'h' ? 25 : 22;
@@ -79,10 +84,25 @@ export function GoalView() {
           ? { phase: 'deficit', text: `Ha llegado al ${num(targetBodyFat + 3)} % de grasa. Toca una definición corta.` }
           : null;
 
+  // Al cambiar de fase se puede elegir también la rutina: una suya, una plantilla o seguir igual
+  const askPhase = (p: Phase) => {
+    setRoutineId('');
+    setPending(p);
+  };
+  const current = activeRoutine(state);
+  const fitting = (list: Routine[]) => (pending ? list.filter((r) => fitsPhase(r, pending)).sort(byPhase(pending)) : []);
+  const ownRoutines = fitting(state.routines ?? []).filter((r) => r.id !== current.id);
+  const templates = fitting(coach.routines);
+  const routineLabel = (r: Routine) => `${r.name} · ${r.phase ? PHASE_NAMES[r.phase] : ALL_PHASES}`;
+
   const changePhase = () => {
     if (!pending) return;
+    const own = ownRoutines.find((r) => `own:${r.id}` === routineId);
+    const template = templates.find((r) => `template:${r.id}` === routineId);
+    const copy = template && importTemplate(template);
+    const withRoutine = (s: AppState) => (own ? chooseRoutine(s, own.id) : copy ? saveRoutine(s, copy, true) : s);
     update((prev) => ({
-      ...prev,
+      ...withRoutine(prev),
       phase: pending,
       // Una medición de hace 3 días o menos vale como punto de partida
       phaseStart: daysBetween(latest.date, today) <= 3 ? latest.date : today,
@@ -122,7 +142,7 @@ export function GoalView() {
         </Typography>
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           {PHASES.map((p) => (
-            <Button key={p} disabled={p === phase} color={next?.phase === p ? 'primary' : 'inherit'} variant={next?.phase === p ? 'contained' : 'outlined'} startIcon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />} onClick={() => setPending(p)}>
+            <Button key={p} disabled={p === phase} color={next?.phase === p ? 'primary' : 'inherit'} variant={next?.phase === p ? 'contained' : 'outlined'} startIcon={<Iconify icon="solar:transfer-horizontal-bold-duotone" />} onClick={() => askPhase(p)}>
               Pasar a {PHASE_NAMES[p].toLowerCase()}
             </Button>
           ))}
@@ -214,7 +234,21 @@ export function GoalView() {
         open={!!pending}
         onClose={() => setPending(null)}
         title="Cambiar de fase"
-        content={pending && `Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
+        content={
+          pending && (
+            <>
+              {`Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
+              <TextField select fullWidth label="Rutina" value={routineId} onChange={(e) => setRoutineId(e.target.value)} helperText="Solo salen las de esa fase y las generales. Las plantillas se copian." sx={{ mt: 3 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
+                <MenuItem value="">Seguir con {current.name}</MenuItem>
+                {ownRoutines.length > 0 && <ListSubheader>Sus rutinas</ListSubheader>}
+                {ownRoutines.map((r) => <MenuItem key={r.id} value={`own:${r.id}`}>{routineLabel(r)}</MenuItem>)}
+                {templates.length > 0 && <ListSubheader>Plantillas</ListSubheader>}
+                {templates.map((r) => <MenuItem key={r.id} value={`template:${r.id}`}>{routineLabel(r)}</MenuItem>)}
+              </TextField>
+              {!routineId && !fitsPhase(current, pending) && <Alert severity="warning" sx={{ mt: 2 }}>{current.name} es para {PHASE_NAMES[current.phase!].toLowerCase()}.</Alert>}
+            </>
+          )
+        }
         action={<Button variant="contained" onClick={changePhase}>Cambiar fase</Button>}
       />
     </Page>

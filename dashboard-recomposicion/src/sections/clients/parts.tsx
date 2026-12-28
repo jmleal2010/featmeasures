@@ -14,12 +14,14 @@ import { Label } from 'src/components/label';
 
 // ----------------------------------------------------------------------
 
-/** Avatar con el color de su plan */
+/** Su foto o, si no tiene, su inicial con el color de su plan */
 export function ClientAvatar({ client, sx, ...other }: AvatarProps & { client: Client }) {
   const { state } = useCoach();
   const color = planColor(state, client);
   return (
     <Avatar
+      src={client.avatar}
+      alt={client.name}
       sx={[
         { typography: 'subtitle1', ...(color && { bgcolor: `${color}.lighter`, color: `${color}.darker` }) },
         ...(Array.isArray(sx) ? sx : [sx]),
