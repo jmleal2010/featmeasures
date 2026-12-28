@@ -42,6 +42,7 @@ export function GoalView() {
   const [pending, setPending] = useState<Phase | null>(null);
   const { goalLeanMin, goalLeanMax, targetBodyFat, leanGainPerYear } = profile;
   const today = toISO(new Date());
+  const ffmiLimit = profile.sex === 'h' ? 25 : 22;
 
   const { lean, fat, weight } = latest;
 
@@ -60,7 +61,7 @@ export function GoalView() {
   if (lean === null || fat === null) {
     return (
       <Page title="Objetivo y fases">
-        <Alert severity="warning">Revisa cintura y cuello en la última medición: no se puede estimar tu masa magra.</Alert>
+        <Alert severity="warning">Revisa cintura y cuello en la última medición: no se puede estimar la masa magra.</Alert>
       </Page>
     );
   }
@@ -71,11 +72,11 @@ export function GoalView() {
 
   const next: { phase: Phase; text: string } | null =
     phase === 'deficit' && fat <= targetBodyFat
-      ? { phase: 'maintenance', text: `Ya estás en torno al ${num(targetBodyFat)} % de grasa. Toca mantener dos semanas.` }
+      ? { phase: 'maintenance', text: `Ya está en torno al ${num(targetBodyFat)} % de grasa. Toca mantener dos semanas.` }
       : phase === 'maintenance' && daysBetween(state.phaseStart, today) >= 14
-        ? { phase: 'surplus', text: 'Llevas dos semanas manteniendo. Puedes empezar a subir despacio.' }
+        ? { phase: 'surplus', text: 'Lleva dos semanas manteniendo. Puede empezar a subir despacio.' }
         : phase === 'surplus' && fat >= targetBodyFat + 3
-          ? { phase: 'deficit', text: `Has llegado al ${num(targetBodyFat + 3)} % de grasa. Toca una definición corta.` }
+          ? { phase: 'deficit', text: `Ha llegado al ${num(targetBodyFat + 3)} % de grasa. Toca una definición corta.` }
           : null;
 
   const changePhase = () => {
@@ -99,19 +100,25 @@ export function GoalView() {
         <AccentCard icon="solar:dumbbell-large-minimalistic-bold" color="secondary" label="Masa magra ahora" value={`${num(lean, 1)} kg`} detail={`FFMI ${num(ffmi(lean, profile.height), 1)}`} />
         <AccentCard icon="solar:flag-bold" color="primary" label={`Falta hasta ${num(goalLeanMin)} kg`} value={`${num(Math.max(0, goalLeanMin - lean), 1)} kg`} detail={`FFMI ${num(ffmi(goalLeanMin, profile.height), 1)}`} />
         <AccentCard icon="solar:cup-star-bold" color="warning" label={`Falta hasta ${num(goalLeanMax)} kg`} value={`${num(Math.max(0, goalLeanMax - lean), 1)} kg`} detail={`FFMI ${num(ffmi(goalLeanMax, profile.height), 1)}`} />
-        <AccentCard icon="solar:user-id-bold" color="info" label={`Peso en la báscula al ${num(targetBodyFat)} %`} value={`${num(goalLeanMin / (1 - targetBodyFat / 100))}–${num(goalLeanMax / (1 - targetBodyFat / 100))} kg`} detail="Lo que pesarías con el objetivo cumplido" />
+        <AccentCard icon="solar:user-id-bold" color="info" label={`Peso en la báscula al ${num(targetBodyFat)} %`} value={`${num(goalLeanMin / (1 - targetBodyFat / 100))}–${num(goalLeanMax / (1 - targetBodyFat / 100))} kg`} detail="Lo que pesaría con el objetivo cumplido" />
       </Box>
 
-      <Alert severity="warning" sx={{ my: 3 }}>
-        <AlertTitle>Es un objetivo muy por encima de lo habitual</AlertTitle>
-        En natural, pocas personas pasan de un FFMI de 25–26, y tu objetivo pide {num(ffmi(goalLeanMin, profile.height), 0)}–{num(ffmi(goalLeanMax, profile.height), 0)}. El plan va en esa dirección sin sacrificar músculo, pero no puedo asegurarte que llegues. Además, la cinta puede fallar 3–4 puntos de grasa: una DEXA te diría de cuánta masa magra partes de verdad.
-      </Alert>
+      {ffmi(goalLeanMin, profile.height) > ffmiLimit ? (
+        <Alert severity="warning" sx={{ my: 3 }}>
+          <AlertTitle>Es un objetivo muy por encima de lo habitual</AlertTitle>
+          En natural, pocas personas pasan de un FFMI de {ffmiLimit}, y este objetivo pide {num(ffmi(goalLeanMin, profile.height), 0)}–{num(ffmi(goalLeanMax, profile.height), 0)}. El plan va en esa dirección sin sacrificar músculo, pero no se puede asegurar que llegue. Además, la cinta puede fallar 3–4 puntos de grasa: una DEXA diría de cuánta masa magra parte de verdad.
+        </Alert>
+      ) : (
+        <Alert severity="info" sx={{ my: 3 }}>
+          La cinta puede fallar 3–4 puntos de grasa: conviene mirar la tendencia más que el dato de un día.
+        </Alert>
+      )}
 
       <Card sx={{ p: 3, mb: 3 }}>
         <AccentShape color={PHASE_COLORS[phase]} />
         <Typography variant="h6" sx={{ gap: 1, mb: 1, display: 'flex', alignItems: 'center' }}>Fase actual <Label color={PHASE_COLORS[phase]}>{PHASE_NAMES[phase]}</Label></Typography>
         <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
-          Desde el {fDate(state.phaseStart)}. {next ? next.text : { deficit: `Sigue hasta llegar al ${num(targetBodyFat)} % de grasa (ahora ${num(fat, 1)} %).`, maintenance: 'Mantén dos semanas para recuperar fuerza y conocer tu gasto real.', surplus: `Sigue subiendo despacio hasta el ${num(targetBodyFat + 3)} % de grasa.` }[phase]}
+          Desde el {fDate(state.phaseStart)}. {next ? next.text : { deficit: `Sigue hasta el ${num(targetBodyFat)} % de grasa (ahora ${num(fat, 1)} %).`, maintenance: 'Mantener dos semanas para recuperar fuerza y conocer su gasto real.', surplus: `Sigue subiendo despacio hasta el ${num(targetBodyFat + 3)} % de grasa.` }[phase]}
         </Typography>
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           {PHASES.map((p) => (
@@ -125,7 +132,7 @@ export function GoalView() {
       <Box sx={{ mb: 3 }}>
         <DataTable
           title="Cuánto puede tardar"
-          subheader="Según el músculo que ganes en un año de volumen. A tu nivel, entre 1 y 1,5 kg ya es muy buen resultado."
+          subheader="Según el músculo que ganes en un año de volumen. En alguien ya entrenado, entre 1 y 1,5 kg es muy buen resultado."
           headCells={[
             { id: 'rate', label: 'Ritmo en volumen' },
             { id: 'min', label: `Hasta ${num(goalLeanMin)} kg` },
@@ -140,7 +147,7 @@ export function GoalView() {
           ))}
           footer={
             <Typography variant="body2" sx={{ p: 3, color: 'text.secondary' }}>
-              Incluye el tiempo que pasas definiendo, en el que solo cuento con conservar músculo. El cálculo supone un ritmo constante, pero lo normal es ganar cada vez menos: toma estos plazos como el mejor caso.
+              Incluye el tiempo que pasa definiendo, en el que solo se cuenta con conservar músculo. El cálculo supone un ritmo constante, pero lo normal es ganar cada vez menos: conviene tomar estos plazos como el mejor caso.
             </Typography>
           }
         />
@@ -161,7 +168,7 @@ export function GoalView() {
             />
           </Box>
           <DataTable
-            title="Tus próximas fases"
+            title="Próximas fases"
             subheader="Fechas y macros orientativos: se recalculan con cada medición"
             minWidth={1040}
             action={
@@ -207,7 +214,7 @@ export function GoalView() {
         open={!!pending}
         onClose={() => setPending(null)}
         title="Cambiar de fase"
-        content={pending && `Pasarás a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
+        content={pending && `Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
         action={<Button variant="contained" onClick={changePhase}>Cambiar fase</Button>}
       />
     </Page>

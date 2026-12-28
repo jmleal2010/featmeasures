@@ -10,7 +10,7 @@ export function NotFoundView() {
   return (
     <Container sx={{ py: 15, textAlign: 'center' }}>
       <Typography variant="h3" component="h1">Página no encontrada</Typography>
-      <Typography sx={{ my: 2, color: 'text.secondary' }}>Esa dirección no existe en tu panel.</Typography>
+      <Typography sx={{ my: 2, color: 'text.secondary' }}>Esa dirección no existe en el panel.</Typography>
       <Button component={RouterLink} href="/" variant="contained">Ir al resumen</Button>
     </Container>
   );

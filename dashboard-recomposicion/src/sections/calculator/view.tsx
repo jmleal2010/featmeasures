@@ -16,6 +16,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { num, signed } from 'src/lib/format';
+import { routineDaysFor } from 'src/lib/plan';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { profileSchema } from 'src/store/repository';
 import { useProgress } from 'src/store/progress-context';
@@ -108,8 +109,13 @@ export function CalculatorView() {
   const saved = targets(profile, latest.weight, phase, state.adjustment);
 
   const handleSave = () => {
-    update((prev) => ({ ...prev, profile: draft }));
-    toast.success('Perfil guardado: el panel usa ya estos datos');
+    update((prev) => ({
+      ...prev,
+      profile: draft,
+      // Si cambian los entrenos por semana, se reparten de nuevo
+      ...(draft.trainingDays !== prev.profile.trainingDays && { routineDays: routineDaysFor(draft.trainingDays) }),
+    }));
+    toast.success('Perfil guardado: menú y macros actualizados');
   };
 
   return (
@@ -180,19 +186,19 @@ export function CalculatorView() {
           <Stack spacing={3}>
             {Math.abs(result.average - saved.average) >= 25 && (
               <Alert severity="info">
-                Tu plan guardado sigue en {num(saved.average)} kcal de media. Con estos datos serían {num(result.average)}: solo cambia si guardas el perfil.
+                El plan guardado sigue en {num(saved.average)} kcal de media. Con estos datos serían {num(result.average)}: solo cambia si guardas el perfil.
               </Alert>
             )}
             <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
               <KpiCard icon="fat" color="warning" title="Grasa estimada" value={fat === null ? '—' : `${num(fat, 1)} %`} detail={fat === null ? 'Revisa cintura y cuello' : 'Margen de 3–4 puntos'} />
               <KpiCard icon="muscle" color="secondary" title="Masa magra" value={lean === null ? '—' : `${num(lean, 1)} kg`} detail={lean === null ? 'Revisa cintura y cuello' : `FFMI ${num(ffmi(lean, draft.height), 1)} · faltan ${num(Math.max(0, draft.goalLeanMin - lean), 1)} kg`} />
               <KpiCard icon="energy" color="info" title={draft.measured ? 'Gasto diario medido' : 'Gasto diario estimado'} value={`${num(result.tdee)} kcal`} detail={`Metabolismo basal: ${num(result.bmr)} kcal`} />
-              <KpiCard icon="food" color="primary" title="Media que debes comer" value={`${num(result.average)} kcal`} detail={`${signed(result.weeklyChange, 2)} kg por semana previstos`} />
+              <KpiCard icon="food" color="primary" title="Media que debe comer" value={`${num(result.average)} kcal`} detail={`${signed(result.weeklyChange, 2)} kg por semana previstos`} />
             </Box>
             {lean !== null && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Al {num(draft.targetBodyFat)} % de grasa, conservando todo el músculo, pesarías {num(lean / (1 - draft.targetBodyFat / 100), 1)} kg.
-                {state.adjustment !== 0 && ` Incluye tu ajuste de ${signed(state.adjustment, 0)} kcal.`}
+                Al {num(draft.targetBodyFat)} % de grasa, conservando todo el músculo, pesaría {num(lean / (1 - draft.targetBodyFat / 100), 1)} kg.
+                {state.adjustment !== 0 && ` Incluye el ajuste de ${signed(state.adjustment, 0)} kcal.`}
               </Typography>
             )}
             <ChecksTable profile={draft} weight={weight} lean={lean} phase={phase} result={result} />

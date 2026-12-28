@@ -51,7 +51,7 @@ export function ChecksTable({ profile, weight, lean, phase, result }: Props) {
   return (
     <DataTable
       title="Comprobación con los estudios"
-      subheader={`Tus números frente a lo recomendado${profile.trainingDays < 7 ? '. Macros del día de entreno' : ''}`}
+      subheader={`Sus números frente a lo recomendado${profile.trainingDays < 7 ? '. Macros del día de entreno' : ''}`}
       headCells={[
         { id: 'name', label: 'Dato' },
         { id: 'value', label: 'Tú', align: 'right' },

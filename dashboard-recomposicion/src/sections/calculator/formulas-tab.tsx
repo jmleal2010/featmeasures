@@ -55,7 +55,7 @@ export function FormulasTab({ profile, weight, waist, fat }: Props) {
     {
       name: 'Grasa relativa (RFM): Woolcott y Bergman, 2018',
       url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6054651',
-      note: 'Solo cintura y altura. Población general: no ve tu músculo',
+      note: 'Solo cintura y altura. Población general: no ve el músculo',
       value: `${num(rfm, 1)} %`,
       extra: `${num(weight * (1 - rfm / 100), 1)} kg`,
     },
@@ -97,14 +97,14 @@ export function FormulasTab({ profile, weight, waist, fat }: Props) {
         'Lo que gastas en reposo, con los datos de la calculadora',
         ['Basal', `Al día (×${num(profile.activity, 2)})`],
         energy,
-        'Ninguna fórmula mide tu gasto: lo estiman a partir de otras personas. La que más se acerca a ti sale de tus datos, en Gasto real.'
+        'Ninguna fórmula mide el gasto: lo estiman a partir de otras personas. Lo más fiable sale de los datos del cliente, en Gasto real.'
       )}
       {table(
         'Grasa corporal',
         'Dos estimaciones con cinta métrica',
         ['Grasa', 'Masa magra'],
         body,
-        'Si difieren mucho, no sabes con seguridad tu masa magra de partida. Una DEXA lo aclara mejor que cualquier fórmula.'
+        'Si difieren mucho, no se sabe con seguridad la masa magra de partida. Una DEXA lo aclara mejor que cualquier fórmula.'
       )}
     </Stack>
   );

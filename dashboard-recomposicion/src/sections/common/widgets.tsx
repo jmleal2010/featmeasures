@@ -225,7 +225,8 @@ export function RadialWidget({ title, value, percent, icon, label, color = 'prim
       }}
     >
       <Box sx={{ display: 'flex', position: 'relative', alignItems: 'center', justifyContent: 'center' }}>
-        <Chart type="radialBar" series={[percent]} options={chartOptions} sx={{ zIndex: 1, width: 80, height: 80 }} />
+        {/* Redondeado: al actualizarse, ApexCharts pinta el valor sin pasar por el formato */}
+        <Chart type="radialBar" series={[Math.round(percent)]} options={chartOptions} sx={{ zIndex: 1, width: 80, height: 80 }} />
         <SvgColor
           src={`${CONFIG.assetsDir}/assets/background/shape-circle-3.svg`}
           sx={{ width: 200, height: 200, opacity: 0.08, position: 'absolute', color: `${color}.light` }}
@@ -285,7 +286,7 @@ export function GoalRadial({ lean, goals, action }: GoalRadialProps) {
       <CardHeader title="Objetivo de masa magra" subheader={`${num(Math.max(0, goals[0] - lean), 1)} kg hasta ${num(goals[0])} kg`} action={action} />
       <Chart
         type="radialBar"
-        series={goals.map((g) => Math.min(100, (lean / g) * 100))}
+        series={goals.map((g) => Math.min(100, Math.round((lean / g) * 100)))}
         options={chartOptions}
         slotProps={{ loading: { p: 4 } }}
         sx={{ my: 'auto', mx: 'auto', width: 260, height: 260 }}

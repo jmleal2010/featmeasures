@@ -192,34 +192,34 @@ export function decide(a: Measurement, b: Measurement, phase: Phase, isFirst: bo
     return result(0, 'Espera', 'Han pasado menos de 10 días: es poco tiempo para decidir.', 'info');
   }
   if (b.strength === 'worse') {
-    return result(200, 'Sube 200 kcal', 'Has perdido fuerza. Come algo más y revisa sueño y descarga.', 'warning');
+    return result(200, 'Sube 200 kcal', 'Ha perdido fuerza. Necesita comer algo más; revisa también sueño y descarga.', 'warning');
   }
 
   if (phase === 'maintenance') {
-    if (Math.abs(pct) <= 0.25) return result(0, 'Mantén', 'Peso estable: este es tu mantenimiento real.', 'success');
+    if (Math.abs(pct) <= 0.25) return result(0, 'Mantén', 'Peso estable: este es su mantenimiento real.', 'success');
     return pct < 0
-      ? result(150, 'Sube 150 kcal', 'Sigues bajando de peso: aún no estás en mantenimiento.', 'warning')
-      : result(-150, 'Baja 150 kcal', 'Subes de peso: estás algo por encima del mantenimiento.', 'warning');
+      ? result(150, 'Sube 150 kcal', 'Sigue bajando de peso: aún no está en mantenimiento.', 'warning')
+      : result(-150, 'Baja 150 kcal', 'Sube de peso: está algo por encima del mantenimiento.', 'warning');
   }
 
   if (phase === 'surplus') {
     if (pct > 0.35 || waistChange >= 1.5) {
-      return result(-150, 'Baja 150 kcal', 'Subes demasiado rápido: parte importante sería grasa.', 'warning');
+      return result(-150, 'Baja 150 kcal', 'Sube demasiado rápido: parte importante sería grasa.', 'warning');
     }
-    if (pct < 0.05) return result(150, 'Sube 150 kcal', 'Apenas subes de peso: falta comida para crecer.', 'warning');
-    return result(0, 'Mantén', 'Subes despacio, que es lo que buscas para ganar músculo.', 'success');
+    if (pct < 0.05) return result(150, 'Sube 150 kcal', 'Apenas sube de peso: falta comida para crecer.', 'warning');
+    return result(0, 'Mantén', 'Sube despacio, que es lo que se busca para ganar músculo.', 'success');
   }
 
   if (pct < -0.75) {
     return isFirst
-      ? result(0, 'Mantén', 'Bajas rápido, pero al principio suele ser agua. Si se repite, sube calorías.', 'info')
-      : result(200, 'Sube 200 kcal', 'Bajas demasiado rápido para proteger el músculo.', 'warning');
+      ? result(0, 'Mantén', 'Baja rápido, pero al principio suele ser agua. Si se repite, sube calorías.', 'info')
+      : result(200, 'Sube 200 kcal', 'Baja demasiado rápido para proteger el músculo.', 'warning');
   }
   if (pct <= -0.13) return result(0, 'Mantén', 'Buen ritmo y fuerza conservada. No cambies nada.', 'success');
   if (waistChange <= -1) {
-    return result(0, 'Mantén', 'El peso apenas cambia, pero baja la cintura: estás recomponiendo.', 'success');
+    return result(0, 'Mantén', 'El peso apenas cambia, pero baja la cintura: está recomponiendo.', 'success');
   }
-  return result(-200, 'Baja 200 kcal', 'Ni el peso ni la cintura bajan lo suficiente. Antes comprueba que pesas el aceite y los frutos secos.', 'warning');
+  return result(-200, 'Baja 200 kcal', 'Ni el peso ni la cintura bajan lo suficiente. Antes comprueba que pesa el aceite y los frutos secos.', 'warning');
 }
 
 const daysOf = (a: string, b: string) =>

@@ -13,7 +13,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { NavSectionVertical } from 'src/components/nav-section';
 
 import { layoutClasses } from '../core';
-import { NavGoal } from '../components/nav-goal';
+import { NavAgenda } from '../components/nav-agenda';
 
 // ----------------------------------------------------------------------
 
@@ -79,7 +79,7 @@ export function NavMobile({
         null
       </Scrollbar>
 
-      {slots?.bottomArea ?? <NavGoal />}
+      {slots?.bottomArea ?? <NavAgenda />}
     </Drawer>
   );
 }

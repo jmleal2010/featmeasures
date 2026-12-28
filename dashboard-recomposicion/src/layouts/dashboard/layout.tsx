@@ -19,9 +19,10 @@ import { VerticalDivider } from './content';
 import { NavVertical } from './nav-vertical';
 import { NavHorizontal } from './nav-horizontal';
 import { Searchbar } from '../components/searchbar';
+import { useNavData } from '../nav-config-dashboard';
 import { MenuButton } from '../components/menu-button';
+import { AccountButton } from '../components/account-button';
 import { SettingsButton } from '../components/settings-button';
-import { navData as dashboardNavData } from '../nav-config-dashboard';
 import { dashboardLayoutVars, dashboardNavColorVars } from './css-vars';
 import { MainSection, layoutClasses, HeaderSection, LayoutSection } from '../core';
 
@@ -55,7 +56,8 @@ export function DashboardLayout({
 
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
-  const navData = slotProps?.nav?.data ?? dashboardNavData;
+  const clientNavData = useNavData();
+  const navData = slotProps?.nav?.data ?? clientNavData;
 
   const isNavMini = settings.state.navLayout === 'mini';
   const isNavHorizontal = settings.state.navLayout === 'horizontal';
@@ -126,6 +128,9 @@ export function DashboardLayout({
 
           {/** @slot Settings button */}
           <SettingsButton />
+
+          {/** @slot Account */}
+          <AccountButton />
         </Box>
       ),
     };

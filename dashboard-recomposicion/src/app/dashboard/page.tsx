@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
-import { OverviewView } from 'src/sections/overview/view';
+import { DashboardView } from 'src/sections/dashboard/view';
 
-export const metadata: Metadata = { title: 'Resumen | Recomposición' };
+export const metadata: Metadata = { title: 'Panel | FitMeasures' };
 
 export default function Page() {
-  return <OverviewView />;
+  return <DashboardView />;
 }

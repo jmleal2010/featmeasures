@@ -49,7 +49,7 @@ export function RealExpenditure() {
         </Button>
       }
     >
-      Tu plan usa un gasto medido de {num(profile.measured.kcal)} kcal, del {fDate(profile.measured.date)}.
+      El plan usa un gasto medido de {num(profile.measured.kcal)} kcal, del {fDate(profile.measured.date)}.
     </Alert>
   );
 
@@ -59,7 +59,7 @@ export function RealExpenditure() {
       <Stack spacing={3}>
         {measuredCard}
         <Alert severity="info">
-          Aquí sabrás cuánto gastas de verdad, a partir de lo que comes y de cómo cambia tu peso. Necesito al menos dos mediciones separadas {MIN_DAYS_TO_MEASURE} días. Mientras, sigue el menú y apunta lo que comas fuera de él.
+          Aquí verás cuánto gasta de verdad, a partir de lo que come y de cómo cambia su peso. Hacen falta al menos dos mediciones separadas {MIN_DAYS_TO_MEASURE} días. Mientras, sigue el menú y apunta lo que comas fuera de él.
         </Alert>
       </Stack>
     );
@@ -89,7 +89,7 @@ export function RealExpenditure() {
         },
       };
     });
-    toast.success('El plan usa ya tu gasto real');
+    toast.success('El plan usa ya su gasto real');
   };
 
   return (
@@ -97,7 +97,7 @@ export function RealExpenditure() {
       {measuredCard}
       <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '360px 1fr' }, '& > *': { minWidth: 0 } }}>
         <Card>
-          <CardHeader title="Lo que has comido" subheader={`Hasta la medición del ${fDate(latest.date)}`} />
+          <CardHeader title="Lo que ha comido" subheader={`Hasta la medición del ${fDate(latest.date)}`} />
           <Stack spacing={2} sx={{ p: 3 }}>
             <TextField select label="Desde la medición" value={start.date} onChange={(e) => setFrom(e.target.value)}>
               {earlier.map((m) => <MenuItem key={m.date} value={m.date}>{fDate(m.date)} · {num(m.weight, 1)} kg</MenuItem>)}
@@ -117,7 +117,7 @@ export function RealExpenditure() {
               />
             </div>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              He puesto las de tu plan actual. Cámbialas si comiste más o menos, contando los días libres.
+              Son las de su plan actual. Cámbialas si comió más o menos, contando los días libres.
             </Typography>
           </Stack>
         </Card>
@@ -133,7 +133,7 @@ export function RealExpenditure() {
             ) : !enoughDays ? (
               <Alert severity="warning">Con menos de {MIN_DAYS_TO_MEASURE} días, el agua pesa demasiado en el resultado. Míralo como orientación: podrás aplicarlo más adelante.</Alert>
             ) : !plausible ? (
-              <Alert severity="warning">El resultado no es creíble para tu cuerpo. Revisa las calorías que has puesto.</Alert>
+              <Alert severity="warning">El resultado no es creíble para su cuerpo. Revisa las calorías que has puesto.</Alert>
             ) : (
               <Alert severity="info" action={<Button color="inherit" size="small" variant="outlined" onClick={handleApply}>Usar en mi plan</Button>}>
                 Sustituye a la fórmula y pone a cero los ajustes quincenales, porque ya los incluye.

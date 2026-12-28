@@ -1,8 +1,14 @@
+'use client';
+
 import type { NavSectionProps } from 'src/components/nav-section';
+
+import { useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 
 import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/global-config';
+import { useCoach } from 'src/store/coach-context';
 
 import { SvgColor } from 'src/components/svg-color';
 
@@ -22,6 +28,8 @@ const ICONS = {
   lock: icon('ic-lock'),
   tour: icon('ic-tour'),
   order: icon('ic-order'),
+  medal: icon('ic-medal'),
+  habits: icon('ic-habits'),
   label: icon('ic-label'),
   blank: icon('ic-blank'),
   kanban: icon('ic-kanban'),
@@ -46,26 +54,60 @@ const ICONS = {
 
 export const navData: NavSectionProps['data'] = [
   {
-    subheader: 'Seguimiento',
+    subheader: 'Mi negocio',
     items: [
-      { title: 'Resumen', path: paths.dashboard.root, icon: ICONS.dashboard },
-      { title: 'Progreso', path: paths.dashboard.progress, icon: ICONS.analytics },
-      { title: 'Objetivo y fases', path: paths.dashboard.goal, icon: ICONS.tour },
+      { title: 'Panel', path: paths.dashboard.root, icon: ICONS.dashboard },
+      { title: 'Clientes', path: paths.dashboard.clients, icon: ICONS.user, deepMatch: true },
+      { title: 'Calendario', path: paths.dashboard.calendar, icon: ICONS.calendar },
+      { title: 'Facturación', path: paths.dashboard.billing, icon: ICONS.invoice },
     ],
   },
   {
-    subheader: 'Mi plan',
+    subheader: 'Servicios',
     items: [
-      { title: 'Menú semanal', path: paths.dashboard.plan, icon: ICONS.calendar },
-      { title: 'Bloques y platos', path: paths.dashboard.blocks, icon: ICONS.kanban },
-      { title: 'Rutina', path: paths.dashboard.routine, icon: ICONS.course },
+      { title: 'Planes', path: paths.dashboard.plans, icon: ICONS.course },
+      { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
     ],
   },
   {
-    subheader: 'Herramientas',
-    items: [
-      { title: 'Calculadora', path: paths.dashboard.calculator, icon: ICONS.params },
-      { title: 'Archivos y copia', path: paths.dashboard.files, icon: ICONS.folder },
-    ],
+    subheader: 'Datos',
+    items: [{ title: 'Archivos y copia', path: paths.dashboard.files, icon: ICONS.folder }],
   },
 ];
+
+/** Dentro de un cliente se añade su menú, con todo lo que se puede organizar para él. */
+export function useNavData(): NavSectionProps['data'] {
+  const { state } = useCoach();
+  const id = usePathname().match(/^\/dashboard\/clientes\/([^/]+)/)?.[1];
+  const client = state.clients.find((c) => c.id === id);
+  const clientId = client?.id;
+  const name = client?.name;
+  const tracked = !!client?.state;
+
+  return useMemo(() => {
+    if (!clientId || !name) return navData;
+    const links = paths.client(clientId);
+    const [business, ...others] = navData;
+    return [
+      { ...business, items: business.items.map((item) => ({ ...item, deepMatch: false })) },
+      {
+        subheader: name,
+        items: [
+          { title: 'Resumen', path: links.root, icon: ICONS.analytics },
+          { title: 'Progreso', path: links.progress, icon: ICONS.banking },
+          { title: 'Hábitos', path: links.habits, icon: ICONS.habits },
+          { title: 'Insignias', path: links.badges, icon: ICONS.medal },
+          { title: 'Menú semanal', path: links.plan, icon: ICONS.menuItem },
+          { title: 'Bloques y platos', path: links.blocks, icon: ICONS.kanban },
+          { title: 'Alimentos', path: links.foods, icon: ICONS.ecommerce },
+          { title: 'Rutina', path: links.routine, icon: ICONS.job },
+          { title: 'Objetivo y fases', path: links.goal, icon: ICONS.tour },
+          { title: 'Historial y fotos', path: links.history, icon: ICONS.blog },
+          { title: 'Calculadora', path: links.calculator, icon: ICONS.params },
+          { title: 'Archivos y copia', path: links.files, icon: ICONS.file },
+        ].slice(0, tracked ? undefined : 1), // sin sus medidas no hay nada más que enseñar
+      },
+      ...others,
+    ];
+  }, [clientId, name, tracked]);
+}

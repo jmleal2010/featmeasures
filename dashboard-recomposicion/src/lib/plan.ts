@@ -1,5 +1,5 @@
-import type { Macros } from 'src/types/progress';
-import type { Meal, PlanData, MealItem, GroupType, FoodPortion } from 'src/types/plan';
+import type { Macros, AppState } from 'src/types/progress';
+import type { Meal, Block, PlanDay, PlanData, MealItem, GroupType, CustomDiet, FoodPortion } from 'src/types/plan';
 
 import data from 'src/data/plan.json';
 
@@ -7,10 +7,6 @@ import { num } from './format';
 import { sumMacros } from './nutrition';
 
 export const PLAN = data as unknown as PlanData;
-
-export const BLOCK_NAMES: Record<string, string> = Object.fromEntries(
-  PLAN.blocks.map((b) => [b.id, b.name])
-);
 
 export const GROUPS: Record<GroupType, { label: string; color: string }> = {
   P: { label: 'Proteína', color: '#F2C400' },
@@ -20,42 +16,47 @@ export const GROUPS: Record<GroupType, { label: string; color: string }> = {
   G: { label: 'Grasa', color: '#1B9DE0' },
 };
 
-export const portionMacros = (foods: FoodPortion[]): Macros =>
-  sumMacros(
-    foods.map(([key, grams]) => {
-      const food = PLAN.foods[key];
-      return { p: (food.p * grams) / 100, c: (food.c * grams) / 100, f: (food.f * grams) / 100 };
-    })
-  );
-
-export const mealMacros = (meal: Meal) => sumMacros(meal.items.map((i) => portionMacros(i.foods)));
-
-export const portionLabel = ([key, grams]: FoodPortion) => {
-  if (key === 'hue') {
-    const eggs = Math.round(grams / 55);
-    return `${eggs} huevo${eggs === 1 ? '' : 's'}`;
-  }
-  return `${num(grams)} g ${PLAN.foods[key].name}`;
-};
-
-export const itemLabel = (item: MealItem) =>
-  item.label ? `300 g ${item.label}` : item.foods.map(portionLabel).join(' + ');
-
 // ----------------------------------------------------------------------
 // Cantidades según el peso y la fase
 
 /** Macros de un día de entreno con los que se escribieron los bloques (108 kg, definición). */
 export const BASE_MACROS: Macros = { p: 216, c: 299.2, f: 78.84 };
+const NO_DELTA: Macros = { p: 0, c: 0, f: 0 };
 
-/** Diferencia entre tu objetivo del día de entreno y el plan base. */
+/** Diferencia entre el objetivo del día de entreno y el plan base. */
 export const planDelta = (training: Macros): Macros => ({
   p: training.p - BASE_MACROS.p,
   c: training.c - BASE_MACROS.c,
   f: training.f - BASE_MACROS.f,
 });
 
+export const trainsOn = (state: AppState, weekday: number) =>
+  weekday < 6 && (state.routineDays ?? [0, 1, 2, 3, 4, 5]).includes(weekday);
+
+/** Reparto habitual para un número de sesiones por semana. */
+export const routineDaysFor = (count: number) =>
+  ({ 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] })[count] ?? [0, 1, 2, 3, 4, 5];
+
+/**
+ * Diferencia con la que se adapta un día. El menú escrito como descanso (el del domingo) ya lleva
+ * menos hidratos: solo cambia si se usa en un día de entreno, y al revés.
+ */
+export function dayDelta(target: { training: Macros; rest: Macros }, writtenAsRest: boolean, rest: boolean): Macros {
+  const { training } = target;
+  if (writtenAsRest === rest) return planDelta(training);
+  if (rest) return planDelta(target.rest);
+  return planDelta({
+    p: 2 * training.p - target.rest.p,
+    c: 2 * training.c - target.rest.c,
+    f: 2 * training.f - target.rest.f,
+  });
+}
+
+export const dayKey = (week: number, day: number) => `${week}-${day}`;
+
 const MAIN_MEALS = 3; // los extras no cambian: todo se reparte entre las 3 comidas
 const MIN_OIL = 5;
+export const EGG_GRAMS = 55;
 const isLegume = (key: string) => key === 'len' || key === 'gar';
 const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 // Para la grasa: panes y avena subirían mucho la media
@@ -66,20 +67,28 @@ const round = (key: string, grams: number) => {
   return Math.round(grams / step) * step;
 };
 
-/** Cuánto se multiplica cada grupo de un bloque. */
-function blockFactors(blockId: string, delta: Macros) {
-  const block = PLAN.blocks.find((b) => b.id === blockId)!;
-  const options = (type: GroupType) => block.groups.find((g) => g.type === type)?.options ?? [];
+const macrosOf = (foods: PlanData['foods'], portions: FoodPortion[]): Macros =>
+  sumMacros(
+    portions.map(([key, grams]) => {
+      const food = foods[key];
+      return { p: (food.p * grams) / 100, c: (food.c * grams) / 100, f: (food.f * grams) / 100 };
+    })
+  );
+
+/** Cuánto se multiplica cada grupo de un bloque. Siempre sale del bloque base, aunque el cliente lo haya cambiado. */
+function blockFactors(baseId: string, delta: Macros) {
+  const block = PLAN.blocks.find((b) => b.id === baseId);
+  const options = (type: GroupType) => block?.groups.find((g) => g.type === type)?.options ?? [];
   const starches = options('H');
   if (!starches.length) return null; // bloque extra
 
   const dc = delta.c / MAIN_MEALS;
   // El carbohidrato también trae proteína y grasa: se descuentan de sus grupos
   const mover = starches.map((foods) => PLAN.foods[foods[foods.length - 1][0]]);
-  const picks = block.groups.find((g) => g.type === 'P')!.pick;
-  const proteinBase = picks * average(options('P').map((o) => portionMacros(o).p));
+  const picks = block!.groups.find((g) => g.type === 'P')!.pick;
+  const proteinBase = picks * average(options('P').map((o) => macrosOf(PLAN.foods, o).p));
   const dp = delta.p / MAIN_MEALS - dc * average(mover.map((food) => food.p / food.c));
-  const starchBase = average(starches.map((o) => portionMacros(o).c));
+  const starchBase = average(starches.map((o) => macrosOf(PLAN.foods, o).c));
 
   return {
     protein: clamp(1 + dp / proteinBase, 0.7, 2),
@@ -88,107 +97,176 @@ function blockFactors(blockId: string, delta: Macros) {
   };
 }
 
-/** Reescala una opción de un bloque. La verdura, la fruta y los huevos enteros no cambian. */
-export function adaptPortion(
-  blockId: string,
-  type: GroupType,
-  foods: FoodPortion[],
-  delta: Macros
-): FoodPortion[] {
-  const factors = blockFactors(blockId, delta);
-  if (!factors || type === 'V' || type === 'F') return foods;
-
-  if (type === 'G') {
-    const base = portionMacros(foods).f;
-    const factor = clamp(1 + factors.fat / base, 0.4, 2.5);
-    return foods.map(([key, grams]) => [key, round(key, grams * factor)]);
-  }
-
-  // Primero cuenta lo que no se toca (huevos, legumbre) y el resto completa el objetivo
-  const macro = type === 'P' ? 'p' : 'c';
-  const factor = type === 'P' ? factors.protein : factors.starch;
-  const isFixed = (key: string) => (type === 'P' ? key === 'hue' : isLegume(key));
-  const goal = portionMacros(foods)[macro] * factor;
-  const fixed = portionMacros(foods.filter(([key]) => isFixed(key)))[macro];
-  const movable = portionMacros(foods.filter(([key]) => !isFixed(key)))[macro];
-  const rest = movable ? Math.max(0, goal - fixed) / movable : 0;
-  const fixedScale = type === 'H' && fixed > goal ? goal / fixed : 1;
-
-  return foods
-    .map(([key, grams]): FoodPortion => {
-      if (type === 'P' && key === 'ace') return [key, Math.max(MIN_OIL, round(key, grams + factors.fat))];
-      return isFixed(key) ? [key, key === 'hue' ? grams : round(key, grams * fixedScale)] : [key, round(key, grams * rest)];
+// Grupo de cada alimento del plan base. El aceite sale también dentro de la proteína: suelto es grasa
+const BASE_GROUPS: Record<string, GroupType> = {};
+PLAN.blocks.forEach((b) =>
+  b.groups.forEach((g) =>
+    g.options.flat().forEach(([key]) => {
+      if (g.type === 'G' || !BASE_GROUPS[key]) BASE_GROUPS[key] = g.type;
     })
-    .filter(([, grams]) => grams > 0);
-}
-
-export const adaptMeals = (meals: Meal[], delta: Macros): Meal[] =>
-  meals.map((meal) => ({
-    ...meal,
-    items: meal.items.map((item) => ({
-      ...item,
-      foods: adaptPortion(meal.block, item.type, item.foods, delta),
-    })),
-  }));
+  )
+);
 
 const sameFoods = (option: FoodPortion[], items: FoodPortion[]) =>
   option.every(([key, grams]) => items.some((i) => i[0] === key && i[1] === grams));
 
-/** Separa un plato en las opciones de su bloque. */
-export function dishParts(blockId: string, items: FoodPortion[]) {
-  const block = PLAN.blocks.find((b) => b.id === blockId)!;
-  let left = items;
-  const parts: { type: GroupType; foods: FoodPortion[] }[] = [];
-  block.groups.forEach((group) =>
-    // Las opciones con más alimentos primero, para no partir combinaciones
-    [...group.options]
-      .sort((a, b) => b.length - a.length)
-      .forEach((option) => {
-        if (parts.filter((p) => p.type === group.type).length >= group.pick || !sameFoods(option, left)) return;
-        parts.push({ type: group.type, foods: option });
-        left = left.filter(([key]) => !option.some((o) => o[0] === key));
-      })
-  );
-  return { parts, left };
-}
-
-/** Plato con las cantidades adaptadas, en el orden original. */
-export function adaptDish(blockId: string, items: FoodPortion[], delta: Macros): FoodPortion[] {
-  const adapted = new Map(
-    dishParts(blockId, items).parts.flatMap((p) => {
-      const next = new Map(adaptPortion(blockId, p.type, p.foods, delta));
-      return p.foods.map(([key]) => [key, next.get(key) ?? 0] as const);
-    })
-  );
-  return items
-    .map(([key, grams]): FoodPortion => [key, adapted.get(key) ?? grams])
-    .filter(([, grams]) => grams > 0);
-}
-
-/** Primer plato de cada bloque, como ejemplo para la calculadora. */
-export const exampleDish = (blockId: string, delta: Macros) =>
-  adaptDish(blockId, PLAN.blocks.find((b) => b.id === blockId)!.dishes[0].items, delta);
-
 // ----------------------------------------------------------------------
 
-export function shoppingList(days: Meal[][]) {
-  const totals = new Map<string, number>();
-  days.flat().forEach((meal) =>
-    meal.items.forEach((item) =>
-      item.foods.forEach(([key, grams]) => totals.set(key, (totals.get(key) ?? 0) + grams))
-    )
-  );
-  return [...totals]
-    .filter(([, grams]) => grams > 0)
-    .map(([key, grams]) => ({
-      key,
-      name: PLAN.foods[key].name.charAt(0).toUpperCase() + PLAN.foods[key].name.slice(1),
-      amount:
-        key === 'hue'
-          ? `${Math.round(grams / 55)} ud.`
-          : grams >= 1000
-            ? `${num(grams / 1000, 1)} kg`
-            : `${num(grams)} g`,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+export type Diet = ReturnType<typeof createDiet>;
+
+/** Comida de un cliente: el plan base con sus cambios encima. */
+export function createDiet(custom?: CustomDiet) {
+  const foods = custom?.foods ?? PLAN.foods;
+  const blocks = custom?.blocks ?? PLAN.blocks;
+  const weeks: PlanDay[][] = PLAN.weeks.map((week, w) => week.map((day, d) => custom?.days?.[dayKey(w, d)] ?? day));
+
+  const findBlock = (id: string): Block => blocks.find((b) => b.id === id) ?? blocks[0];
+  const blockName = (id: string) => findBlock(id).name;
+  const groupOf = (key: string): GroupType => foods[key]?.group ?? BASE_GROUPS[key] ?? 'P';
+
+  const portionMacros = (portions: FoodPortion[]) => macrosOf(foods, portions);
+  const mealMacros = (meal: Meal) => sumMacros(meal.items.map((i) => portionMacros(i.foods)));
+
+  const portionLabel = ([key, grams]: FoodPortion) => {
+    if (key === 'hue') {
+      const eggs = Math.round(grams / EGG_GRAMS);
+      return `${eggs} huevo${eggs === 1 ? '' : 's'}`;
+    }
+    return `${num(grams)} g ${foods[key].name}`;
+  };
+  const itemLabel = (item: MealItem) =>
+    item.label ? `${num(item.foods[0][1])} g ${item.label}` : item.foods.map(portionLabel).join(' + ');
+
+  /**
+   * Reescala una opción de un bloque. La verdura, la fruta y los huevos enteros no cambian.
+   * `written` es la diferencia con la que se escribieron: si no ha cambiado, se respetan tal cual.
+   */
+  function adaptPortion(blockId: string, type: GroupType, portions: FoodPortion[], delta: Macros, written: Macros = NO_DELTA): FoodPortion[] {
+    if (type === 'V' || type === 'F' || (delta.p === written.p && delta.c === written.c && delta.f === written.f)) return portions;
+    const baseId = findBlock(blockId).base ?? blockId;
+    const now = blockFactors(baseId, delta);
+    const before = blockFactors(baseId, written);
+    if (!now || !before) return portions;
+    const fat = now.fat - before.fat;
+
+    if (type === 'G') {
+      const base = portionMacros(portions).f;
+      if (base < 1) return portions;
+      const factor = clamp(1 + fat / base, 0.4, 2.5);
+      return portions.map(([key, grams]) => [key, round(key, grams * factor)]);
+    }
+
+    // Primero cuenta lo que no se toca (huevos, legumbre) y el resto completa el objetivo
+    const macro = type === 'P' ? 'p' : 'c';
+    const factor = type === 'P' ? now.protein / before.protein : now.starch / before.starch;
+    const isFixed = (key: string) => (type === 'P' ? key === 'hue' : isLegume(key));
+    const goal = portionMacros(portions)[macro] * factor;
+    const fixed = portionMacros(portions.filter(([key]) => isFixed(key)))[macro];
+    const movable = portionMacros(portions.filter(([key]) => !isFixed(key)))[macro];
+    const rest = movable ? Math.max(0, goal - fixed) / movable : 0;
+    const fixedScale = type === 'H' && fixed > goal ? goal / fixed : 1;
+
+    return portions
+      .map(([key, grams]): FoodPortion => {
+        if (type === 'P' && key === 'ace') return [key, Math.max(MIN_OIL, round(key, grams + fat))];
+        return isFixed(key) ? [key, key === 'hue' ? grams : round(key, grams * fixedScale)] : [key, round(key, grams * rest)];
+      })
+      .filter(([, grams]) => grams > 0);
+  }
+
+  const adaptMeals = (meals: Meal[], delta: Macros, written?: Macros): Meal[] =>
+    meals.map((meal) => ({
+      ...meal,
+      items: meal.items
+        .map((item) => ({ ...item, foods: adaptPortion(meal.block, item.type, item.foods, delta, written) }))
+        .filter((item) => item.foods.length > 0),
+    }));
+
+  /** Separa un plato en las opciones de su bloque. */
+  function dishParts(block: Block, items: FoodPortion[]) {
+    let left = items;
+    const parts: { type: GroupType; foods: FoodPortion[] }[] = [];
+    block.groups.forEach((group) =>
+      // Las opciones con más alimentos primero, para no partir combinaciones
+      [...group.options]
+        .sort((a, b) => b.length - a.length)
+        .forEach((option) => {
+          if (parts.filter((p) => p.type === group.type).length >= group.pick || !sameFoods(option, left)) return;
+          parts.push({ type: group.type, foods: option });
+          left = left.filter(([key]) => !option.some((o) => o[0] === key));
+        })
+    );
+    // Lo escrito a mano no coincide con ninguna opción: se reparte por grupo de alimento
+    if (block.delta) {
+      (Object.keys(GROUPS) as GroupType[]).forEach((type) => {
+        const loose = left.filter(([key]) => groupOf(key) === type);
+        if (loose.length) parts.push({ type, foods: loose });
+      });
+    }
+    return parts;
+  }
+
+  /** Plato con las cantidades adaptadas, en el orden original. */
+  function adaptDish(block: Block, items: FoodPortion[], delta: Macros): FoodPortion[] {
+    const adapted = new Map(
+      dishParts(block, items).flatMap((p) => {
+        const next = new Map(adaptPortion(block.id, p.type, p.foods, delta, block.delta));
+        return p.foods.map(([key]) => [key, next.get(key) ?? 0] as const);
+      })
+    );
+    return items
+      .map(([key, grams]): FoodPortion => [key, adapted.get(key) ?? grams])
+      .filter(([, grams]) => grams > 0);
+  }
+
+  /** Bloque entero con las cantidades de hoy. Es también el punto de partida al editarlo. */
+  const adaptBlock = (block: Block, delta: Macros): Block => ({
+    ...block,
+    delta,
+    groups: block.groups.map((g) => ({ ...g, options: g.options.map((o) => adaptPortion(block.id, g.type, o, delta, block.delta)) })),
+    dishes: block.dishes.map((d) => ({ ...d, items: adaptDish(block, d.items, delta) })),
+  });
+
+  /** Primer plato de cada bloque, como ejemplo para la calculadora. */
+  const exampleDish = (blockId: string, delta: Macros) => {
+    const block = findBlock(blockId);
+    return block.dishes.length ? adaptDish(block, block.dishes[0].items, delta) : [];
+  };
+
+  function shoppingList(days: Meal[][]) {
+    const totals = new Map<string, number>();
+    days.flat().forEach((meal) =>
+      meal.items.forEach((item) =>
+        item.foods.forEach(([key, grams]) => totals.set(key, (totals.get(key) ?? 0) + grams))
+      )
+    );
+    return [...totals]
+      .filter(([, grams]) => grams > 0)
+      .map(([key, grams]) => ({
+        key,
+        name: foods[key].name.charAt(0).toUpperCase() + foods[key].name.slice(1),
+        amount:
+          key === 'hue'
+            ? `${Math.round(grams / EGG_GRAMS)} ud.`
+            : grams >= 1000
+              ? `${num(grams / 1000, 1)} kg`
+              : `${num(grams)} g`,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  /** Dónde se usa un alimento, para no borrarlo si hace falta */
+  const usesFood = (key: string) => {
+    const has = (portions: FoodPortion[]) => portions.some((p) => p[0] === key);
+    return (
+      blocks.some((b) => b.dishes.some((d) => has(d.items)) || b.groups.some((g) => g.options.some(has))) ||
+      weeks.flat().some((d) => d.meals.some((m) => m.items.some((i) => has(i.foods))))
+    );
+  };
+  const usesBlock = (id: string) => weeks.flat().some((d) => d.meals.some((m) => m.block === id));
+
+  return {
+    foods, blocks, weeks, groupOf, blockName, portionMacros, mealMacros, portionLabel, itemLabel,
+    adaptPortion, adaptMeals, adaptDish, adaptBlock, exampleDish, shoppingList, usesFood, usesBlock,
+  };
 }

@@ -14,14 +14,15 @@ const KPIS = [
   { key: 'waist', title: 'Cintura', unit: 'cm', icon: 'waist', color: 'error' },
 ] as const;
 
-export function BodyKpis() {
+/** `compact`: dos por fila, para la ventana lateral */
+export function BodyKpis({ compact }: { compact?: boolean }) {
   const { history, latest } = useProgress();
   return (
     <Grid container spacing={{ xs: 2, sm: 3 }}>
       {KPIS.map(({ key, title, unit, icon, color }) => {
         const value = latest[key];
         return (
-          <Grid key={key} size={{ xs: 6, md: 3 }}>
+          <Grid key={key} size={compact ? 6 : { xs: 6, md: 3 }}>
             <KpiCard
               title={title}
               icon={icon}

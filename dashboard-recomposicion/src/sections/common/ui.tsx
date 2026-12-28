@@ -3,16 +3,18 @@
 import type { GroupType, FoodPortion } from 'src/types/plan';
 
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 
 import { num } from 'src/lib/format';
+import { GROUPS } from 'src/lib/plan';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { GROUPS, portionLabel, portionMacros } from 'src/lib/plan';
+import { useProgress, useCurrentClient } from 'src/store/progress-context';
 
+import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
-
 
 // ----------------------------------------------------------------------
 
@@ -24,11 +26,21 @@ type PageProps = {
 };
 
 export function Page({ title, description, action, children }: PageProps) {
+  const client = useCurrentClient();
   return (
     <DashboardContent maxWidth="xl">
       <CustomBreadcrumbs
         heading={title}
-        links={[{ name: 'Panel', href: paths.dashboard.root }, { name: title }]}
+        links={[
+          { name: 'Panel', href: paths.dashboard.root },
+          ...(client
+            ? [
+                { name: 'Clientes', href: paths.dashboard.clients },
+                { name: client.name, href: paths.client(client.id).root },
+              ]
+            : []),
+          { name: title },
+        ]}
         action={action}
         sx={{ mb: description ? 2 : { xs: 3, md: 5 } }}
       />
@@ -68,18 +80,21 @@ export function GroupLegend() {
   );
 }
 
-type FoodRowProps = { type?: GroupType; foods: FoodPortion[]; label?: string };
+type FoodRowProps = { type?: GroupType; foods: FoodPortion[]; label?: string; onEdit?: () => void };
 
-export function FoodRow({ type, foods, label }: FoodRowProps) {
+export function FoodRow({ type, foods, label, onEdit }: FoodRowProps) {
+  const { diet } = useProgress();
+  const text = label ?? foods.map(diet.portionLabel).join(' + ');
   return (
-    <Box component="li" sx={{ gap: 1, display: 'flex' }}>
+    <Box component="li" sx={{ gap: 1, display: 'flex', ...(onEdit && { alignItems: 'center' }) }}>
       {type && <GroupDot type={type} />}
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
-        {label ?? foods.map(portionLabel).join(' + ')}
+        {text}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
-        {num(portionMacros(foods).p)} g P
+        {num(diet.portionMacros(foods).p)} g P
       </Typography>
+      {onEdit && <IconButton size="small" aria-label={`Editar ${text}`} onClick={onEdit}><Iconify icon="solar:pen-bold" width={16} /></IconButton>}
     </Box>
   );
 }

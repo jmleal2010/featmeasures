@@ -20,8 +20,8 @@ export function DecisionCard() {
   if (inPhase.length < 2) {
     return (
       <Alert severity="info">
-        <AlertTitle>Sigue el plan base</AlertTitle>
-        Con la próxima medición, a los 15 días, te diré si mantener, subir o bajar calorías.
+        <AlertTitle>Sin cambios por ahora</AlertTitle>
+        Con la próxima medición, a los 15 días, verás si conviene mantener, subir o bajar calorías.
       </Alert>
     );
   }

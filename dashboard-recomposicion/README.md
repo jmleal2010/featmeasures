@@ -1,24 +1,44 @@
-# Recomposición
+# FitMeasures
 
-Panel personal de comidas, entrenamiento y mediciones quincenales. Next.js 15, React 19, MUI 7 y Minimals 7.3.
+Panel para nutricionistas y preparadores: clientes, mediciones, planes, calendario y facturación.
+Next.js 15, React 19, MUI 7 y Minimals 7.3.
 
 ## Arrancar
 
     npm install
     npm run dev      # http://localhost:8083
 
+Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con datos inventados.
+
 ## Dónde está cada cosa
 
-- `src/data/plan.json`: alimentos, bloques, platos, menús de 5 semanas y rutina.
+- `src/store/coach-context.tsx`: todo el estado del profesional (`useCoach`).
+- `src/store/progress-context.tsx`: estado del cliente abierto (`useProgress`).
+- `src/store/repository.ts`: guardado, validación y conversión de versiones anteriores. Hoy usa `localStorage`.
+- `src/store/photo-store.ts`: fotos de los clientes, en IndexedDB.
+- `src/store/seed.ts`: datos iniciales. Los de la versión de un solo usuario pasan al cliente Juan.
+- `src/lib/coach.ts`: planes contratados (un cobro por contratación), controles, historial y citas.
+- `src/lib/habits.ts`: registro diario (pasos, agua, sueño, entreno, menú) y metas con su historial.
+- `src/lib/badges.ts`: insignias y sus niveles. No se guardan: se calculan con las mediciones, las fotos y el registro diario.
 - `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal y simulación por fases.
-- `src/sections/calculator`: calorías y macros, gasto real y comparación de fórmulas con sus estudios.
-- `src/lib/plan.ts`: macros de las comidas, adaptación de bloques y menú al peso y la fase, y lista de la compra.
-- `src/store/repository.ts`: guardado. Hoy usa `localStorage`.
+- `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
+- `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).
+- `src/sections/clients/client-panel.tsx`: ventana lateral del cliente.
 - `src/sections/*`: una carpeta por pantalla.
+
+## Planes, suscripciones y fases
+
+- Plan: pack que se vende (Basic, Pro, Elite…), con precio, duración y características.
+- Suscripción: el plan que tiene un cliente, con las condiciones del día en que lo contrató. Solo se consulta.
+- Estados de un cliente: pendiente (interesado, con su plan y su mes previsto; puede no tener medidas), activo y en pausa. Las cuentas salen solo de los activos (`activePayments`) y la previsión, de los pendientes.
+- `src/store/file-store.ts`: archivos de cada cliente y su ficha, en IndexedDB. Para pasar a Google Drive se implementa `FileStorage` y se cambia `fileStore`.
+- `src/store/backup.ts`: copia completa del panel y copia de un solo cliente.
+- Fase (definición, mantenimiento, volumen): parte de la nutrición del cliente, no del plan.
 
 ## Pasar a fullstack
 
-Las pantallas solo conocen `useProgress()`. Para añadir servidor, crea otra implementación de
-`ProgressRepository` (`load` y `save`) que llame a tu API y sustituye `repository`. El esquema zod
-de ese archivo sirve también para validar en el servidor. El inicio de sesión de la plantilla se ha
-quitado: hará falta antes de publicar el panel, porque guarda datos de salud.
+Crea otra implementación de `CoachRepository` que llame a tu API y sustituye la actual. Los esquemas
+zod de ese archivo sirven también para validar en el servidor.
+
+El acceso de `src/auth/session.ts` se comprueba en el navegador: no protege los datos. Hace falta
+un inicio de sesión real antes de guardar datos de salud de otras personas.

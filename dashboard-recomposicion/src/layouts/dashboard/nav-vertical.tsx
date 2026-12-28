@@ -11,7 +11,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { NavSectionMini, NavSectionVertical } from 'src/components/nav-section';
 
 import { layoutClasses } from '../core';
-import { NavGoal } from '../components/nav-goal';
+import { NavAgenda } from '../components/nav-agenda';
 import { NavToggleButton } from '../components/nav-toggle-button';
 
 // ----------------------------------------------------------------------
@@ -55,7 +55,7 @@ export function NavVertical({
           sx={{ px: 2, flex: '1 1 auto' }}
         />
 
-        {slots?.bottomArea ?? <NavGoal />}
+        {slots?.bottomArea ?? <NavAgenda />}
       </Scrollbar>
     </>
   );

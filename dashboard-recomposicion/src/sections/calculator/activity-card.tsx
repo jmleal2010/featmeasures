@@ -45,7 +45,7 @@ export function ActivityCard({ bmr, weight, days, onApply }: Props) {
 
   return (
     <Card>
-      <CardHeader title="Tu factor de actividad" subheader="Suma tu día y tus entrenos" />
+      <CardHeader title="Factor de actividad" subheader="Suma el día a día y los entrenos" />
       <Stack spacing={2} sx={{ p: 3 }}>
         <TextField select label="Fuera del gimnasio" value={base} onChange={(e) => setBase(Number(e.target.value))}>
           {BASES.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}

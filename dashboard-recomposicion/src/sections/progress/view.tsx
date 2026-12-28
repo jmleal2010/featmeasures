@@ -45,7 +45,7 @@ export function ProgressView() {
   return (
     <Page
       title="Progreso quincenal"
-      description="Mídete cada 15 días en las mismas condiciones. El panel compara las dos últimas mediciones y te propone el ajuste."
+      description="Una medición cada 15 días en las mismas condiciones. El panel compara las dos últimas y propone el ajuste."
       action={
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setDialog({})}>
           Nueva medición
@@ -61,7 +61,7 @@ export function ProgressView() {
             variant="outlined"
             action={<Button size="small" color="inherit" onClick={() => update((p) => ({ ...p, adjustment: 0 }))}>Quitar ajuste</Button>}
           >
-            Ahora mismo aplicas {signed(state.adjustment, 0)} kcal al día sobre el plan base.
+            Ahora mismo se aplican {signed(state.adjustment, 0)} kcal al día sobre el plan base.
           </Alert>
         )}
         <WeightChart />
@@ -69,7 +69,7 @@ export function ProgressView() {
           <Grid size={{ xs: 12, md: 6 }}>
             <LineChart
               title="Masa magra estimada"
-              subheader="Lo que quieres mantener o subir"
+              subheader="Lo que se busca mantener o subir"
               unit="kg"
               color="secondary"
               markers={[true]}
@@ -79,7 +79,7 @@ export function ProgressView() {
           <Grid size={{ xs: 12, md: 6 }}>
             <LineChart
               title="Cintura"
-              subheader="La señal más fiable de que pierdes grasa"
+              subheader="La señal más fiable de que pierde grasa"
               unit="cm"
               color="error"
               markers={[true]}

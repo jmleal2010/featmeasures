@@ -7,151 +7,114 @@ import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import { sumMacros } from 'src/lib/nutrition';
+import { num, fDate } from 'src/lib/format';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useProgress } from 'src/store/progress-context';
-import { num, fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
-import { PLAN, itemLabel, adaptMeals, mealMacros, BLOCK_NAMES } from 'src/lib/plan';
+import { NO_PLAN, checkStatus, planProgress } from 'src/lib/coach';
+import { SeoIllustration, BookingIllustration, MotivationIllustration } from 'src/assets/illustrations';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { PhotosCard } from '../history/photos';
 import { BodyKpis } from '../progress/body-kpis';
+import { HabitsCard } from '../habits/habits-card';
+import { BadgesCard } from '../badges/badges-card';
+import { useToday, TodayMealsCard } from './today';
+import { ClientTimeline } from '../history/timeline';
 import { WeightChart } from '../progress/weight-chart';
 import { DecisionCard } from '../common/decision-card';
+import { GoalRadial, MacroDonut } from '../common/widgets';
 import { MeasurementDialog } from '../common/measurement-dialog';
-import { Welcome, GoalRadial, MacroDonut, MacroLabels, RadialWidget } from '../common/widgets';
+import { AppointmentsCard } from '../dashboard/appointments-card';
+import { RadialsWidget, SummaryWidget } from '../dashboard/widgets';
 
 // ----------------------------------------------------------------------
 
+/** Panel de un cliente: el mismo esquema que el panel general, con sus datos */
 export function OverviewView() {
-  const { state, update, latest, menuDelta } = useProgress();
+  const { client, state, latest, target } = useProgress();
+  const { started, rest, meals, macros, done, routine } = useToday();
+  const links = paths.client(client.id);
   const [open, setOpen] = useState(false);
 
-  const today = toISO(new Date());
-  const elapsed = daysBetween(state.planStart, today);
-  const started = elapsed >= 0;
-  const dayIndex = started ? elapsed % 35 : 0;
-  const planDay = PLAN.weeks[Math.floor(dayIndex / 7)][dayIndex % 7];
-  const meals = adaptMeals(planDay.meals, menuDelta);
-  const dayMacros = sumMacros(meals.map(mealMacros));
-  const done = state.doneMeals[today] ?? [];
-  const routine = PLAN.routine[(parseISO(today).getDay() + 6) % 7];
-
-  const nextCheck = addDays(latest.date, 15);
-  const daysLeft = daysBetween(today, nextCheck);
+  const check = checkStatus(client);
+  const progress = planProgress(client);
   const { goalLeanMin, goalLeanMax } = state.profile;
-
-  const toggleMeal = (index: number) =>
-    update((prev) => {
-      const current = prev.doneMeals[today] ?? [];
-      const next = current.includes(index) ? current.filter((i) => i !== index) : [...current, index];
-      return { ...prev, doneMeals: { ...prev.doneMeals, [today]: next } };
-    });
 
   return (
     <DashboardContent maxWidth="xl">
+      <Box sx={{ gap: 2, mb: { xs: 3, md: 5 }, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Box sx={{ flexGrow: 1 }}>
+          <Typography variant="h4" component="h1">Panel de {client.name}</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
+            En {PHASE_NAMES[state.phase].toLowerCase()}, con {num(target.average)} kcal de media. Hoy toca {routine ? routine.name : 'descanso'}.
+          </Typography>
+        </Box>
+        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>Nueva medición</Button>
+      </Box>
+
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Welcome
-            title={`Hola de nuevo 👋\nEstás en ${PHASE_NAMES[state.phase].toLowerCase()}`}
-            description={`Hoy toca ${routine ? routine.name : 'descanso'}. Última medición: ${fDate(latest.date)}.`}
-            action={
-              <Button variant="contained" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>
-                Nueva medición
-              </Button>
-            }
+        <Grid size={{ xs: 12, md: 4 }}>
+          <SummaryWidget
+            title="Plan contratado"
+            value={client.plan?.name ?? NO_PLAN}
+            detail={!client.plan || !progress ? 'Asígnale uno en Planes' : progress.finished ? `Terminó el ${fDate(progress.end)}` : `Semana ${progress.week} de ${client.plan.weeks}`}
+            tone={progress?.finished ? 'warning' : undefined}
+            icon={<BookingIllustration />}
           />
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Stack spacing={3} sx={{ height: 1 }}>
-            <RadialWidget
-              title={daysLeft > 0 ? `Próxima medición, faltan ${daysLeft} días` : daysLeft === 0 ? 'Hoy toca medirte' : `Medición con ${-daysLeft} días de retraso`}
-              value={fDate(nextCheck)}
-              label={`${Math.max(0, daysLeft)} d`}
-              percent={Math.min(100, Math.max(0, ((15 - daysLeft) / 15) * 100))}
-              icon="solar:calendar-date-bold"
-            />
-            <RadialWidget
-              color="info"
-              title={started ? `Comidas de hoy · ${num(dayMacros.p)} g de proteína` : `El menú empieza el ${fDate(state.planStart)}`}
-              value={started ? `${done.length} de ${meals.length}` : '5 semanas'}
-              label={started ? `${num((done.length / meals.length) * 100)} %` : '0 %'}
-              percent={started ? (done.length / meals.length) * 100 : 0}
-              icon="custom:fast-food-fill"
-            />
-          </Stack>
+          <SummaryWidget title="Próxima medición" value={fDate(check.date)} detail={check.label} tone={check.days < 0 ? 'error' : check.days <= 3 ? 'warning' : 'success'} icon={<SeoIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
         </Grid>
-
-        <Grid size={12}>
-          <BodyKpis />
-        </Grid>
-
-        <Grid size={12}>
-          <DecisionCard />
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 7, lg: 8 }}>
-          <WeightChart />
-        </Grid>
-        <Grid size={{ xs: 12, md: 5, lg: 4 }}>
-          <GoalRadial
-            lean={latest.lean ?? 0}
-            goals={[goalLeanMin, goalLeanMax]}
-            action={<Button component={RouterLink} href={paths.dashboard.goal} size="small">Ver fases</Button>}
+        <Grid size={{ xs: 12, md: 4 }}>
+          <SummaryWidget
+            title="Comidas de hoy"
+            value={started ? `${done.length} de ${meals.length}` : '—'}
+            detail={started ? `${num(macros.p)} g de proteína` : `Empieza el ${fDate(state.planStart)}`}
+            icon={<MotivationIllustration hideBackground sx={{ width: 120, height: 120 }} />}
           />
         </Grid>
 
+        <Grid size={12}><BodyKpis /></Grid>
+        <Grid size={12}><DecisionCard /></Grid>
+
         <Grid size={{ xs: 12, md: 7, lg: 8 }}>
-          <Card>
-            <CardHeader
-              title={started ? 'Comidas de hoy' : `Primer día del plan: ${fDate(state.planStart)}`}
-              subheader={started ? `Semana ${Math.floor(dayIndex / 7) + 1} · ${planDay.rest ? 'Descanso' : 'Entrenamiento'}` : 'Así será el lunes'}
-              action={<Button component={RouterLink} href={paths.dashboard.plan} size="small" color="inherit" endIcon={<Iconify icon="eva:arrow-ios-forward-fill" width={18} sx={{ ml: -0.5 }} />}>Ver menú</Button>}
+          <Stack spacing={3}>
+            <WeightChart />
+            <RadialsWidget
+              data={[
+                { label: 'Comidas hechas hoy', value: started ? `${done.length} de ${meals.length}` : 'Sin empezar', percent: started ? (done.length / meals.length) * 100 : 0, color: 'primary' },
+                { label: 'Plan completado', value: progress && client.plan ? `${progress.week} de ${client.plan.weeks} semanas` : NO_PLAN, percent: progress?.percent ?? 0, color: 'warning' },
+              ]}
             />
-            <Stack component="ul" spacing={2} sx={{ p: 3, m: 0, listStyle: 'none' }}>
-              {meals.map((meal, index) => (
-                <Box
-                  component="li"
-                  key={index}
-                  sx={{ p: 2, gap: 1, display: 'flex', borderRadius: 1.5, alignItems: 'flex-start', bgcolor: 'background.neutral', ...(done.includes(index) && { opacity: 0.56 }) }}
-                >
-                  {started && (
-                    <Checkbox
-                      size="small"
-                      checked={done.includes(index)}
-                      onChange={() => toggleMeal(index)}
-                      slotProps={{ input: { id: `comida-${index}`, 'aria-label': `Marcar ${BLOCK_NAMES[meal.block]}, ${meal.time}` } }}
-                      sx={{ mt: -0.75, ml: -0.75 }}
-                    />
-                  )}
-                  <Stack spacing={1}>
-                    <Typography variant="subtitle2">{meal.time} · {BLOCK_NAMES[meal.block]}</Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>{meal.items.map(itemLabel).join(' + ')}</Typography>
-                    <MacroLabels macros={mealMacros(meal)} />
-                  </Stack>
-                </Box>
-              ))}
-            </Stack>
-          </Card>
+            <TodayMealsCard />
+          </Stack>
         </Grid>
 
         <Grid size={{ xs: 12, md: 5, lg: 4 }}>
           <Stack spacing={3}>
-            <MacroDonut title="Macros del día" subheader={planDay.rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={dayMacros} />
+            <GoalRadial
+              lean={latest.lean ?? 0}
+              goals={[goalLeanMin, goalLeanMax]}
+              action={<Button component={RouterLink} href={links.goal} size="small">Ver fases</Button>}
+            />
+            <HabitsCard />
+            <BadgesCard />
+            <AppointmentsCard clientId={client.id} />
+            <MacroDonut title="Macros del día" subheader={rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={macros} />
             <Card>
               <CardHeader
                 title="Entrenamiento de hoy"
-                subheader={routine ? routine.name : 'Domingo: descanso'}
-                action={<Button component={RouterLink} href={paths.dashboard.routine} size="small">Ver rutina</Button>}
+                subheader={routine ? routine.name : 'Hoy descansa'}
+                action={<Button component={RouterLink} href={links.routine} size="small">Ver rutina</Button>}
               />
               <Stack component="ul" spacing={2} sx={{ p: 3, m: 0, listStyle: 'none' }}>
                 {routine ? (
@@ -168,12 +131,20 @@ export function OverviewView() {
                     </Box>
                   ))
                 ) : (
-                  <Typography component="li" variant="body2">Camina suave si te apetece y duerme bien.</Typography>
+                  <Typography component="li" variant="body2">Sin sesión programada para hoy.</Typography>
                 )}
               </Stack>
             </Card>
           </Stack>
         </Grid>
+
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Card>
+            <CardHeader title="Historial" subheader="Lo último de su recorrido" action={<Button component={RouterLink} href={links.history} size="small">Ver todo</Button>} />
+            <Box sx={{ p: 3 }}><ClientTimeline limit={6} /></Box>
+          </Card>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}><PhotosCard limit={6} /></Grid>
       </Grid>
       <MeasurementDialog open={open} onClose={() => setOpen(false)} />
     </DashboardContent>

@@ -1,3 +1,5 @@
+import type { CustomDiet } from './plan';
+
 export type Sex = 'h' | 'm';
 export type Phase = 'deficit' | 'maintenance' | 'surplus';
 export type Macros = { p: number; c: number; f: number };
@@ -36,6 +38,29 @@ export type Measurement = {
   notes?: string;
 };
 
+export type BodyGoal = 'weight' | 'fat' | 'lean';
+
+/** Metas vigentes desde `from`. `start` es de dónde partía al ponerse cada una. */
+export type Goals = {
+  from: string;
+  steps: number;
+  water: number; // litros
+  sleep: number; // horas
+  weight: number | null;
+  fat: number;
+  lean: number;
+  start: Record<BodyGoal, number | null>;
+};
+
+export type HabitDay = {
+  steps?: number;
+  water?: number;
+  sleep?: number;
+  trained?: boolean;
+  /** Solo si no coincide con las comidas marcadas en el menú */
+  menu?: boolean;
+};
+
 export type AppState = {
   version: 1;
   profile: Profile;
@@ -46,4 +71,10 @@ export type AppState = {
   appliedDecisions: string[];
   measurements: Measurement[];
   doneMeals: Record<string, number[]>;
+  /** Días con entrenamiento: 0 = lunes … 5 = sábado. Sin valor: los seis. */
+  routineDays?: number[];
+  habits?: Record<string, HabitDay>;
+  /** Cada cambio de metas, del más antiguo al más reciente */
+  goals?: Goals[];
+  diet?: CustomDiet;
 };

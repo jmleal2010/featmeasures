@@ -1,14 +1,31 @@
 const ROOT = '/dashboard';
 
 export const paths = {
+  login: '/login',
   dashboard: {
     root: ROOT,
-    progress: `${ROOT}/progreso`,
-    goal: `${ROOT}/objetivo`,
-    plan: `${ROOT}/plan`,
-    blocks: `${ROOT}/bloques`,
-    routine: `${ROOT}/rutina`,
-    calculator: `${ROOT}/calculadora`,
+    clients: `${ROOT}/clientes`,
+    calendar: `${ROOT}/calendario`,
+    plans: `${ROOT}/planes`,
+    subscriptions: `${ROOT}/suscripciones`,
+    billing: `${ROOT}/facturacion`,
     files: `${ROOT}/archivos`,
+  },
+  client: (id: string) => {
+    const base = `${ROOT}/clientes/${id}`;
+    return {
+      root: base,
+      progress: `${base}/progreso`,
+      habits: `${base}/habitos`,
+      badges: `${base}/insignias`,
+      goal: `${base}/objetivo`,
+      plan: `${base}/plan`,
+      blocks: `${base}/bloques`,
+      foods: `${base}/alimentos`,
+      history: `${base}/historial`,
+      routine: `${base}/rutina`,
+      calculator: `${base}/calculadora`,
+      files: `${base}/archivos`,
+    };
   },
 };

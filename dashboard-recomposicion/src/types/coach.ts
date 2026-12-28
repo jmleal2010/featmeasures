@@ -1,0 +1,87 @@
+import type { AppState } from './progress';
+import type { PaletteColorKey } from 'src/theme/core';
+
+/** 0 = pago único; el resto, cada cuántos meses se renueva. Es informativo. */
+export type Recurrence = 0 | 1 | 3 | 6 | 12;
+
+/** Pack que se vende. Su color identifica en todo el panel a quien lo tiene. */
+export type Plan = {
+  id: string;
+  name: string;
+  description: string;
+  features: string[];
+  price: number;
+  recurrence: Recurrence;
+  weeks: number;
+  color: PaletteColorKey;
+};
+
+/** Suscripción: el plan contratado, con las condiciones del día en que se contrató. */
+export type Subscription = Pick<Plan, 'name' | 'price' | 'recurrence' | 'weeks'> & { planId: string; start: string };
+
+/** Un archivo del cliente. Su contenido está en `fileStore`; como mucho uno es la ficha. */
+export type ClientFile = { id: string; name: string; size: number; date: string; kind: 'ficha' | 'other' };
+
+export type ClientPhoto = { id: string; date: string; pose: 'front' | 'side' | 'back' | 'other'; note: string };
+
+/**
+ * Pendiente: interesado que aún no ha empezado. Solo los activos cuentan en facturación.
+ */
+export type ClientStatus = 'pending' | 'active' | 'paused';
+
+/** Lo que le interesa a un cliente pendiente. `month` es el mes en que empezaría, `AAAA-MM`. */
+export type Interest = { planId: string | null; month: string };
+
+export type LogEntry = { date: string; text: string };
+
+export type Client = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+  status: ClientStatus;
+  interest: Interest | null;
+  goal: string;
+  notes: string;
+  plan: Subscription | null;
+  photos: ClientPhoto[];
+  files: ClientFile[];
+  log: LogEntry[];
+  /** Un pendiente puede no tenerlo: sus medidas se piden al activarlo */
+  state: AppState | null;
+};
+
+/** Cliente con sus datos de partida, imprescindibles para todo lo que se calcula */
+export type TrackedClient = Client & { state: AppState };
+
+export type Payment = {
+  id: string;
+  clientId: string;
+  planId?: string;
+  concept: string;
+  amount: number;
+  date: string;
+  paidAt: string | null;
+};
+
+export type EventType = 'review' | 'measurement' | 'training' | 'call' | 'other';
+
+export type CoachEvent = {
+  id: string;
+  title: string;
+  clientId: string | null;
+  type: EventType;
+  allDay: boolean;
+  start: string; // hora local, sin zona
+  end?: string;
+  notes: string;
+};
+
+export type CoachState = {
+  version: 2;
+  clients: Client[];
+  plans: Plan[];
+  payments: Payment[];
+  events: CoachEvent[];
+};

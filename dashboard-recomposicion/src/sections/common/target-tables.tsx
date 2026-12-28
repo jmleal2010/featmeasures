@@ -7,8 +7,9 @@ import TableCell from '@mui/material/TableCell';
 import ListItemText from '@mui/material/ListItemText';
 
 import { num } from 'src/lib/format';
+import { planDelta } from 'src/lib/plan';
 import { mealTargets } from 'src/lib/nutrition';
-import { planDelta, exampleDish, portionLabel } from 'src/lib/plan';
+import { useProgress } from 'src/store/progress-context';
 
 import { MacroLabels } from './widgets';
 import { DataTable } from './data-table';
@@ -27,10 +28,13 @@ const EXAMPLES = {
 };
 
 export function TargetTable({ title, target, type, training }: Props) {
+  const { diet } = useProgress();
   const delta = planDelta(training);
   const example = (index: number) => {
     const id = EXAMPLES[type][index];
-    return id ? `Por ejemplo: ${exampleDish(id, delta).map(portionLabel).join(' + ')}` : 'Solo la proteína del bloque extra';
+    if (!id) return 'Solo la proteína del bloque extra';
+    const dish = diet.exampleDish(id, delta).map(diet.portionLabel).join(' + ');
+    return dish ? `Por ejemplo: ${dish}` : '';
   };
 
   return (
