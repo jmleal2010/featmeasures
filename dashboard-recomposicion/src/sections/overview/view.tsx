@@ -15,7 +15,9 @@ import { RouterLink } from 'src/routes/components';
 
 import { num, fDate } from 'src/lib/format';
 import { restLabel } from 'src/lib/routine';
+import { nextWeight } from 'src/lib/workouts';
 import { PHASE_NAMES } from 'src/lib/projection';
+import { workingSets } from 'src/lib/progression';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useProgress } from 'src/store/progress-context';
 import { NO_PLAN, checkStatus, planProgress } from 'src/lib/coach';
@@ -29,6 +31,7 @@ import { BodyKpis } from '../progress/body-kpis';
 import { HabitsCard } from '../habits/habits-card';
 import { BadgesCard } from '../badges/badges-card';
 import { useToday, TodayMealsCard } from './today';
+import { nextLabel } from '../routine/next-weight';
 import { ClientTimeline } from '../history/timeline';
 import { WeightChart } from '../progress/weight-chart';
 import { DecisionCard } from '../common/decision-card';
@@ -126,9 +129,9 @@ export function OverviewView() {
                       </Box>
                       <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="subtitle2">{e.name}</Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{[e.muscle, e.rest !== undefined && `Descanso ${restLabel(e.rest)}`].filter(Boolean).join(' · ')}</Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{[e.muscle, e.rest !== undefined && `Descanso ${restLabel(e.rest)}`, nextLabel(nextWeight(state, e))].filter(Boolean).join(' · ')}</Typography>
                       </Box>
-                      <Label color="info">{e.sets} × {e.reps}</Label>
+                      <Label color="info">{workingSets(e)} × {e.reps}</Label>
                     </Box>
                   ))
                 ) : (

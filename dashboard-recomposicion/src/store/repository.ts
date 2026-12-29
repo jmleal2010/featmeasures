@@ -95,6 +95,44 @@ const dietSchema = z
 
 const phase = z.enum(['deficit', 'maintenance', 'surplus']);
 
+const setType = z.enum(['normal', 'warmup', 'drop', 'restPause', 'myo', 'cluster', 'failure']);
+
+export const progressionSchema = z.object({
+  method: z.enum(['double', 'linear', 'percent', 'rir']),
+  step: z.number().min(0.25).max(20),
+  percent: z.number().min(30).max(100),
+  rir: z.number().min(0).max(5),
+});
+
+export const workoutSchema = z.object({
+  id: z.string(),
+  date,
+  routineId: z.string(),
+  sessionId: z.string(),
+  name: z.string(),
+  deload: z.boolean().optional(),
+  exercises: z
+    .array(
+      z.object({
+        exerciseId: z.string(),
+        name: z.string(),
+        planned: z.number().int().min(0),
+        sets: z
+          .array(
+            z.object({
+              type: setType,
+              weight: z.number().min(0).max(1000).optional(),
+              reps: z.number().int().min(0).max(999),
+              extraReps: z.number().int().min(0).max(999).optional(),
+              rir: z.number().min(0).max(10).optional(),
+            })
+          )
+          .min(1),
+      })
+    )
+    .min(1),
+});
+
 /** Vale para las plantillas, las rutinas de cliente y el editor */
 export const routineSchema = z.object({
   id: z.string(),
@@ -116,6 +154,8 @@ export const routineSchema = z.object({
               reps: z.string().trim().min(1).max(20),
               rest: z.number().int().min(0).max(MAX_REST).optional(),
               notes: z.string().trim().max(200).optional(),
+              setTypes: z.array(setType).max(20).optional(),
+              progression: progressionSchema.optional(),
             })
           )
           .min(1)
@@ -154,6 +194,9 @@ const stateSchema = z.object({
   routineDays: z.array(z.number().int().min(0).max(6)).optional(),
   routines: z.array(routineSchema).optional(),
   activeRoutine: z.string().optional(),
+  progression: progressionSchema.optional(),
+  workouts: z.array(workoutSchema).optional(),
+  weightOverrides: z.array(z.object({ exerciseId: z.string(), name: z.string(), weight: z.number().min(0).max(1000), date })).optional(),
   diet: dietSchema.optional(),
   habits: z
     .record(

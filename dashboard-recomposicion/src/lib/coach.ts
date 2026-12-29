@@ -210,6 +210,7 @@ export function logChanges(client: TrackedClient, next: AppState): Client {
   if (String(prev.routineDays) !== String(next.routineDays)) result = logOnce(result, 'Días de entreno actualizados');
   if (prev.activeRoutine !== next.activeRoutine) result = withLog(result, `Rutina en uso: ${activeRoutine(next).name}`);
   else if (prev.routines !== next.routines) result = logOnce(result, 'Rutinas actualizadas');
+  if (prev.progression !== next.progression) result = logOnce(result, 'Progresión de pesos actualizada');
   if (prev.diet !== next.diet) result = logOnce(result, 'Comidas personalizadas');
   return result;
 }
