@@ -18,7 +18,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'pro', name: 'Pro', price: 249, recurrence: 0, weeks: 12, color: 'primary',
-    description: 'Seguimiento completo de comida y entrenamiento.',
+    description: 'Seguimiento completo, con ajustes frecuentes.',
     features: ['Todo lo de Basic', 'Medición y ajuste cada 15 días', 'Menú y bloques a medida', 'Consultas por mensaje'],
   },
   {
@@ -147,7 +147,6 @@ export function createSeed(legacy: AppState | null, today = todayISO()): CoachSt
     foods: PLAN.foods,
     blocks: BLOCK_TEMPLATES,
     autoMenu: true,
-    nutritionist: false,
     notices: [],
     clients: [client, juan],
     payments: [DAMIAN_PAYMENT(client.createdAt)],
@@ -159,3 +158,12 @@ export function createSeed(legacy: AppState | null, today = todayISO()): CoachSt
   };
 }
 
+
+/** Una cuenta nueva: las plantillas y los planes de ejemplo de su perfil, sin ningún cliente */
+export const createEmpty = ({ food, training }: { food: boolean; training: boolean }): CoachState => ({
+  ...createSeed(null),
+  plans: PLANS.map((p) => ({ ...p, features: p.features.filter((f) => (food || !f.startsWith('Menú')) && (training || !f.startsWith('Rutina'))) })),
+  clients: [],
+  payments: [],
+  events: [],
+});

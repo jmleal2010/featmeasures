@@ -111,8 +111,6 @@ export type CoachState = {
   blocks: BlockTemplate[];
   /** Preparar los cambios de cantidades tras cada medición. Siempre los aprueba el profesional. */
   autoMenu: boolean;
-  /** Enseña el análisis de micronutrientes */
-  nutritionist: boolean;
   /** Del más reciente al más antiguo (`src/lib/notices`) */
   notices: Notice[];
 };

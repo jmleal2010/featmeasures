@@ -47,7 +47,7 @@ export function PlansView() {
   return (
     <Page
       title="Planes"
-      description="Los packs que vendes, con su precio y lo que incluyen. La comida y la rutina se ajustan luego en la ficha de cada cliente."
+      description="Los packs que vendes, con su precio y lo que incluyen. Lo demás se ajusta luego en la ficha de cada cliente."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing('new')}>Nuevo plan</Button>}
     >
       <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' } }}>

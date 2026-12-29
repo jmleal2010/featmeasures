@@ -9,10 +9,13 @@ import { reviewKey, reviewText, reviewTitle, pendingReviews } from './review';
 
 const MAX = 200;
 
+/** Los que van de cantidades son solo de quien lleva la comida */
+export const noticesFor = (state: CoachState, food: boolean) => (food ? state.notices : state.notices.filter((n) => n.kind !== 'fix' && n.kind !== 'approve'));
+
 export const noticeId = (clientId: string, m: Measurement) => [clientId, m.date, m.weight, m.waist, m.neck, m.strength].join('|');
 
 /** Pone al día los avisos guardados. Devuelve el mismo estado si no hay nada que cambiar. */
-export function withNotices(state: CoachState): CoachState {
+export function withNotices(state: CoachState, food: boolean): CoachState {
   const valid = new Set<string>();
   const reviewed = new Set<string>();
   state.clients.filter(isTracked).forEach((client) => {
@@ -23,7 +26,7 @@ export function withNotices(state: CoachState): CoachState {
   });
 
   const pending = new Map(
-    pendingReviews(state).map((r): [string, Notice] => {
+    pendingReviews(state, food).map((r): [string, Notice] => {
       const id = noticeId(r.client.id, r.measurement);
       return [id, { id, clientId: r.client.id, date: r.measurement.date, kind: r.findings[0]?.kind ?? 'approve', title: reviewTitle(r), text: reviewText(r) }];
     })

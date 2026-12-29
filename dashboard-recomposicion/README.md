@@ -29,7 +29,9 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
 - `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta.
 - `src/lib/notices.ts`: avisos guardados, uno por medición. Se actualizan con cada cambio en `CoachProvider`, y la campana y Avisos los muestran aunque ya estén revisados.
-- `src/lib/micros.ts`: micronutrientes del menú frente a los valores de la EFSA. Un dato que falta no es un cero: sin datos de casi todo el menú no se habla de carencia. Solo se ve en el modo nutricionista (`CoachState.nutritionist`), que se activa desde la cuenta.
+- `src/lib/roles.ts`: perfiles (entrenador, nutricionista, ambos o cliente) y qué pantallas ve cada uno (`canSee`). Dentro de las pantallas comunes, `useAccess()` dice si lleva la comida (`food`) y el entrenamiento (`training`). Ocultar no borra nada. El espacio del cliente está pendiente de tener servidor.
+- `src/auth/session.ts`: cuentas de este navegador, con el perfil que eligen en `/bienvenida`. Cada una guarda sus datos aparte (`repositoryOf`) y empieza sin clientes.
+- `src/lib/micros.ts`: micronutrientes del menú frente a los valores de la EFSA. Un dato que falta no es un cero: sin datos de casi todo el menú no se habla de carencia. Solo lo ve quien lleva la comida.
 - `src/lib/ciqual.ts`: buscador de la tabla CIQUAL 2025 (Anses, CC BY 4.0). `scripts/ciqual.py` genera sus datos y las equivalencias del plan base.
 - `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.

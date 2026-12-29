@@ -392,7 +392,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
             ))}
           </Box>
           <Estimate saidFat={intake?.answers.fat} />
-          <Typography variant="overline" sx={{ mb: -1, color: 'text.disabled' }}>Comida y entrenamiento</Typography>
+          <Typography variant="overline" sx={{ mb: -1, color: 'text.disabled' }}>Fase y entrenamiento</Typography>
           <Box sx={grid}>
             <Field.Select name="phase" label="Fase" slotProps={plainSelect}>
               {(['deficit', 'maintenance', 'surplus'] as const).map((p) => <MenuItem key={p} value={p}>{PHASE_NAMES[p]}</MenuItem>)}

@@ -34,7 +34,7 @@ export function PendingClient({ client, onDeleted }: { client: Client; onDeleted
       <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => changeStatus(client, 'active')}>Activar</Button>}>
         {client.intake
           ? `Al activarlo, sus datos saldrán rellenos con el cuestionario.${missing.length ? ` Falta: ${missing.join(', ')}.` : ''}`
-          : 'Al activarlo te pediré sus medidas para preparar su comida, su rutina y su progreso.'}{' '}
+          : 'Al activarlo te pediré sus medidas para preparar su plan y su progreso.'}{' '}
         Hasta entonces no cuenta en tus cuentas.
       </Alert>
       <Card>

@@ -28,8 +28,6 @@ export const NUTRIENTS: Record<Nutrient, { label: string; unit: 'g' | 'mg' | 'µ
   vitaminB6: { label: 'Vitamina B6', unit: 'mg', max: 100 },
 };
 export const NUTRIENT_KEYS = Object.keys(NUTRIENTS) as Nutrient[];
-/** Los que salen siempre. El resto, solo en el modo nutricionista. */
-export const BASIC_NUTRIENTS: Nutrient[] = ['fiber', 'sugars', 'saturated', 'salt', 'calcium', 'iron', 'magnesium', 'potassium', 'vitaminD', 'vitaminB12'];
 
 type BaseFood = { code: number; name: string; extra: Partial<Record<Nutrient, number>> };
 const BASE = base as Record<string, BaseFood>;

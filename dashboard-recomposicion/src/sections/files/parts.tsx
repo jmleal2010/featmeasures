@@ -12,18 +12,21 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { FileThumbnail } from 'src/components/file-thumbnail';
 
+import { useAccess } from 'src/auth/session';
+
 import { AccentShape } from '../common/widgets';
 
 const FILES = [
-  { name: 'Plan de comidas de 5 semanas', detail: 'Bloques, platos, menús y lista de la compra, con las cantidades del plan base', file: 'plan-de-comidas-5-semanas.pdf' },
-  { name: 'Rutina de 6 días', detail: 'Ejercicios, series y progresión de 6 semanas', file: 'rutina-6-dias.pdf' },
-  { name: 'Plan por bloques Mercadona', detail: 'Primera versión de los bloques, como referencia', file: 'plan-por-bloques-mercadona.pdf' },
-];
+  { name: 'Plan de comidas de 5 semanas', detail: 'Bloques, platos, menús y lista de la compra, con las cantidades del plan base', file: 'plan-de-comidas-5-semanas.pdf', part: 'food' },
+  { name: 'Rutina de 6 días', detail: 'Ejercicios, series y progresión de 6 semanas', file: 'rutina-6-dias.pdf', part: 'training' },
+  { name: 'Plan por bloques Mercadona', detail: 'Primera versión de los bloques, como referencia', file: 'plan-por-bloques-mercadona.pdf', part: 'food' },
+] as const;
 
 export function BaseDocuments() {
+  const access = useAccess();
   return (
     <Grid container spacing={3}>
-      {FILES.map((f) => (
+      {FILES.filter((f) => access[f.part]).map((f) => (
         <Grid key={f.file} size={{ xs: 12, md: 4 }}>
           <Card sx={{ p: 3, gap: 2, height: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
             <FileThumbnail file={`/docs/${f.file}`} sx={{ width: 48, height: 48 }} />

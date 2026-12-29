@@ -27,6 +27,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { fCurrency } from 'src/utils/format-number';
 
+import { canSee } from 'src/lib/roles';
 import { trainingDaysOf } from 'src/lib/plan';
 import { activeRoutine } from 'src/lib/routine';
 import { useCoach } from 'src/store/coach-context';
@@ -50,6 +51,8 @@ import {
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
+
+import { useAccess } from 'src/auth/session';
 
 import { StatusMenu } from './status-menu';
 import { MacroDonut } from '../common/widgets';
@@ -119,6 +122,7 @@ export function ClientPanelProvider({ children }: { children: React.ReactNode })
 type ContentProps = { client: Client; tab: TabValue; onTab: (tab: TabValue) => void; onClose: () => void };
 
 function PanelContent({ client, tab, onTab, onClose }: ContentProps) {
+  const { food } = useAccess();
   const [editing, setEditing] = useState(false);
   return (
     <>
@@ -140,7 +144,7 @@ function PanelContent({ client, tab, onTab, onClose }: ContentProps) {
       {isTracked(client) ? (
         <ProgressProvider client={client}>
       <Tabs value={tab} onChange={(_, value) => onTab(value)} variant="scrollable" allowScrollButtonsMobile aria-label="Datos del cliente" sx={{ px: { sm: 4 }, mt: 1, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
-        {TABS.map((t) => <Tab key={t.value} value={t.value} label={t.label} />)}
+        {TABS.map((t) => <Tab key={t.value} value={t.value} label={t.value === 'food' && !food ? 'Entreno' : t.label} />)}
       </Tabs>
 
       <Box sx={{ flex: '1 1 auto', overflowY: 'auto', px: { xs: 2, sm: 4 }, py: 3 }}>
@@ -313,11 +317,12 @@ function PlanTab({ client }: { client: Client }) {
   );
 }
 
-/** Su comida de hoy y la entrada a todo lo que se puede organizar */
+/** Lo que le toca y la entrada a todo lo que se puede organizar, según el perfil */
 function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
   const { state, target } = useProgress();
   const links = paths.client(client.id);
   const days = trainingDaysOf(state);
+  const { role, food, training } = useAccess();
 
   return (
     <Stack spacing={3}>
@@ -326,28 +331,29 @@ function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
           ['Menú semanal', links.plan],
           ['Bloques y platos', links.blocks],
           ['Alimentos', links.foods],
+          ['Micronutrientes', links.micros],
           ['Rutina', links.routine],
           ['Objetivo y fases', links.goal],
           ['Calculadora', links.calculator],
           ['Archivos y copia', links.files],
           ['Configuración', links.settings],
-        ].map(([label, href]) => (
+        ].filter(([, href]) => canSee(role, href)).map(([label, href]) => (
           <Button key={href} variant="outlined" color="inherit" component={RouterLink} href={href} onClick={onClose}>{label}</Button>
         ))}
       </Box>
       <Card>
-        <CardHeader title="Nutrición" />
+        <CardHeader title={food ? 'Nutrición' : 'Entrenamiento'} />
         <Stack spacing={1.5} sx={{ p: 3 }}>
           <Fact label="Fase">{PHASE_NAMES[state.phase]}</Fact>
-          <Fact label="Calorías de media">{num(target.average)} kcal</Fact>
-          {state.adjustment !== 0 && <Fact label="Ajuste aplicado">{signed(state.adjustment, 0)} kcal</Fact>}
+          {food && <Fact label="Calorías de media">{num(target.average)} kcal</Fact>}
+          {food && state.adjustment !== 0 && <Fact label="Ajuste aplicado">{signed(state.adjustment, 0)} kcal</Fact>}
           <Fact label="Ritmo previsto">{signed(target.weeklyChange, 2)} kg por semana</Fact>
-          <Fact label="Rutina">{activeRoutine(state).name}</Fact>
+          {training && <Fact label="Rutina">{activeRoutine(state).name}</Fact>}
           <Fact label="Entrena">{days.map((d) => WEEKDAYS[d]).join(', ')}</Fact>
         </Stack>
       </Card>
-      <TodayMealsCard onNavigate={onClose} />
-      <MacroDonut title="Macros" subheader="Día de entrenamiento" macros={target.training} />
+      {food && <TodayMealsCard onNavigate={onClose} />}
+      {food && <MacroDonut title="Macros" subheader="Día de entrenamiento" macros={target.training} />}
     </Stack>
   );
 }

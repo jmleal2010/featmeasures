@@ -15,7 +15,9 @@ import { fDate } from 'src/lib/format';
 import { isTracked } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
 import { useProgress } from 'src/store/progress-context';
-import { topAwards, awardTitle, TOTAL_LEVELS, clientAwards, clientBadges } from 'src/lib/badges';
+import { topAwards, awardTitle, totalLevels, clientAwards, clientBadges } from 'src/lib/badges';
+
+import { useAccess } from 'src/auth/session';
 
 import { Medal } from './medal';
 import { useClientPanel } from '../clients/client-panel';
@@ -23,21 +25,22 @@ import { useClientPanel } from '../clients/client-panel';
 /** Panel del cliente: lo último ganado y lo que tiene más cerca */
 export function BadgesCard() {
   const { client } = useProgress();
-  const awards = clientAwards(client);
-  const closest = clientBadges(client)
+  const { food } = useAccess();
+  const awards = clientAwards(client, food);
+  const closest = clientBadges(client, food)
     .filter((b) => b.percent)
     .sort((a, b) => b.percent! - a.percent!)[0];
   return (
     <Card>
       <CardHeader
         title="Insignias"
-        subheader={`${awards.length} de ${TOTAL_LEVELS} premios conseguidos`}
+        subheader={`${awards.length} de ${totalLevels(food)} premios conseguidos`}
         action={<Button component={RouterLink} href={paths.client(client.id).badges} size="small">Ver todas</Button>}
       />
       <Box sx={{ p: 3, gap: 3, display: 'flex', flexDirection: 'column' }}>
         {awards.length ? (
           <Box component="ul" sx={{ m: 0, p: 0, gap: 1.5, display: 'grid', listStyle: 'none', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-            {topAwards(client).slice(0, 3).map((a) => (
+            {topAwards(client, food).slice(0, 3).map((a) => (
               <Box component="li" key={`${a.badge.id}${a.level}`} sx={{ gap: 1, display: 'flex', textAlign: 'center', alignItems: 'center', flexDirection: 'column' }}>
                 <Medal icon={a.badge.icon} level={a.level} size={56} />
                 <Typography variant="caption">{awardTitle(a)}</Typography>
@@ -62,10 +65,11 @@ export function BadgesCard() {
 /** Panel general: las últimas insignias de todos los clientes */
 export function LatestBadgesCard() {
   const { state } = useCoach();
+  const { food } = useAccess();
   const openClient = useClientPanel();
   const latest = state.clients
     .filter(isTracked)
-    .flatMap((client) => topAwards(client).map((award) => ({ client, award })))
+    .flatMap((client) => topAwards(client, food).map((award) => ({ client, award })))
     .sort((a, b) => b.award.date.localeCompare(a.award.date))
     .slice(0, 4);
   return (

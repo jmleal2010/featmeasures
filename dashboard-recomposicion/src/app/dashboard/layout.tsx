@@ -8,6 +8,7 @@ import { ClientPanelProvider } from 'src/sections/clients/client-panel';
 import { ClientStatusProvider } from 'src/sections/clients/status-provider';
 
 import { AuthGuard } from 'src/auth/auth-guard';
+import { ProfileGate } from 'src/auth/profile-gate';
 
 type Props = { children: React.ReactNode };
 
@@ -20,7 +21,7 @@ export default function Layout({ children }: Props) {
           <ReviewWatcher />
           <ClientStatusProvider>
             <ClientPanelProvider>
-              <DashboardLayout>{children}</DashboardLayout>
+              <DashboardLayout><ProfileGate>{children}</ProfileGate></DashboardLayout>
             </ClientPanelProvider>
           </ClientStatusProvider>
         </ReviewProvider>

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Role } from 'src/lib/roles';
 import type { Client, CoachState } from 'src/types/coach';
 
 import { useRef, useMemo, useState, useEffect, useContext, useCallback, createContext } from 'react';
@@ -7,12 +8,15 @@ import { useRef, useMemo, useState, useEffect, useContext, useCallback, createCo
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 
+import { accessOf } from 'src/lib/roles';
 import { withNotices } from 'src/lib/notices';
 
 import { LoadingScreen } from 'src/components/loading-screen';
 
-import { createSeed } from './seed';
-import { repository } from './repository';
+import { useSession, LOCAL_USER } from 'src/auth/session';
+
+import { repositoryOf } from './repository';
+import { createSeed, createEmpty } from './seed';
 
 // ----------------------------------------------------------------------
 
@@ -24,7 +28,18 @@ type ContextValue = {
 
 const CoachContext = createContext<ContextValue | null>(null);
 
+/** Al cambiar de cuenta o de perfil se vuelve a leer todo */
 export function CoachProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useSession();
+  if (!user) return <LoadingScreen />;
+  return <AccountProvider key={`${user.user}:${user.role}`} user={user.user} role={user.role}>{children}</AccountProvider>;
+}
+
+type AccountProps = { user: string; role: Role | null; children: React.ReactNode };
+
+function AccountProvider({ user, role, children }: AccountProps) {
+  const { food } = accessOf(role);
+  const [repository] = useState(() => repositoryOf(user));
   const [state, setState] = useState<CoachState | null>(null);
   const [error, setError] = useState('');
   const canSave = useRef(false);
@@ -32,34 +47,36 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   const stored = useRef<CoachState | null>(null);
 
   useEffect(() => {
+    const access = accessOf(role);
+    const start = () => (user === LOCAL_USER ? createSeed(repository.loadLegacy()) : createEmpty(access));
     repository
       .load()
       .then((saved) => {
         canSave.current = true;
         stored.current = saved;
-        setState(withNotices(saved ?? createSeed(repository.loadLegacy())));
+        setState(withNotices(saved ?? start(), food));
       })
       .catch(() => {
         // No se sobrescribe lo guardado: podría recuperarse a mano
         setError('No he podido leer los datos guardados. Los cambios de esta sesión no se guardarán.');
-        setState(withNotices(createSeed(null)));
+        setState(withNotices(createEmpty(access), food));
       });
     return repository.subscribe((saved) => {
       stored.current = saved;
       setState(saved);
     });
-  }, []);
+  }, [repository, user, role, food]);
 
   useEffect(() => {
     if (!state || !canSave.current || state === stored.current) return;
     repository
       .save(state)
       .catch(() => setError('No se han podido guardar los cambios. Descarga una copia en Archivos.'));
-  }, [state]);
+  }, [state, repository]);
 
   const update = useCallback<ContextValue['update']>(
-    (fn) => setState((prev) => (prev ? withNotices(fn(prev)) : prev)),
-    []
+    (fn) => setState((prev) => (prev ? withNotices(fn(prev), food) : prev)),
+    [food]
   );
   const updateClient = useCallback<ContextValue['updateClient']>(
     (id, fn) => update((prev) => ({ ...prev, clients: prev.clients.map((c) => (c.id === id ? fn(c) : c)) })),

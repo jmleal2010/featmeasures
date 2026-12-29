@@ -150,7 +150,10 @@ export type Award = { badge: Badge; level: Level; date: string };
 
 const cache = new WeakMap<TrackedClient, Badge[]>();
 
-export function clientBadges(client: TrackedClient): Badge[] {
+/** Sin comida no cuenta la del menú */
+export const clientBadges = (client: TrackedClient, food: boolean) => (food ? allBadges(client) : allBadges(client).filter((b) => b.id !== 'menu'));
+
+function allBadges(client: TrackedClient): Badge[] {
   const saved = cache.get(client);
   if (saved) return saved;
 
@@ -178,15 +181,15 @@ export function clientBadges(client: TrackedClient): Badge[] {
 }
 
 /** Niveles ganados, del más reciente al más antiguo. */
-export const clientAwards = (client: TrackedClient): Award[] =>
-  clientBadges(client)
+export const clientAwards = (client: TrackedClient, food: boolean): Award[] =>
+  clientBadges(client, food)
     .flatMap((badge) => badge.tiers.flatMap(({ level, date }) => (date ? [{ badge, level, date }] : [])))
     .sort((a, b) => b.date.localeCompare(a.date) || LEVEL_ORDER.indexOf(b.level) - LEVEL_ORDER.indexOf(a.level));
 
 /** Lo mismo, pero cada insignia una sola vez, con su nivel más alto. */
-export const topAwards = (client: TrackedClient) => clientAwards(client).filter((a) => a.level === a.badge.level);
+export const topAwards = (client: TrackedClient, food: boolean) => clientAwards(client, food).filter((a) => a.level === a.badge.level);
 
 export const awardTitle = ({ badge, level }: Pick<Award, 'badge' | 'level'>) =>
   badge.tiers.length === 1 ? badge.title : `${badge.title} · ${LEVELS[level]}`;
 
-export const TOTAL_LEVELS = BADGES.reduce((sum, b) => sum + b.tiers.length, 0);
+export const totalLevels = (food: boolean) => BADGES.reduce((sum, b) => sum + (food || b.id !== 'menu' ? b.tiers.length : 0), 0);

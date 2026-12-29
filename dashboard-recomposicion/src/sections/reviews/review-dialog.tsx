@@ -35,6 +35,8 @@ import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { NumberInput } from 'src/components/number-input';
 
+import { useAccess } from 'src/auth/session';
+
 import { DataTable } from '../common/data-table';
 
 // ----------------------------------------------------------------------
@@ -65,7 +67,8 @@ const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () => void }) {
   const { state: coach, updateClient } = useCoach();
   const { state } = client;
-  const review = useMemo(() => reviewOf(client, coach), [client, coach]);
+  const { food } = useAccess();
+  const review = useMemo(() => reviewOf(client, coach, food), [client, coach, food]);
   const { auto, current, next, measurement, decision, findings } = review;
   // En automático se parte de la propuesta; en manual, de lo que ya tiene
   const start = auto ? next : current;
@@ -89,7 +92,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
     <>
       <DialogTitle sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
         Revisar a {client.name}
-        <Label color={auto ? 'info' : 'default'}>{auto ? 'Automático' : 'Manual'}</Label>
+        {food && <Label color={auto ? 'info' : 'default'}>{auto ? 'Automático' : 'Manual'}</Label>}
       </DialogTitle>
       <DialogContent>
         <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
@@ -110,35 +113,45 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
             </Alert>
           )}
 
-          <div>
-            <Typography variant="h6">{auto ? 'Cambio propuesto' : 'Ajustar a mano'}</Typography>
-            <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
-              {auto
-                ? 'Puedes retocarlo antes de aprobarlo. Hasta entonces, sigue comiendo lo mismo.'
-                : `Cambia los valores y verás cómo quedaría.${decision?.adjustment ? ` La orientación para este ritmo es ${signed(decision.adjustment, 0)} kcal al día.` : ''}`}
-            </Typography>
-            <Box sx={{ mt: 2, gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+          {food && (
+            <>
               <div>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>Peso para calcular</Typography>
-                <NumberInput label="Peso para calcular" captionText="kg" min={40} max={250} step={0.1} value={weight} error={weight === null || weight < 40 || weight > 250} onChange={(_, v) => setWeight(v)} helperText={`Ahora usa ${num(current.weight, 1)} kg`} />
+                <Typography variant="h6">{auto ? 'Cambio propuesto' : 'Ajustar a mano'}</Typography>
+                <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
+                  {auto
+                    ? 'Puedes retocarlo antes de aprobarlo. Hasta entonces, sigue comiendo lo mismo.'
+                    : `Cambia los valores y verás cómo quedaría.${decision?.adjustment ? ` La orientación para este ritmo es ${signed(decision.adjustment, 0)} kcal al día.` : ''}`}
+                </Typography>
+                <Box sx={{ mt: 2, gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+                  <div>
+                    <Typography variant="subtitle2" sx={{ mb: 1 }}>Peso para calcular</Typography>
+                    <NumberInput label="Peso para calcular" captionText="kg" min={40} max={250} step={0.1} value={weight} error={weight === null || weight < 40 || weight > 250} onChange={(_, v) => setWeight(v)} helperText={`Ahora usa ${num(current.weight, 1)} kg`} />
+                  </div>
+                  <div>
+                    <Typography variant="subtitle2" sx={{ mb: 1 }}>Ajuste sobre el plan</Typography>
+                    <NumberInput label="Ajuste sobre el plan" captionText="kcal al día" min={-1500} max={1500} step={50} value={adjustment} error={adjustment === null || Math.abs(adjustment) > 1500} onChange={(_, v) => setAdjustment(v)} helperText={`Ahora tiene ${signed(current.adjustment, 0)} kcal`} />
+                  </div>
+                </Box>
               </div>
-              <div>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>Ajuste sobre el plan</Typography>
-                <NumberInput label="Ajuste sobre el plan" captionText="kcal al día" min={-1500} max={1500} step={50} value={adjustment} error={adjustment === null || Math.abs(adjustment) > 1500} onChange={(_, v) => setAdjustment(v)} helperText={`Ahora tiene ${signed(current.adjustment, 0)} kcal`} />
-              </div>
-            </Box>
-          </div>
 
-          <Preview client={client} current={current} next={basis} />
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Para cambiar la proteína por kilo, el déficit o la actividad, usa la <Button size="small" component={RouterLink} href={links.calculator} onClick={onClose} sx={{ mx: -0.5, verticalAlign: 'baseline' }}>calculadora</Button>. Para cambiar una comida concreta, el <Button size="small" component={RouterLink} href={links.plan} onClick={onClose} sx={{ mx: -0.5, verticalAlign: 'baseline' }}>menú semanal</Button>.
-          </Typography>
+              <Preview client={client} current={current} next={basis} />
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Para cambiar la proteína por kilo, el déficit o la actividad, usa la <Button size="small" component={RouterLink} href={links.calculator} onClick={onClose} sx={{ mx: -0.5, verticalAlign: 'baseline' }}>calculadora</Button>. Para cambiar una comida concreta, el <Button size="small" component={RouterLink} href={links.plan} onClick={onClose} sx={{ mx: -0.5, verticalAlign: 'baseline' }}>menú semanal</Button>.
+              </Typography>
+            </>
+          )}
         </Box>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
         <Button color="inherit" onClick={onClose} sx={{ mr: 'auto' }}>Decidir luego</Button>
-        <Button variant="outlined" color="inherit" onClick={() => save(keepAsIs, 'Revisado: sigue con las mismas cantidades')}>Dejar como está</Button>
-        <Button variant="contained" disabled={!valid || same} onClick={() => save(approve, `Cantidades de ${client.name} actualizadas`)}>{auto ? 'Aprobar cambios' : 'Guardar cambios'}</Button>
+        {food ? (
+          <>
+            <Button variant="outlined" color="inherit" onClick={() => save(keepAsIs, 'Revisado: sigue con las mismas cantidades')}>Dejar como está</Button>
+            <Button variant="contained" disabled={!valid || same} onClick={() => save(approve, `Cantidades de ${client.name} actualizadas`)}>{auto ? 'Aprobar cambios' : 'Guardar cambios'}</Button>
+          </>
+        ) : (
+          <Button variant="contained" disabled={!review.pending} onClick={() => save(keepAsIs, 'Marcado como revisado')}>Marcar como revisado</Button>
+        )}
       </DialogActions>
     </>
   );
