@@ -16,7 +16,7 @@ import { LoadingScreen } from 'src/components/loading-screen';
 import { useSession, LOCAL_USER } from 'src/auth/session';
 
 import { repositoryOf } from './repository';
-import { createSeed, createEmpty } from './seed';
+import { createNew, createSeed } from './seed';
 
 // ----------------------------------------------------------------------
 
@@ -48,7 +48,7 @@ function AccountProvider({ user, role, children }: AccountProps) {
 
   useEffect(() => {
     const access = accessOf(role);
-    const start = () => (user === LOCAL_USER ? createSeed(repository.loadLegacy()) : createEmpty(access));
+    const start = () => (user === LOCAL_USER ? createSeed(repository.loadLegacy()) : createNew(access));
     repository
       .load()
       .then((saved) => {
@@ -59,7 +59,7 @@ function AccountProvider({ user, role, children }: AccountProps) {
       .catch(() => {
         // No se sobrescribe lo guardado: podría recuperarse a mano
         setError('No he podido leer los datos guardados. Los cambios de esta sesión no se guardarán.');
-        setState(withNotices(createEmpty(access), food));
+        setState(withNotices({ ...createNew(access), clients: [], payments: [], events: [] }, food));
       });
     return repository.subscribe((saved) => {
       stored.current = saved;
