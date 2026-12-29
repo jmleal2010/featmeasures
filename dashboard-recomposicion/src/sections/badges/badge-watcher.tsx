@@ -23,7 +23,7 @@ export function BadgeWatcher() {
     previous.current = clients;
     const changed = clients.filter((c) => before.some((b) => b.id === c.id && b !== c));
     // Si cambian varios a la vez es que se ha recuperado una copia: no hay nada que celebrar
-    if (changed.length !== 1) return;
+    if (changed.length !== 1 || document.hidden) return;
     const [client] = changed;
     const had = new Set(clientAwards(before.find((b) => b.id === client.id)!).map(awardTitle));
     clientAwards(client)
@@ -33,6 +33,7 @@ export function BadgeWatcher() {
       .slice(0, 3)
       .forEach((award) =>
         toast(`${client.name} gana una insignia`, {
+          id: `${client.id}|${awardTitle(award)}`,
           description: awardTitle(award),
           icon: <Medal icon={award.badge.icon} level={award.level} size={36} />,
           duration: 6000,

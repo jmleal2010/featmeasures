@@ -320,6 +320,19 @@ const coachSchema = z
     foods: foodsSchema.default(PLAN.foods),
     blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
     autoMenu: z.boolean().default(true),
+    notices: z
+      .array(
+        z.object({
+          id: z.string(),
+          clientId: z.string(),
+          date,
+          kind: z.enum(['fix', 'away', 'goal', 'over', 'approve']),
+          title: z.string(),
+          text: z.string(),
+          reviewed: z.boolean().optional(),
+        })
+      )
+      .default([]),
     // Los posibles clientes iban aparte: ahora son clientes pendientes
     leads: z
       .array(
@@ -383,7 +396,7 @@ function migrateV1(old: z.infer<typeof coachV1Schema>): CoachState {
   // Los cobros mensuales del cliente de prueba se quedan en uno, el del plan
   const test = clients.find((c) => c.id === 'damian');
   const payments = old.payments.filter((p) => !p.id.startsWith('damian:'));
-  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true };
+  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true, notices: [] };
 }
 
 const fromLead = ({ planId, month: start, ...lead }: NonNullable<z.infer<typeof coachSchema>['leads']>[number]): Client => ({
@@ -433,8 +446,10 @@ export const repository: CoachRepository = {
   },
   subscribe(listener) {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== KEY || !event.newValue) return;
-      const state = parseCoach(JSON.parse(event.newValue));
+      if (event.key !== KEY) return;
+      // Lo último guardado, no lo que trae el evento: así todas las pestañas acaban con lo mismo
+      const raw = localStorage.getItem(KEY);
+      const state = raw && parseCoach(JSON.parse(raw));
       if (state) listener(state);
     };
     window.addEventListener('storage', onStorage);

@@ -86,6 +86,18 @@ export type CoachEvent = {
   notes: string;
 };
 
+/** Aviso de una medición. Se queda guardado aunque ya se haya revisado. */
+export type Notice = {
+  id: string;
+  clientId: string;
+  /** Fecha de la medición */
+  date: string;
+  kind: 'fix' | 'away' | 'goal' | 'over' | 'approve';
+  title: string;
+  text: string;
+  reviewed?: boolean;
+};
+
 export type CoachState = {
   version: 2;
   clients: Client[];
@@ -99,4 +111,6 @@ export type CoachState = {
   blocks: BlockTemplate[];
   /** Preparar los cambios de cantidades tras cada medición. Siempre los aprueba el profesional. */
   autoMenu: boolean;
+  /** Del más reciente al más antiguo (`src/lib/notices`) */
+  notices: Notice[];
 };

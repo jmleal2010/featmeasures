@@ -28,6 +28,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/blocks.ts`: plantillas de bloques (`CoachState.blocks`). Aplicar una copia el bloque y los alimentos que falten.
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
 - `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta.
+- `src/lib/notices.ts`: avisos guardados, uno por medición. Se actualizan con cada cambio en `CoachProvider`, y la campana y Avisos los muestran aunque ya estén revisados.
 - `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
 - `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).

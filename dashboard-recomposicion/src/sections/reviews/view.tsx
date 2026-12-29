@@ -20,15 +20,16 @@ import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 
 import { Page } from '../common/ui';
-import { KindLabel } from './review-item';
 import { useOpenReview } from './review-dialog';
 import { ClientAvatar } from '../clients/parts';
 import { DataTable } from '../common/data-table';
+import { KindLabel, NoticeStatus, useOpenNotice } from './review-item';
 
 /** Estado de cada cliente activo según su última medición */
 export function ReviewsView() {
   const { state, update } = useCoach();
   const openReview = useOpenReview();
+  const openNotice = useOpenNotice();
   const reviews = useMemo(
     () =>
       state.clients
@@ -92,7 +93,7 @@ export function ReviewsView() {
             </TableCell>
             <TableCell>
               {r.pending ? (
-                <KindLabel review={r} />
+                <KindLabel kind={r.findings[0]?.kind ?? 'approve'} />
               ) : r.client.state.reviewed === r.key ? (
                 <Label color="success">Revisado</Label>
               ) : r.decision && r.decision.days >= 10 ? (
@@ -109,6 +110,38 @@ export function ReviewsView() {
           </TableRow>
         ))}
       />
+
+      <Box sx={{ mt: 3 }}>
+        <DataTable
+          paginate
+          rowsPerPage={10}
+          minWidth={860}
+          title="Historial de avisos"
+          subheader="Uno por medición"
+          emptyText="Aún no hay avisos"
+          headCells={[
+            { id: 'client', label: 'Cliente' },
+            { id: 'measurement', label: 'Medición' },
+            { id: 'notice', label: 'Aviso' },
+            { id: 'status', label: 'Estado' },
+            { id: 'actions' },
+          ]}
+          rows={state.notices.map((n) => (
+            <TableRow hover key={n.id}>
+              <TableCell sx={{ typography: 'subtitle2' }}>{state.clients.find((c) => c.id === n.clientId)?.name}</TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{fDate(n.date)}</TableCell>
+              <TableCell>
+                {n.title}
+                <Box sx={{ mt: 0.5, typography: 'caption', color: 'text.secondary' }}>{n.text}</Box>
+              </TableCell>
+              <TableCell><NoticeStatus notice={n} /></TableCell>
+              <TableCell align="right">
+                <Button size="small" variant="outlined" color="inherit" onClick={() => openNotice(n)}>Ver</Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        />
+      </Box>
     </Page>
   );
 }

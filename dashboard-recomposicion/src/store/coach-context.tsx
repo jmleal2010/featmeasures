@@ -7,6 +7,8 @@ import { useRef, useMemo, useState, useEffect, useContext, useCallback, createCo
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 
+import { withNotices } from 'src/lib/notices';
+
 import { LoadingScreen } from 'src/components/loading-screen';
 
 import { createSeed } from './seed';
@@ -26,31 +28,37 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<CoachState | null>(null);
   const [error, setError] = useState('');
   const canSave = useRef(false);
+  /** Lo último leído del almacén: guardarlo otra vez haría que dos pestañas se avisaran sin fin */
+  const stored = useRef<CoachState | null>(null);
 
   useEffect(() => {
     repository
       .load()
       .then((saved) => {
         canSave.current = true;
-        setState(saved ?? createSeed(repository.loadLegacy()));
+        stored.current = saved;
+        setState(withNotices(saved ?? createSeed(repository.loadLegacy())));
       })
       .catch(() => {
         // No se sobrescribe lo guardado: podría recuperarse a mano
         setError('No he podido leer los datos guardados. Los cambios de esta sesión no se guardarán.');
-        setState(createSeed(null));
+        setState(withNotices(createSeed(null)));
       });
-    return repository.subscribe(setState);
+    return repository.subscribe((saved) => {
+      stored.current = saved;
+      setState(saved);
+    });
   }, []);
 
   useEffect(() => {
-    if (!state || !canSave.current) return;
+    if (!state || !canSave.current || state === stored.current) return;
     repository
       .save(state)
       .catch(() => setError('No se han podido guardar los cambios. Descarga una copia en Archivos.'));
   }, [state]);
 
   const update = useCallback<ContextValue['update']>(
-    (fn) => setState((prev) => (prev ? fn(prev) : prev)),
+    (fn) => setState((prev) => (prev ? withNotices(fn(prev)) : prev)),
     []
   );
   const updateClient = useCallback<ContextValue['updateClient']>(
