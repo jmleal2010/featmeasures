@@ -59,6 +59,7 @@ const foodsSchema = z.record(
     group: group.optional(),
     store: z.string().max(60).optional(),
     extra: z.partialRecord(z.enum(NUTRIENT_KEYS), z.number().min(0)).optional(),
+    equivalent: z.object({ code: z.number(), name: z.string(), nutrients: z.array(z.enum(NUTRIENT_KEYS)) }).nullable().optional(),
     allergens: z.object({ contains: z.array(allergen), traces: z.array(allergen), note: z.string().max(300), checked: z.boolean() }).optional(),
   })
 );
@@ -188,6 +189,7 @@ const stateSchema = z.object({
   menu: z.object({ date, weight: z.number().min(40).max(250), measured: optionalNumber, before: z.number().optional() }).optional(),
   reviewed: z.string().optional(),
   autoMenu: z.boolean().optional(),
+  nutrientGoals: z.partialRecord(z.enum(NUTRIENT_KEYS), z.number().positive()).optional(),
   appliedDecisions: z.array(z.string()),
   measurements: z
     .array(
@@ -320,6 +322,7 @@ const coachSchema = z
     foods: foodsSchema.default(PLAN.foods),
     blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
     autoMenu: z.boolean().default(true),
+    nutritionist: z.boolean().default(false),
     notices: z
       .array(
         z.object({
@@ -396,7 +399,7 @@ function migrateV1(old: z.infer<typeof coachV1Schema>): CoachState {
   // Los cobros mensuales del cliente de prueba se quedan en uno, el del plan
   const test = clients.find((c) => c.id === 'damian');
   const payments = old.payments.filter((p) => !p.id.startsWith('damian:'));
-  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true, notices: [] };
+  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true, nutritionist: false, notices: [] };
 }
 
 const fromLead = ({ planId, month: start, ...lead }: NonNullable<z.infer<typeof coachSchema>['leads']>[number]): Client => ({

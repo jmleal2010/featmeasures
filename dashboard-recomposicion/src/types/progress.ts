@@ -1,4 +1,4 @@
-import type { CustomDiet } from './plan';
+import type { Nutrient, CustomDiet } from './plan';
 import type { Routine, Workout, Progression, WeightOverride } from './routine';
 
 export type Sex = 'h' | 'm';
@@ -82,6 +82,8 @@ export type AppState = {
   reviewed?: string;
   /** Sin valor: lo que diga el ajuste general */
   autoMenu?: boolean;
+  /** Objetivos diarios puestos a mano. Sin valor: los de la EFSA para su sexo y edad. */
+  nutrientGoals?: Partial<Record<Nutrient, number>>;
   appliedDecisions: string[];
   measurements: Measurement[];
   doneMeals: Record<string, number[]>;

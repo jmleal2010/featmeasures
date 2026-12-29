@@ -19,7 +19,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
-import { PLAN, dayKey, dayDelta, trainsOn } from 'src/lib/plan';
+import { PLAN, dayKey, adaptedWeek } from 'src/lib/plan';
 import { fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
 
 import { Label } from 'src/components/label';
@@ -44,11 +44,7 @@ export function PlanView() {
   const [week, setWeek] = useState(Math.floor(current / 7));
   const [day, setDay] = useState(current % 7);
 
-  const days = diet.weeks[week].map((d, i) => {
-    const rest = !trainsOn(state, i);
-    const delta = dayDelta(target, d.rest, rest);
-    return { rest, delta, writtenAsRest: d.rest, meals: diet.adaptMeals(d.meals, delta, d.delta) };
-  });
+  const days = adaptedWeek(state, target, diet, week);
   const selected = days[day];
   const session = sessionOn(state, day);
   const date = addDays(state.planStart, cycle * 35 + week * 7 + day);

@@ -1,5 +1,6 @@
 'use client';
 
+import type { CiqualFood } from 'src/lib/ciqual';
 import type { FoodMatch } from 'src/store/food-search';
 import type { Food, Nutrient, GroupType } from 'src/types/plan';
 
@@ -28,12 +29,15 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { num } from 'src/lib/format';
 import { GROUPS } from 'src/lib/plan';
 import { kcal } from 'src/lib/nutrition';
+import { useCoach } from 'src/store/coach-context';
 import { guessGroup, FOOD_SOURCE, foodDetails, searchFoods } from 'src/store/food-search';
-import { storeOf, ALLERGENS, NUTRIENTS, allergensOf, ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
+import { storeOf, ALLERGENS, NUTRIENTS, allergensOf, nutrientsOf, ALLERGEN_KEYS, NUTRIENT_KEYS, BASIC_NUTRIENTS } from 'src/lib/food';
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { Form, Field } from 'src/components/hook-form';
+
+import { CiqualSearch } from './ciqual-search';
 
 // ----------------------------------------------------------------------
 
@@ -76,7 +80,14 @@ const extraValues = (extra: Food['extra']) =>
   Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, extra?.[key] ?? null])) as Record<Nutrient, number | null>;
 
 function FoodForm({ foodKey, food, group, onSave, onClose }: Props) {
+  const { nutritionist } = useCoach().state;
   const allergens = allergensOf(foodKey, food);
+  const micros = nutrientsOf(foodKey, food);
+  // Fuera del modo nutricionista no se guardan las equivalencias propuestas: no las ha visto
+  const saved = nutritionist || food?.equivalent ? micros : { extra: food?.extra, equivalent: null };
+  const [equivalent, setEquivalent] = useState<CiqualFood | null>(
+    saved.equivalent && { ...saved.equivalent, extra: Object.fromEntries(saved.equivalent.nutrients.map((n) => [n, micros.extra[n]])) }
+  );
   const [found, setFound] = useState<FoodMatch | null>(null);
   const [loading, setLoading] = useState(false);
   const picked = useRef('');
@@ -90,7 +101,7 @@ function FoodForm({ foodKey, food, group, onSave, onClose }: Props) {
       p: food?.p ?? null,
       c: food?.c ?? null,
       f: food?.f ?? null,
-      extra: extraValues(food?.extra),
+      extra: extraValues(saved.extra),
       contains: allergens.contains,
       traces: allergens.traces,
       note: allergens.note,
@@ -106,6 +117,7 @@ function FoodForm({ foodKey, food, group, onSave, onClose }: Props) {
     setValue('store', match.store ?? '');
     if (!food) setValue('group', guessGroup(match));
     setValue('extra', extraValues(match.extra));
+    setEquivalent(null);
     // Los de otro producto no valen para este
     setValue('contains', []);
     setValue('traces', []);
@@ -126,14 +138,33 @@ function FoodForm({ foodKey, food, group, onSave, onClose }: Props) {
     if (picked.current === match.code) setLoading(false);
   };
 
+  const handleEquivalent = (next: CiqualFood | null) => {
+    const current = getValues('extra');
+    // Lo de la etiqueta o escrito a mano vale más: solo se rellenan los huecos y lo de la equivalencia anterior
+    const merged = NUTRIENT_KEYS.map((key) => {
+      const own = current[key] !== null && current[key] !== equivalent?.extra[key];
+      return [key, own ? current[key] : (next?.extra[key] ?? null)];
+    });
+    setValue('extra', Object.fromEntries(merged));
+    setEquivalent(next);
+  };
+
   const onSubmit = methods.handleSubmit(({ contains, traces, note, checked, extra, store, ...data }) => {
     const same = (a?: Pick<Food, 'p' | 'c' | 'f'> | null) => !!a && a.p === data.p && a.c === data.c && a.f === data.f;
+    const link = equivalent && {
+      code: equivalent.code,
+      name: equivalent.name,
+      nutrients: NUTRIENT_KEYS.filter((key) => extra[key] !== null && extra[key] === equivalent.extra[key]),
+    };
+    // Con el valor vacío se vuelve a proponer la equivalencia del plan base
+    const reviewed = nutritionist || !!found || !!link;
     const values = Object.fromEntries(Object.entries(extra).filter(([, value]) => value !== null));
     onSave({
       ...data,
       source: same(found) ? FOOD_SOURCE : same(food) ? food!.source : BY_HAND,
       ...(store && { store }),
       ...(Object.keys(values).length && { extra: values }),
+      ...(reviewed ? { equivalent: link } : food?.equivalent !== undefined && { equivalent: food.equivalent }),
       allergens: { contains, traces: traces.filter((a) => !contains.includes(a)), note, checked },
     });
     toast.success('Alimento guardado');
@@ -187,13 +218,21 @@ function FoodForm({ foodKey, food, group, onSave, onClose }: Props) {
             </Box>
           </div>
 
-          <Accordion disableGutters variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
+          <Accordion disableGutters defaultExpanded={nutritionist} variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<Iconify icon="eva:arrow-ios-downward-fill" />} sx={{ px: 2 }}>
               <Typography variant="subtitle2">Fibra, azúcares, sal y micronutrientes (opcional)</Typography>
             </AccordionSummary>
             <AccordionDetails sx={{ px: 2, pb: 2 }}>
+              {nutritionist && (
+                <Box sx={{ mb: 3, gap: 2, display: 'flex', flexDirection: 'column' }}>
+                  <CiqualSearch onPick={handleEquivalent} />
+                  <Alert severity="info" action={equivalent && <Button color="inherit" size="small" onClick={() => handleEquivalent(null)}>Quitar</Button>}>
+                    {equivalent ? `Equivalente: ${equivalent.name}. Solo rellena lo que no venga de la etiqueta. Comprueba que es el mismo alimento.` : 'Sin equivalente. Elige uno para rellenar los datos que falten.'}
+                  </Alert>
+                </Box>
+              )}
               <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' } }}>
-                {NUTRIENT_KEYS.map((key) => (
+                {(nutritionist ? NUTRIENT_KEYS : BASIC_NUTRIENTS).map((key) => (
                   <div key={key}>
                     <Typography variant="subtitle2" sx={{ mb: 1 }}>{NUTRIENTS[key].label}</Typography>
                     <Field.NumberInput name={`extra.${key}`} label={NUTRIENTS[key].label} captionText={NUTRIENTS[key].unit} min={0} max={NUTRIENTS[key].max} step={NUTRIENTS[key].unit === 'mg' ? 10 : 0.1} />

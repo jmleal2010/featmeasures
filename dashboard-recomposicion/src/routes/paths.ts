@@ -26,6 +26,7 @@ export const paths = {
       plan: `${base}/plan`,
       blocks: `${base}/bloques`,
       foods: `${base}/alimentos`,
+      micros: `${base}/micronutrientes`,
       history: `${base}/historial`,
       routine: `${base}/rutina`,
       calculator: `${base}/calculadora`,

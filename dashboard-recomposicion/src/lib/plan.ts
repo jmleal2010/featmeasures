@@ -312,3 +312,11 @@ export function createDiet(custom?: CustomDiet) {
     adaptPortion, adaptMeals, adaptDish, adaptBlock, exampleDish, shoppingList, usesFood, usesBlock,
   };
 }
+
+/** Una semana del menú con las cantidades de cada día, según se entrene o se descanse. */
+export const adaptedWeek = (state: AppState, target: { training: Macros; rest: Macros }, diet: Diet, week: number) =>
+  diet.weeks[week].map((d, i) => {
+    const rest = !trainsOn(state, i);
+    const delta = dayDelta(target, d.rest, rest);
+    return { rest, delta, writtenAsRest: d.rest, meals: diet.adaptMeals(d.meals, delta, d.delta) };
+  });
