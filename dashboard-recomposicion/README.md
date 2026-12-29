@@ -8,7 +8,7 @@ Next.js 15, React 19, MUI 7 y Minimals 7.3.
     npm install
     npm run dev      # http://localhost:8083
 
-Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con datos inventados.
+Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con datos inventados. También puedes crear una cuenta desde el login.
 
 ## Dónde está cada cosa
 
