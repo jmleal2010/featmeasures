@@ -1,5 +1,5 @@
-import type { Routine } from './routine';
 import type { CustomDiet } from './plan';
+import type { Routine, Workout, Progression, WeightOverride } from './routine';
 
 export type Sex = 'h' | 'm';
 export type Phase = 'deficit' | 'maintenance' | 'surplus';
@@ -91,6 +91,11 @@ export type AppState = {
   routines?: Routine[];
   /** La que sigue ahora. Sin valor: la rutina base. */
   activeRoutine?: string;
+  /** Cómo le suben los pesos. Sin valor: doble progresión. */
+  progression?: Progression;
+  /** Entrenos registrados, del más antiguo al más reciente */
+  workouts?: Workout[];
+  weightOverrides?: WeightOverride[];
   habits?: Record<string, HabitDay>;
   /** Cada cambio de metas, del más antiguo al más reciente */
   goals?: Goals[];

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Phase } from 'src/types/progress';
-import type { Routine, Exercise, RoutineSession } from 'src/types/routine';
+import type { SetType, Routine, Exercise, RoutineSession } from 'src/types/routine';
 
 import { useMemo, useState } from 'react';
 
@@ -25,12 +25,14 @@ import DialogContent from '@mui/material/DialogContent';
 import { useCoach } from 'src/store/coach-context';
 import { routineSchema } from 'src/store/repository';
 import { PHASES, PHASE_NAMES } from 'src/lib/projection';
+import { SET_TYPES, setTypesOf } from 'src/lib/progression';
 import { MAX_REST, TEMPLATES, restLabel, newSession, copySession, newExercise, MAX_SESSIONS } from 'src/lib/routine';
 
 import { Iconify } from 'src/components/iconify';
 import { NumberInput } from 'src/components/number-input';
 
 import { ALL_PHASES } from './parts';
+import { progressionOk, ProgressionFields } from './progression-fields';
 
 // ----------------------------------------------------------------------
 
@@ -81,9 +83,12 @@ const move = <T,>(list: T[], from: number, to: number) => {
   return next;
 };
 
+/** Con todas normales no hace falta guardar nada */
+const cleanTypes = (e: Exercise) => (setTypesOf(e).some((t) => t !== 'normal') ? setTypesOf(e) : undefined);
+
 const setsOk = (sets: number | null) => sets !== null && Number.isInteger(sets) && sets >= 1 && sets <= 20;
 const restOk = (rest?: number) => rest === undefined || (Number.isInteger(rest) && rest >= 0 && rest <= MAX_REST);
-const exerciseOk = (e: Exercise) => !!e.name.trim() && setsOk(e.sets) && restOk(e.rest) && !!e.reps.trim();
+const exerciseOk = (e: Exercise) => !!e.name.trim() && setsOk(e.sets) && restOk(e.rest) && !!e.reps.trim() && progressionOk(e.progression);
 const sessionOk = (s: RoutineSession) => !!s.name.trim() && s.exercises.length > 0 && s.exercises.every(exerciseOk);
 
 function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'routine'> & { routine: Routine }) {
@@ -116,7 +121,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   const handleSave = () => {
     const clean = {
       ...draft,
-      sessions: draft.sessions.map((s) => ({ ...s, exercises: s.exercises.map((e) => ({ ...e, notes: e.notes?.trim() || undefined })) })),
+      sessions: draft.sessions.map((s) => ({ ...s, exercises: s.exercises.map((e) => ({ ...e, notes: e.notes?.trim() || undefined, setTypes: cleanTypes(e) })) })),
     };
     const result = routineSchema.safeParse(clean);
     if (result.success) {
@@ -129,11 +134,18 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   };
 
   const required = (value: string) => checked && !value.trim();
+  const incomplete = checked && (!draft.name.trim() || !draft.sessions.every(sessionOk));
   const full = draft.sessions.length >= MAX_SESSIONS;
 
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
+      {/* Fuera de lo que se desplaza: se ve aunque se haya bajado */}
+      {incomplete && (
+        <Alert severity="error" sx={{ mx: 3, mb: 2, flexShrink: 0 }}>
+          {session.exercises.length ? 'No se puede guardar: completa los campos marcados en rojo.' : 'No se puede guardar: añade al menos un ejercicio a esta sesión.'}
+        </Alert>
+      )}
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {note && <Alert severity="info">{note}</Alert>}
@@ -225,10 +237,34 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
                   />
                   <TextField label="Notas" placeholder="Técnica, peso…" value={e.notes ?? ''} onChange={(x) => setExercise(e.id, { notes: x.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
                 </Box>
+                {setsOk(e.sets) && (
+                  <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, '& > *': { minWidth: 0 } }}>
+                    {setTypesOf(e).map((type, n) => (
+                      <TextField
+                        key={n}
+                        select
+                        size="small"
+                        label={`Serie ${n + 1}`}
+                        value={type}
+                        onChange={(x) => setExercise(e.id, { setTypes: setTypesOf(e).map((t, k) => (k === n ? (x.target.value as SetType) : t)) })}
+                        slotProps={{ select: { renderValue: (value) => SET_TYPES[value as SetType].label } }}
+                      >
+                        {(Object.keys(SET_TYPES) as SetType[]).map((t) => (
+                          <MenuItem key={t} value={t}>
+                            <div>
+                              {SET_TYPES[t].label}
+                              {SET_TYPES[t].hint && <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>{SET_TYPES[t].hint}</Typography>}
+                            </div>
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    ))}
+                  </Box>
+                )}
+                <ProgressionFields inherit label="Progresión" value={e.progression} onChange={(progression) => setExercise(e.id, { progression })} />
               </Box>
             );
           })}
-          {checked && !session.exercises.length && <Alert severity="error">Añade al menos un ejercicio a esta sesión.</Alert>}
           <div>
             <Button variant="soft" color="primary" disabled={session.exercises.length >= MAX_EXERCISES} startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setExercises((list) => [...list, newExercise()])}>Añadir ejercicio</Button>
           </div>

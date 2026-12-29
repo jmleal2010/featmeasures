@@ -1,6 +1,8 @@
 import type { Phase, AppState } from 'src/types/progress';
 import type { Routine, Exercise, RoutineSession } from 'src/types/routine';
 
+import { daysBetween } from './format';
+import { workingSets } from './progression';
 import { PLAN, trainsOn, trainingDaysOf, routineDaysFor } from './plan';
 
 const newId = () => crypto.randomUUID();
@@ -77,7 +79,18 @@ export const activeRoutine = (state: AppState) => chosenRoutine(state) ?? baseRo
 export const sessionOn = (state: AppState, weekday: number): RoutineSession | null =>
   trainsOn(state, weekday) ? (activeRoutine(state).sessions[trainingDaysOf(state).indexOf(weekday)] ?? null) : null;
 
-export const countSets = (session: RoutineSession) => session.exercises.reduce((sum, e) => sum + e.sets, 0);
+/** Sin las de calentamiento */
+export const countSets = (session: RoutineSession) => session.exercises.reduce((sum, e) => sum + workingSets(e), 0);
+
+// La rutina base va en ciclos de 6 semanas y la última es de descarga. A las demás no se les supone.
+export const followsCycle = (state: AppState) => {
+  const routine = activeRoutine(state);
+  return (routine.source?.id ?? routine.id) === BASE_TEMPLATE_ID;
+};
+/** Semana del ciclo, de 0 a 5 */
+export const cycleWeek = (state: AppState, date: string) => Math.max(0, Math.floor(daysBetween(state.planStart, date) / 7)) % 6;
+export const isDeload = (state: AppState, date: string) => followsCycle(state) && cycleWeek(state, date) === 5;
+
 /** 45 s, 2 min, 1 min 30 s */
 export const restLabel = (seconds: number) => {
   const [minutes, rest] = [Math.floor(seconds / 60), seconds % 60];
