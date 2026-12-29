@@ -23,6 +23,8 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal y simulación por fases.
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
 - `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
+- `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
+- `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
 - `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).
 - `src/sections/clients/client-panel.tsx`: ventana lateral del cliente.
 - `src/sections/*`: una carpeta por pantalla.

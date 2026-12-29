@@ -1,6 +1,6 @@
 'use client';
 
-import type { Routine } from 'src/types/routine';
+import type { Routine, RoutineSession } from 'src/types/routine';
 
 import { useState } from 'react';
 
@@ -21,16 +21,19 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { WEEKDAYS } from 'src/lib/coach';
 import { trainingDaysOf } from 'src/lib/plan';
 import { PHASE_NAMES } from 'src/lib/projection';
+import { progressionOf } from 'src/lib/workouts';
 import { useCoach } from 'src/store/coach-context';
 import { toISO, daysBetween } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
 import {
   byPhase,
   fitsPhase,
+  cycleWeek,
   newRoutine,
   baseRoutine,
   copyRoutine,
   saveRoutine,
+  followsCycle,
   chooseRoutine,
   chosenRoutine,
   removeRoutine,
@@ -46,9 +49,12 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
 import { ImportDialog } from './import-dialog';
+import { WorkoutTable } from './workout-table';
 import { AccentShape } from '../common/widgets';
 import { DataTable } from '../common/data-table';
+import { WorkoutDialog } from './workout-dialog';
 import { RoutineEditor } from './routine-editor';
+import { ProgressionCard } from './progression-fields';
 import { PhaseLabel, SessionTable, sessionNames } from './parts';
 
 // ----------------------------------------------------------------------
@@ -58,6 +64,7 @@ const EFFORT = ['3 repeticiones en reserva', '2 en reserva', '2 en reserva', '1�
 export function RoutineView() {
   const { client, state, update } = useProgress();
   const { update: updateCoach } = useCoach();
+  const [logging, setLogging] = useState<RoutineSession | null>(null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<Routine | null>(null);
   const [editing, setEditing] = useState<{ routine: Routine; use: boolean } | null>(null);
@@ -76,7 +83,7 @@ export function RoutineView() {
   // La base se da ya repartida en sus días; las demás se reparten en orden
   const spare = routine.sessions.length - days.length;
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
-  const week = elapsed < 0 ? 0 : Math.floor(elapsed / 7) % 6;
+  const week = cycleWeek(state, toISO(new Date()));
 
   const use = (id: string | undefined, name: string) => {
     update((prev) => chooseRoutine(prev, id));
@@ -136,17 +143,21 @@ export function RoutineView() {
             {client.name} está en {PHASE_NAMES[state.phase].toLowerCase()} y esta rutina es para {PHASE_NAMES[routine.phase!].toLowerCase()}.
           </Alert>
         )}
-        {/* La progresión de 6 semanas es la de la rutina base: no se le supone a las demás */}
-        {(chosen?.source?.id ?? routine.id) === BASE_TEMPLATE_ID && (
+        <ProgressionCard />
+
+        {followsCycle(state) && (
           <Alert severity="info">
             <AlertTitle>{elapsed < 0 ? 'Empieza por la semana 1' : `Semana ${week + 1} de 6`}: {EFFORT[week]}</AlertTitle>
-            Al llegar al máximo de repeticiones en todas las series, toca subir el peso. En definición, el objetivo es no perder fuerza.
+            {progressionOf(state).method === 'double' && 'Al llegar al máximo de repeticiones en todas las series, toca subir el peso. '}
+            En definición, el objetivo es no perder fuerza.{week === 5 && ' Lo que registre esta semana no cambia sus pesos.'}
           </Alert>
         )}
 
         <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, '& > *': { minWidth: 0 } }}>
-          {routine.sessions.map((s, i) => <SessionTable key={s.id} session={s} day={days[i] === undefined ? 'Sin día' : WEEKDAYS[days[i]]} />)}
+          {routine.sessions.map((s, i) => <SessionTable key={s.id} session={s} onLog={() => setLogging(s)} day={days[i] === undefined ? 'Sin día' : WEEKDAYS[days[i]]} />)}
         </Box>
+
+        <WorkoutTable />
 
         <DataTable
           title="Sus rutinas"
@@ -184,6 +195,7 @@ export function RoutineView() {
         />
       </Stack>
 
+      <WorkoutDialog session={logging ?? undefined} onClose={() => setLogging(null)} />
       <ImportDialog open={importing} clientId={client.id} onClose={() => setImporting(false)} />
       <RoutineEditor
         routine={editing?.routine ?? null}
