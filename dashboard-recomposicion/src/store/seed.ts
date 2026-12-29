@@ -1,8 +1,10 @@
 import type { AppState, Measurement } from 'src/types/progress';
 import type { Plan, Client, Payment, CoachState } from 'src/types/coach';
 
+import { PLAN } from 'src/lib/plan';
 import { todayISO } from 'src/lib/coach';
 import { TEMPLATES } from 'src/lib/routine';
+import { BLOCK_TEMPLATES } from 'src/lib/blocks';
 import { addDays, nextMonday } from 'src/lib/format';
 
 // ----------------------------------------------------------------------
@@ -142,6 +144,9 @@ export function createSeed(legacy: AppState | null, today = todayISO()): CoachSt
     version: 2,
     plans: PLANS,
     routines: TEMPLATES,
+    foods: PLAN.foods,
+    blocks: BLOCK_TEMPLATES,
+    autoMenu: true,
     clients: [client, juan],
     payments: [DAMIAN_PAYMENT(client.createdAt)],
     events: [

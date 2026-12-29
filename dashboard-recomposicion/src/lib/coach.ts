@@ -8,7 +8,8 @@ import { bodyFat } from './nutrition';
 import { changeGoals } from './habits';
 import { activeRoutine } from './routine';
 import { PHASE_NAMES } from './projection';
-import { toISO, addDays, daysBetween } from './format';
+import { syncLog, syncMeasurements } from './measurements';
+import { num, toISO, addDays, daysBetween } from './format';
 
 export const newId = () => crypto.randomUUID();
 export const todayISO = () => toISO(new Date());
@@ -172,9 +173,10 @@ export function forecast(state: CoachState, today = todayISO()) {
 
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-export const withLog = (client: Client, text: string): Client => ({
+/** `measurement`: fecha de la medición a la que se refiere, si es de una */
+export const withLog = (client: Client, text: string, measurement?: string): Client => ({
   ...client,
-  log: [...client.log, { date: dayjs().format('YYYY-MM-DDTHH:mm:ss'), text }],
+  log: [...client.log, { date: dayjs().format('YYYY-MM-DDTHH:mm:ss'), text, measurement }],
 });
 
 export function planProgress(client: Client, today = todayISO()) {
@@ -193,18 +195,36 @@ export function planProgress(client: Client, today = todayISO()) {
 const logOnce = (client: Client, text: string) =>
   client.log.some((l) => l.text === text && l.date.startsWith(todayISO())) ? client : withLog(client, text);
 
+/** Una medición nueva no cambia las cantidades: se quedan con el peso que ya tenían hasta que se aprueben otras. */
+function keepMenu(prev: AppState, next: AppState): AppState {
+  // Con una sola medición, cambiarla es corregir el punto de partida
+  if (next.menu || prev.measurements === next.measurements || Math.max(prev.measurements.length, next.measurements.length) < 2) return next;
+  const { date, weight } = prev.measurements[prev.measurements.length - 1];
+  return { ...next, menu: { date, weight, measured: weight } };
+}
+
 /** Anota en el historial los cambios importantes que se hacen desde las pantallas del cliente. */
-export function logChanges(client: TrackedClient, next: AppState): Client {
+export function logChanges(client: TrackedClient, changed: AppState): Client {
   const prev = client.state;
+  const next = syncMeasurements(prev, keepMenu(prev, changed));
+  // Si el ajuste se cambia aparte, ya no hay uno anterior al que volver
+  if (next.menu && next.menu === prev.menu && next.adjustment !== prev.adjustment) next.menu = { ...next.menu, before: undefined };
+  const { date: reviewedDate } = next.measurements[next.measurements.length - 1];
   const { targetBodyFat: fat, goalLeanMin: lean } = next.profile;
   const newTargets = fat !== prev.profile.targetBodyFat || lean !== prev.profile.goalLeanMin;
-  let result: Client = { ...client, state: newTargets ? { ...next, goals: changeGoals(prev, { fat, lean }) } : next };
+  let result: Client = { ...client, log: prev.measurements === next.measurements ? client.log : syncLog(client.log, prev, next), state: newTargets ? { ...next, goals: changeGoals(prev, { fat, lean }) } : next };
   if (prev.goals !== next.goals) result = logOnce(result, 'Metas actualizadas');
   if (prev.phase !== next.phase) result = withLog(result, `Cambio de fase a ${PHASE_NAMES[next.phase].toLowerCase()}`);
   if (prev.adjustment !== next.adjustment) {
     const diff = next.adjustment - prev.adjustment;
     result = withLog(result, `Ajuste de calorías: ${diff > 0 ? '+' : '−'}${Math.abs(diff)} kcal al día`);
   }
+  if (next.menu && next.menu.weight !== (prev.menu?.weight ?? prev.measurements[prev.measurements.length - 1].weight)) {
+    result = withLog(result, `Cantidades aprobadas para ${num(next.menu.weight, 1)} kg`, reviewedDate);
+  } else if (next.reviewed && prev.reviewed !== next.reviewed && prev.adjustment === next.adjustment) {
+    result = withLog(result, 'Medición revisada: cantidades sin cambios', reviewedDate);
+  }
+  if (prev.autoMenu !== next.autoMenu) result = logOnce(result, 'Modo de actualización de cantidades cambiado');
   const rest = ({ profile }: AppState) => JSON.stringify({ ...profile, trainingDays: 0 });
   if (rest(prev) !== rest(next)) result = logOnce(result, 'Perfil y objetivos actualizados');
   if (String(prev.routineDays) !== String(next.routineDays)) result = logOnce(result, 'Días de entreno actualizados');

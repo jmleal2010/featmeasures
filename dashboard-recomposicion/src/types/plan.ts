@@ -3,7 +3,26 @@ import type { Macros } from './progress';
 export type GroupType = 'P' | 'V' | 'H' | 'F' | 'G';
 export type FoodPortion = [string, number];
 /** `group` solo en los alimentos añadidos a mano: los del plan base ya lo tienen por sus bloques */
-export type Food = { name: string; p: number; c: number; f: number; source: string; group?: GroupType };
+export type Food = {
+  name: string;
+  p: number;
+  c: number;
+  f: number;
+  source: string;
+  group?: GroupType;
+  /** Supermercado donde se compra */
+  store?: string;
+  /** Opcionales, por 100 g. Sin valor: no se sabe, que no es lo mismo que cero. */
+  extra?: Partial<Record<Nutrient, number>>;
+  allergens?: FoodAllergens;
+};
+export type Nutrient = 'fiber' | 'sugars' | 'saturated' | 'salt' | 'calcium' | 'iron' | 'magnesium' | 'potassium' | 'vitaminD' | 'vitaminB12';
+/** Los 14 de declaración obligatoria en la UE, con el nombre que usa Open Food Facts */
+export type Allergen =
+  | 'gluten' | 'crustaceans' | 'eggs' | 'fish' | 'peanuts' | 'soybeans' | 'milk' | 'nuts'
+  | 'celery' | 'mustard' | 'sesame-seeds' | 'sulphur-dioxide-and-sulphites' | 'lupin' | 'molluscs';
+/** `checked`: el profesional ha mirado la etiqueta. Sin marcar, el alimento sale como «Sin comprobar». */
+export type FoodAllergens = { contains: Allergen[]; traces: Allergen[]; note: string; checked: boolean };
 export type MealItem = { type: GroupType; foods: FoodPortion[]; label?: string };
 export type Meal = { block: string; time: string; items: MealItem[] };
 /**
@@ -16,11 +35,17 @@ export type Block = {
   /** Bloque del plan base del que se copió */
   base?: string;
   delta?: Macros;
+  /** Plantilla de la que se copió */
+  source?: string;
+  /** Extra: sus cantidades no cambian con el objetivo del cliente */
+  fixed?: boolean;
   name: string;
   when: string;
   groups: { type: GroupType; pick: number; options: FoodPortion[][] }[];
   dishes: { name: string; items: FoodPortion[]; tip: string }[];
 };
+/** Plantilla global. Sus cantidades son para el día de entreno del plan base. */
+export type BlockTemplate = Block & { description?: string };
 export type RoutineDay = {
   day: string;
   name: string;

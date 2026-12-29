@@ -4,6 +4,7 @@ import type { AlertProps } from '@mui/material/Alert';
 
 import Alert from '@mui/material/Alert';
 
+import { menuWeight } from 'src/lib/review';
 import { num, signed } from 'src/lib/format';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { dayDelta, trainsOn } from 'src/lib/plan';
@@ -14,7 +15,7 @@ const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.lengt
 
 /** Avisa de que las cantidades ya no son las del PDF. */
 export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
-  const { state, diet, latest, target, menuDelta } = useProgress();
+  const { state, diet, target, menuDelta } = useProgress();
   // Media de la primera semana frente al objetivo: el menú base tiene un mínimo y un máximo
   const offered = average(diet.weeks[0].map((d, i) => kcal(sumMacros(diet.adaptMeals(d.meals, dayDelta(target, d.rest, !trainsOn(state, i)), d.delta).map(diet.mealMacros)))));
   const gap = offered - target.average;
@@ -33,7 +34,7 @@ export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   if ([menuDelta.p, menuDelta.c, menuDelta.f].every((v) => Math.abs(v) < 1)) return null;
   return (
     <Alert severity="info" sx={sx}>
-      Cantidades recalculadas para {num(latest.weight, 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Frente al PDF, al día: {changes.join(', ')} ({signed(kcal(menuDelta), 0)} kcal).
+      Cantidades calculadas para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Frente al PDF, al día: {changes.join(', ')} ({signed(kcal(menuDelta), 0)} kcal).
     </Alert>
   );
 }

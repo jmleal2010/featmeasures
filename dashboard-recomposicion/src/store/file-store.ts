@@ -78,6 +78,7 @@ const TYPES: Record<string, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   csv: 'text/csv',
   txt: 'text/plain',
+  zip: 'application/zip',
 };
 
 const extension = (name: string) => name.split('.').pop()!.toLowerCase();
@@ -87,7 +88,7 @@ export const fileType = (name: string): string | undefined => (Object.hasOwn(TYP
 export const canView = (name: string) => ['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(extension(name));
 
 export function fileProblem(file: File): string | null {
-  if (!fileType(file.name)) return `${file.name}: solo admite PDF, imágenes, Word, Excel o texto`;
+  if (!fileType(file.name)) return `${file.name}: solo admite PDF, imágenes, Word, Excel, texto o ZIP`;
   if (!file.size) return `${file.name} está vacío`;
   if (file.size > MAX_FILE_MB * 1024 * 1024) return `${file.name} pasa de ${MAX_FILE_MB} MB`;
   return null;

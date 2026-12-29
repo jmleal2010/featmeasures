@@ -20,6 +20,7 @@ import { routineDaysFor } from 'src/lib/plan';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { profileSchema } from 'src/store/repository';
 import { useProgress } from 'src/store/progress-context';
+import { menuWeight, approveLatest } from 'src/lib/review';
 import { ffmi, bodyFat, targets, FORMULA_NAMES } from 'src/lib/nutrition';
 
 import { toast } from 'src/components/snackbar';
@@ -106,11 +107,11 @@ export function CalculatorView() {
   const lean = fat === null ? null : weight * (1 - fat / 100);
   const result = valid ? targets(draft, weight, phase, state.adjustment) : null;
 
-  const saved = targets(profile, latest.weight, phase, state.adjustment);
+  const saved = targets(profile, menuWeight(state), phase, state.adjustment);
 
   const handleSave = () => {
     update((prev) => ({
-      ...prev,
+      ...approveLatest(prev),
       profile: draft,
       // Si cambian los entrenos por semana, se reparten de nuevo
       ...(draft.trainingDays !== prev.profile.trainingDays && { routineDays: routineDaysFor(draft.trainingDays) }),

@@ -31,7 +31,7 @@ export function FilePicker({ files, onChange, multiple = false, title }: Props) 
           <Box sx={{ gap: 0.5, display: 'flex', textAlign: 'center', alignItems: 'center', flexDirection: 'column' }}>
             <Iconify icon="eva:cloud-upload-fill" width={32} />
             <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>{title}</Typography>
-            <Typography variant="caption">Suéltalo aquí o pulsa para elegirlo. PDF, imagen, Word, Excel o texto, hasta {MAX_FILE_MB} MB.</Typography>
+            <Typography variant="caption">Suéltalo aquí o pulsa para elegirlo. PDF, imagen, Word, Excel, texto o ZIP, hasta {MAX_FILE_MB} MB.</Typography>
           </Box>
         }
       />

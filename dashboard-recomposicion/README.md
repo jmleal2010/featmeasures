@@ -23,6 +23,11 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal y simulación por fases.
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
 - `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
+- `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar».
+- `src/store/food-search.ts`: buscador de productos en Open Food Facts (licencia ODbL: hay que citarla). Solo se le envía el texto buscado.
+- `src/lib/blocks.ts`: plantillas de bloques (`CoachState.blocks`). Aplicar una copia el bloque y los alimentos que falten.
+- `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
+- `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta.
 - `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).
 - `src/sections/clients/client-panel.tsx`: ventana lateral del cliente.
 - `src/sections/*`: una carpeta por pantalla.
@@ -33,6 +38,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - Suscripción: el plan que tiene un cliente, con las condiciones del día en que lo contrató. Solo se consulta.
 - Estados de un cliente: pendiente (interesado, con su plan y su mes previsto; puede no tener medidas), activo y en pausa. Las cuentas salen solo de los activos (`activePayments`) y la previsión, de los pendientes.
 - `src/store/file-store.ts`: archivos de cada cliente y su ficha, en IndexedDB. Para pasar a Google Drive se implementa `FileStorage` y se cambia `fileStore`.
+- `src/lib/intake.ts`: preguntas del cuestionario inicial (formulario de Google) y a qué dato va cada una. `src/store/intake-reader.ts` lo lee de CSV, ZIP, Excel, Word, texto o PDF, sin salir del navegador.
 - `src/store/backup.ts`: copia completa del panel y copia de un solo cliente.
 - Fase (definición, mantenimiento, volumen): parte de la nutrición del cliente, no del plan.
 

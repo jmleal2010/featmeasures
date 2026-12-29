@@ -17,6 +17,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
 import { BackupCard, BaseDocuments } from './parts';
+import { IntakeCard } from '../client-files/intake-card';
 import { ClientFilesTable } from '../client-files/files-table';
 
 /** Archivos y copia de un solo cliente */
@@ -56,9 +57,10 @@ export function ClientFilesView() {
     <Page title="Archivos y copia" description={`Su ficha y sus archivos, los documentos del plan base y la copia de seguridad solo de ${client.name}. Sus cantidades exactas están en su menú semanal.`}>
       <Stack spacing={3}>
         <ClientFilesTable client={client} />
+        <IntakeCard client={client} />
         <BaseDocuments />
         <BackupCard
-          subheader="Su ficha, mediciones, hábitos, comidas, rutinas, fotos, archivos, citas y cobros. Lleva también tus notas privadas: tenlo en cuenta si la compartes."
+          subheader="Su ficha y su cuestionario, mediciones, hábitos, comidas, rutinas, fotos, archivos, citas y cobros. Lleva también tus notas privadas: tenlo en cuenta si la compartes."
           onDownload={() => downloadClient(state, client)}
           onFile={handleFile}
         />

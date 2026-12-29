@@ -69,6 +69,19 @@ export type AppState = {
   phaseStart: string;
   planStart: string;
   adjustment: number;
+  /** Peso aprobado para calcular las cantidades. Sin valor: el de la última medición. */
+  menu?: {
+    date: string;
+    weight: number;
+    /** Lo que marcaba esa medición: si ya no coincide, se corrigió o se borró después */
+    measured?: number;
+    /** Ajuste de calorías que tenía antes de aprobarlo */
+    before?: number;
+  };
+  /** Última medición ya revisada (`reviewKey`) */
+  reviewed?: string;
+  /** Sin valor: lo que diga el ajuste general */
+  autoMenu?: boolean;
   appliedDecisions: string[];
   measurements: Measurement[];
   doneMeals: Record<string, number[]>;

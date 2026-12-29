@@ -76,25 +76,58 @@ const macrosOf = (foods: PlanData['foods'], portions: FoodPortion[]): Macros =>
     })
   );
 
-/** Cuánto se multiplica cada grupo de un bloque. Siempre sale del bloque base, aunque el cliente lo haya cambiado. */
-function blockFactors(baseId: string, delta: Macros) {
-  const block = PLAN.blocks.find((b) => b.id === baseId);
-  const options = (type: GroupType) => block?.groups.find((g) => g.type === type)?.options ?? [];
+const minus = (a: Macros, b: Macros): Macros => ({ p: a.p - b.p, c: a.c - b.c, f: a.f - b.f });
+
+/**
+ * Lo mismo para un bloque creado desde cero: la referencia son sus propias cantidades,
+ * así que `delta` es la diferencia con la que se escribieron.
+ */
+function ownFactors(block: Block, foods: PlanData['foods'], delta: Macros) {
+  const group = (type: GroupType) => {
+    const found = block.groups.find((g) => g.type === type);
+    return { pick: found?.pick ?? 1, options: found?.options.filter((o) => o.length) ?? [] };
+  };
+  const [protein, starch, fats] = [group('P'), group('H'), group('G')];
+  const total = ({ pick, options }: ReturnType<typeof group>, macro: 'p' | 'c') =>
+    options.length ? pick * average(options.map((o) => macrosOf(foods, o)[macro])) : 0;
+  // En cada opción, el alimento que más carbohidrato aporta
+  const mover = starch.options
+    .map((o) => foods[o.reduce((a, b) => (foods[b[0]].c * b[1] > foods[a[0]].c * a[1] ? b : a))[0]])
+    .filter((food) => food.c >= 1);
+  const starchBase = mover.length ? total(starch, 'c') : 0;
+  const dc = starchBase >= 1 ? delta.c / MAIN_MEALS : 0;
+  const proteinBase = total(protein, 'p');
+  const dp = delta.p / MAIN_MEALS - (dc && dc * average(mover.map((food) => food.p / food.c)));
+  const fat = delta.f / MAIN_MEALS - (dc && dc * median(mover.map((food) => food.f / food.c)));
+  return {
+    protein: proteinBase >= 1 ? clamp(1 + dp / proteinBase, 0.7, 2) : 1,
+    starch: starchBase >= 1 ? clamp(1 + dc / starchBase, 0.25, 4) : 1,
+    // Con un grupo de grasa, el cambio va ahí y no también al aceite de la proteína
+    fat: fat / fats.pick,
+    oil: fats.options.length ? 0 : fat,
+  };
+}
+
+/** Cuánto se multiplica cada grupo de un bloque del plan base. Sale siempre del original, aunque el cliente lo haya cambiado. */
+function planFactors(block: Block, delta: Macros) {
+  const options = (type: GroupType) => block.groups.find((g) => g.type === type)?.options ?? [];
   const starches = options('H');
   if (!starches.length) return null; // bloque extra
 
   const dc = delta.c / MAIN_MEALS;
   // El carbohidrato también trae proteína y grasa: se descuentan de sus grupos
   const mover = starches.map((foods) => PLAN.foods[foods[foods.length - 1][0]]);
-  const picks = block!.groups.find((g) => g.type === 'P')!.pick;
+  const picks = block.groups.find((g) => g.type === 'P')!.pick;
   const proteinBase = picks * average(options('P').map((o) => macrosOf(PLAN.foods, o).p));
   const dp = delta.p / MAIN_MEALS - dc * average(mover.map((food) => food.p / food.c));
   const starchBase = average(starches.map((o) => macrosOf(PLAN.foods, o).c));
 
+  const fat = delta.f / MAIN_MEALS - dc * median(mover.map((food) => food.f / food.c));
   return {
     protein: clamp(1 + dp / proteinBase, 0.7, 2),
     starch: clamp(1 + dc / starchBase, 0.25, 4),
-    fat: delta.f / MAIN_MEALS - dc * median(mover.map((food) => food.f / food.c)),
+    fat,
+    oil: fat,
   };
 }
 
@@ -138,17 +171,25 @@ export function createDiet(custom?: CustomDiet) {
   const itemLabel = (item: MealItem) =>
     item.label ? `${num(item.foods[0][1])} g ${item.label}` : item.foods.map(portionLabel).join(' + ');
 
+  function blockFactors(blockId: string, delta: Macros) {
+    const own = blocks.find((b) => b.id === blockId);
+    if (own?.fixed) return null;
+    const base = PLAN.blocks.find((b) => b.id === (own?.base ?? blockId));
+    if (base) return planFactors(base, delta);
+    return own ? ownFactors(own, foods, minus(delta, own.delta ?? NO_DELTA)) : null;
+  }
+
   /**
    * Reescala una opción de un bloque. La verdura, la fruta y los huevos enteros no cambian.
    * `written` es la diferencia con la que se escribieron: si no ha cambiado, se respetan tal cual.
    */
   function adaptPortion(blockId: string, type: GroupType, portions: FoodPortion[], delta: Macros, written: Macros = NO_DELTA): FoodPortion[] {
     if (type === 'V' || type === 'F' || (delta.p === written.p && delta.c === written.c && delta.f === written.f)) return portions;
-    const baseId = findBlock(blockId).base ?? blockId;
-    const now = blockFactors(baseId, delta);
-    const before = blockFactors(baseId, written);
+    const now = blockFactors(blockId, delta);
+    const before = blockFactors(blockId, written);
     if (!now || !before) return portions;
     const fat = now.fat - before.fat;
+    const oil = now.oil - before.oil;
 
     if (type === 'G') {
       const base = portionMacros(portions).f;
@@ -169,7 +210,7 @@ export function createDiet(custom?: CustomDiet) {
 
     return portions
       .map(([key, grams]): FoodPortion => {
-        if (type === 'P' && key === 'ace') return [key, Math.max(MIN_OIL, round(key, grams + fat))];
+        if (type === 'P' && key === 'ace') return [key, Math.max(MIN_OIL, round(key, grams + oil))];
         return isFixed(key) ? [key, key === 'hue' ? grams : round(key, grams * fixedScale)] : [key, round(key, grams * rest)];
       })
       .filter(([, grams]) => grams > 0);

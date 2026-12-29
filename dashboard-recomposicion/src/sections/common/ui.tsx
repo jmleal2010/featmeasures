@@ -11,7 +11,7 @@ import { paths } from 'src/routes/paths';
 import { num } from 'src/lib/format';
 import { GROUPS } from 'src/lib/plan';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { useProgress, useCurrentClient } from 'src/store/progress-context';
+import { useDiet, useCurrentClient } from 'src/store/progress-context';
 
 import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
@@ -83,7 +83,7 @@ export function GroupLegend() {
 type FoodRowProps = { type?: GroupType; foods: FoodPortion[]; label?: string; onEdit?: () => void };
 
 export function FoodRow({ type, foods, label, onEdit }: FoodRowProps) {
-  const { diet } = useProgress();
+  const diet = useDiet();
   const text = label ?? foods.map(diet.portionLabel).join(' + ');
   return (
     <Box component="li" sx={{ gap: 1, display: 'flex', ...(onEdit && { alignItems: 'center' }) }}>

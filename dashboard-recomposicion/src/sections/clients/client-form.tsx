@@ -1,13 +1,13 @@
 'use client';
 
-import type { Client, ClientFile, ClientStatus } from 'src/types/coach';
+import type { Client, Intake, ClientFile, ClientStatus } from 'src/types/coach';
 
 import { z } from 'zod';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, useFormContext } from 'react-hook-form';
 
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import MenuItem from '@mui/material/MenuItem';
@@ -18,9 +18,11 @@ import DialogContent from '@mui/material/DialogContent';
 
 import { fCurrency } from 'src/utils/format-number';
 
-import { bodyFat } from 'src/lib/nutrition';
+import { num } from 'src/lib/format';
+import { BMR, bodyFat } from 'src/lib/nutrition';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { useCoach } from 'src/store/coach-context';
+import { startFrom, missingData } from 'src/lib/intake';
 import { fichaOf, withFiles, storeFiles } from 'src/store/file-store';
 import { newId, STATUS, withLog, NO_PLAN, todayISO, WEEKDAYS, fullMonth, weeksLabel, startMonths, interestPlan, contractPlan } from 'src/lib/coach';
 
@@ -28,8 +30,8 @@ import { toast } from 'src/components/snackbar';
 import { Form, Field } from 'src/components/hook-form';
 
 import { useChangeStatus } from './status-context';
-import { FilePicker } from '../client-files/file-picker';
 import { STORAGE_ERROR } from '../client-files/upload-dialog';
+import { useFicha, FichaPicker } from '../client-files/ficha-picker';
 
 // ----------------------------------------------------------------------
 
@@ -56,10 +58,10 @@ const createSchema = z
     paid: z.boolean(),
     phase: z.enum(['deficit', 'maintenance', 'surplus']),
     days: z.array(z.string()).min(1, 'Elige al menos un día'),
-    sex: z.enum(['h', 'm']),
+    sex: z.enum(['h', 'm'], { error: 'Elige el sexo' }),
     age: required(18, 90),
     height: required(130, 220),
-    activity: z.coerce.number(),
+    activity: z.coerce.number().min(1, 'Elige su actividad'),
     weight: required(40, 250),
     waist: required(50, 200),
     neck: required(25, 70),
@@ -170,53 +172,121 @@ const NUMBERS = [
   { name: 'waist', label: 'Cintura', captionText: 'cm', min: 50, max: 200, step: 0.5 },
   { name: 'neck', label: 'Cuello', captionText: 'cm', min: 25, max: 70, step: 0.5 },
   { name: 'hip', label: 'Cadera', captionText: 'cm', min: 60, max: 200, step: 0.5 },
-];
+] as const;
 
 /** El domingo siempre se descansa */
 export const TRAINING_DAYS = WEEKDAYS.slice(0, 6).map((label, i) => ({ label, value: String(i) }));
 
-type CreateInput = { [K in keyof z.output<typeof createSchema>]: z.output<typeof createSchema>[K] | null };
+type CreateValues = z.output<typeof createSchema>;
+/** `''` es un desplegable sin elegir */
+type CreateInput = { [K in keyof CreateValues]: CreateValues[K] | null | '' };
+
+const EMPTY = {
+  name: '',
+  email: '',
+  phone: '',
+  goal: '',
+  sex: 'h' as const,
+  activity: 1.55,
+  days: ['0', '1', '2', '3', '4'],
+  age: null,
+  height: null,
+  weight: null,
+  waist: null,
+  neck: null,
+  hip: null,
+};
+
+/** Valores del alta con el cuestionario. Lo que no diga con claridad queda sin elegir, no con un valor cualquiera. */
+function fromIntake(intake: Intake | null | undefined): Pick<CreateInput, keyof typeof EMPTY> {
+  if (!intake) return EMPTY;
+  const { sex, days, ...data } = startFrom(intake);
+  return { ...data, sex: sex ?? '', activity: '', days: days ?? EMPTY.days };
+}
+
+const said = (answer?: string) => (answer ? `Respondió: «${answer.length > 160 ? `${answer.slice(0, 160)}…` : answer}»` : undefined);
+
+/** Primera estimación, en cuanto hay datos para hacerla */
+function Estimate({ saidFat }: { saidFat?: string }) {
+  const [sex, age, height, weight, waist, neck, hip, activity] = useFormContext<CreateInput>().watch(['sex', 'age', 'height', 'weight', 'waist', 'neck', 'hip', 'activity']);
+  if (!sex || !age || !height || !weight || !activity) return null;
+  const fat = waist && neck ? bodyFat({ sex, height, hip: hip || undefined }, waist, neck) : null;
+  const facts = [
+    ['Gasto diario', `≈ ${num(BMR.tenHaaf({ sex, height, age }, weight) * Number(activity))} kcal`],
+    ['Grasa', fat === null ? 'Falta alguna medida' : `≈ ${num(fat, 1)} %`],
+    ['Masa magra', fat === null ? '—' : `≈ ${num(weight * (1 - fat / 100), 1)} kg`],
+  ];
+  return (
+    <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: 'background.neutral' }}>
+      <Typography variant="subtitle2" sx={{ mb: 1.5 }}>Estimación inicial</Typography>
+      <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}>
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
+            <Typography variant="subtitle1">{value}</Typography>
+          </div>
+        ))}
+      </Box>
+      <Typography variant="caption" sx={{ mt: 1.5, display: 'block', color: 'text.secondary' }}>
+        La grasa por cinta puede fallar 3–4 puntos.{saidFat && ` En el cuestionario puso: «${saidFat.slice(0, 80)}».`}
+      </Typography>
+    </Box>
+  );
+}
 
 function CreateForm({ client: pendingClient, initial = 'active', onClose, onCreated }: { client?: Client; initial?: ClientStatus; onClose: () => void; onCreated?: (id: string) => void }) {
   const { state, update } = useCoach();
-  const methods = useForm<CreateInput, unknown, z.output<typeof createSchema>>({
+  const saved = pendingClient?.intake;
+  const start = fromIntake(saved);
+  const methods = useForm<CreateInput, unknown, CreateValues>({
     // A un pendiente no se le piden todavía las medidas
     resolver: ((values: CreateInput, ...rest: [any, any]) => (zodResolver(values.status === 'pending' ? editSchema : createSchema) as any)(values, ...rest)) as any,
     defaultValues: {
+      ...start,
       name: pendingClient?.name ?? '',
-      email: pendingClient?.email ?? '',
-      phone: pendingClient?.phone ?? '',
+      email: pendingClient?.email || start.email,
+      phone: pendingClient?.phone || start.phone,
+      goal: pendingClient?.goal || start.goal,
       status: initial,
       planId: (pendingClient && interestPlan(state, pendingClient)?.id) ?? '',
       month: pendingClient?.interest?.month ?? '',
       paid: false,
       phase: 'maintenance',
-      days: ['0', '1', '2', '3', '4'],
-      goal: pendingClient?.goal ?? '',
       notes: pendingClient?.notes ?? '',
-      sex: 'h',
-      activity: 1.55,
-      age: null,
-      height: null,
-      weight: null,
-      waist: null,
-      neck: null,
-      hip: null,
     },
   });
   const [sex, planId, chosen] = methods.watch(['sex', 'planId', 'status']);
   const pending = chosen === 'pending';
-  const [ficha, setFicha] = useState<File[]>([]);
+  const { dirtyFields } = methods.formState;
+
+  /** Rellena lo que esté vacío. Lo que ya se sabía o se ha escrito a mano no se toca. */
+  const fill = (person: Intake | null) => {
+    if (saved) return;
+    const data = fromIntake(person);
+    (Object.keys(EMPTY) as (keyof typeof EMPTY)[]).forEach((key) => {
+      const known = pendingClient && (['name', 'email', 'phone', 'goal'] as string[]).includes(key) && pendingClient[key as 'name'];
+      if (!dirtyFields[key] && !known) methods.setValue(key, data[key]);
+    });
+    methods.clearErrors();
+  };
+  const ficha = useFicha({ clientName: pendingClient?.name, onPerson: fill });
+  const intake = saved ?? ficha.person;
+  const missing = intake ? missingData(intake) : [];
 
   const onSubmit = methods.handleSubmit(async (data) => {
+    if (ficha.reading || ficha.undecided) {
+      toast.error(ficha.reading ? 'Espera a que termine de leer la ficha' : 'Elige de quién es la ficha');
+      return;
+    }
     const today = todayISO();
     let added: ClientFile[];
     try {
-      added = await storeFiles(ficha, 'ficha');
+      added = await storeFiles(ficha.toStore(), 'ficha');
     } catch {
       toast.error(STORAGE_ERROR);
       return;
     }
+    const withAnswers = (c: Client) => (intake && !c.intake ? withLog({ ...c, intake }, 'Cuestionario inicial cargado') : c);
     const base = {
       ...(pendingClient ?? { id: newId(), plan: null, photos: [], log: [] }),
       files: withFiles(pendingClient?.files ?? [], added),
@@ -229,7 +299,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
       status: data.status,
     };
     if (data.status === 'pending') {
-      const created: Client = withLog({ ...base, interest: { planId: data.planId || null, month: data.month }, state: null }, 'Alta como pendiente');
+      const created = withAnswers(withLog({ ...base, interest: { planId: data.planId || null, month: data.month }, state: null }, 'Alta como pendiente'));
       update((prev) => ({ ...prev, clients: [created, ...prev.clients] }));
       toast.success(`${created.name} queda pendiente`);
       onClose();
@@ -240,7 +310,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
     const fat = bodyFat({ sex: data.sex, height: data.height, hip }, data.waist, data.neck);
     const lean = data.weight * (1 - (fat ?? 25) / 100);
     const goalLeanMin = Math.min(126, Math.max(40, Math.round(lean + 1)));
-    const client: Client = withLog(
+    const client = withAnswers(withLog(
       {
         ...base,
         interest: null,
@@ -273,7 +343,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
         },
       },
       'Alta como cliente'
-    );
+    ));
     const plan = state.plans.find((p) => p.id === data.planId);
     update((prev) => {
       const next = { ...prev, clients: pendingClient ? prev.clients.map((c) => (c.id === client.id ? client : c)) : [client, ...prev.clients] };
@@ -289,6 +359,13 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
       <DialogTitle>{pendingClient ? `Datos de partida de ${pendingClient.name}` : 'Nuevo cliente'}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          {!fichaOf(pendingClient?.files ?? []) && <FichaPicker ficha={ficha} clientName={pendingClient?.name} title="Ficha o cuestionario inicial (opcional)" />}
+          {intake && (
+            <Alert severity={missing.length && !pending ? 'warning' : 'success'}>
+              He rellenado lo que dice el cuestionario. Repásalo antes de guardar.
+              {!!missing.length && !pending && ` No he encontrado con claridad: ${missing.join(', ')}.`}
+            </Alert>
+          )}
           <PersonalFields />
           <StatusField options={pendingClient ? ['active', 'paused'] : ALL_STATUS} />
           {pending ? <InterestFields /> : (
@@ -299,7 +376,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
               <MenuItem value="h">Hombre</MenuItem>
               <MenuItem value="m">Mujer</MenuItem>
             </Field.Select>
-            <Field.Select name="activity" label="Actividad" slotProps={plainSelect}>
+            <Field.Select name="activity" label="Actividad" helperText={said(intake?.answers.activity)} slotProps={plainSelect}>
               <MenuItem value={1.4}>Baja</MenuItem>
               <MenuItem value={1.55}>Media</MenuItem>
               <MenuItem value={1.7}>Alta</MenuItem>
@@ -310,16 +387,17 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
             {NUMBERS.filter((f) => f.name !== 'hip' || sex === 'm').map((f) => (
               <div key={f.name}>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>{f.label}</Typography>
-                <Field.NumberInput {...f} />
+                <Field.NumberInput {...f} helperText={intake && startFrom(intake)[f.name] === null ? said(intake.answers[f.name]) : undefined} />
               </div>
             ))}
           </Box>
+          <Estimate saidFat={intake?.answers.fat} />
           <Typography variant="overline" sx={{ mb: -1, color: 'text.disabled' }}>Comida y entrenamiento</Typography>
           <Box sx={grid}>
             <Field.Select name="phase" label="Fase" slotProps={plainSelect}>
               {(['deficit', 'maintenance', 'surplus'] as const).map((p) => <MenuItem key={p} value={p}>{PHASE_NAMES[p]}</MenuItem>)}
             </Field.Select>
-            <Field.MultiSelect checkbox name="days" label="Días de entreno" options={TRAINING_DAYS} />
+            <Field.MultiSelect checkbox name="days" label="Días de entreno" options={TRAINING_DAYS} helperText={intake && [intake.answers.days && `Puede ${intake.answers.days} días.`, said(intake.answers.daysOff)].filter(Boolean).join(' ')} />
           </Box>
           <Typography variant="overline" sx={{ mb: -1, color: 'text.disabled' }}>Plan</Typography>
           <Box sx={{ ...grid, alignItems: 'center' }}>
@@ -333,7 +411,6 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
           )}
           <Field.Text name="goal" label="Objetivo (opcional)" placeholder="Qué quiere conseguir" />
           <Field.Text name="notes" label="Notas privadas (opcional)" multiline minRows={2} placeholder="Lesiones, alergias, horarios…" />
-          {!fichaOf(pendingClient?.files ?? []) && <FilePicker files={ficha} onChange={setFicha} title="Ficha del cliente (opcional)" />}
         </Box>
       </DialogContent>
       <DialogActions>

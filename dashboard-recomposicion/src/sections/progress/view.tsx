@@ -1,7 +1,5 @@
 'use client';
 
-import type { Measurement } from 'src/types/progress';
-
 import { useState } from 'react';
 
 import Grid from '@mui/material/Grid';
@@ -16,7 +14,6 @@ import { useProgress } from 'src/store/progress-context';
 import { point, expectedWeights } from 'src/lib/projection';
 
 import { Label } from 'src/components/label';
-import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
 import { Page } from '../common/ui';
@@ -32,22 +29,17 @@ import { MeasurementDialog } from '../common/measurement-dialog';
 
 export function ProgressView() {
   const { state, update, history } = useProgress();
-  const [dialog, setDialog] = useState<{ edit?: Measurement } | null>(null);
+  const [dialog, setDialog] = useState(false);
 
   const start = history.find((m) => m.date >= state.phaseStart) ?? history[history.length - 1];
   const expected = expectedWeights(state.profile, state.phase, start.date, start.weight, 6);
 
-  const handleDelete = (date: string) => {
-    update((p) => ({ ...p, measurements: p.measurements.filter((m) => m.date !== date) }));
-    toast.success('Medición borrada');
-  };
-
   return (
     <Page
       title="Progreso quincenal"
-      description="Una medición cada 15 días en las mismas condiciones. El panel compara las dos últimas y propone el ajuste."
+      description="Una medición cada 15 días en las mismas condiciones. Si se aleja de lo previsto te aviso, y las cantidades solo cambian cuando tú lo decides."
       action={
-        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setDialog({})}>
+        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setDialog(true)}>
           Nueva medición
         </Button>
       }
@@ -110,9 +102,6 @@ export function ProgressView() {
               row={m}
               fat={fat}
               lean={lean}
-              canDelete={history.length > 1}
-              onEdit={() => setDialog({ edit: m })}
-              onDelete={() => handleDelete(m.date)}
             />
           ))}
         />
@@ -136,7 +125,7 @@ export function ProgressView() {
           ))}
         />
       </Stack>
-      <MeasurementDialog open={!!dialog} edit={dialog?.edit} onClose={() => setDialog(null)} />
+      <MeasurementDialog open={dialog} onClose={() => setDialog(false)} />
     </Page>
   );
 }

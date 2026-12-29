@@ -9,12 +9,13 @@ import IconButton from '@mui/material/IconButton';
 import Autocomplete from '@mui/material/Autocomplete';
 
 import { EGG_GRAMS } from 'src/lib/plan';
-import { useProgress } from 'src/store/progress-context';
+import { useDiet } from 'src/store/progress-context';
 
 import { Iconify } from 'src/components/iconify';
 import { NumberInput } from 'src/components/number-input';
 
 import { GroupDot } from '../common/ui';
+import { AllergyNote } from './allergens';
 import { MacroLabels } from '../common/widgets';
 
 // ----------------------------------------------------------------------
@@ -34,7 +35,7 @@ type Props = { rows: Row[]; onChange: (rows: Row[]) => void };
 
 /** Lista de alimentos con sus cantidades */
 export function PortionEditor({ rows, onChange }: Props) {
-  const { diet } = useProgress();
+  const diet = useDiet();
   const options = Object.keys(diet.foods).sort((a, b) => diet.foods[a].name.localeCompare(diet.foods[b].name, 'es'));
   const set = (id: number, change: Partial<Row>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...change } : r)));
 
@@ -78,6 +79,7 @@ export function PortionEditor({ rows, onChange }: Props) {
         <Button size="small" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => onChange([...rows, newRow()])}>Añadir alimento</Button>
         <MacroLabels macros={diet.portionMacros(toPortions(rows))} />
       </Box>
+      <AllergyNote foods={rows.flatMap((r) => r.key ?? [])} />
     </Box>
   );
 }

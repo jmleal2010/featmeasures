@@ -2,6 +2,8 @@ import { DashboardLayout } from 'src/layouts/dashboard';
 import { CoachProvider } from 'src/store/coach-context';
 
 import { BadgeWatcher } from 'src/sections/badges/badge-watcher';
+import { ReviewWatcher } from 'src/sections/reviews/review-watcher';
+import { ReviewProvider } from 'src/sections/reviews/review-dialog';
 import { ClientPanelProvider } from 'src/sections/clients/client-panel';
 import { ClientStatusProvider } from 'src/sections/clients/status-provider';
 
@@ -14,11 +16,14 @@ export default function Layout({ children }: Props) {
     <AuthGuard>
       <CoachProvider>
         <BadgeWatcher />
-        <ClientStatusProvider>
-          <ClientPanelProvider>
-            <DashboardLayout>{children}</DashboardLayout>
-          </ClientPanelProvider>
-        </ClientStatusProvider>
+        <ReviewProvider>
+          <ReviewWatcher />
+          <ClientStatusProvider>
+            <ClientPanelProvider>
+              <DashboardLayout>{children}</DashboardLayout>
+            </ClientPanelProvider>
+          </ClientStatusProvider>
+        </ReviewProvider>
       </CoachProvider>
     </AuthGuard>
   );

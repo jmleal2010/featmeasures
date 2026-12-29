@@ -17,6 +17,7 @@ import { Form, Field } from 'src/components/hook-form';
 
 import { Page } from '../common/ui';
 import { AvatarCard } from './avatar-card';
+import { MenuModeCard } from './menu-mode-card';
 import { personal, PersonalFields } from '../clients/client-form';
 
 // ----------------------------------------------------------------------
@@ -39,7 +40,12 @@ export function ClientSettingsView() {
   return (
     <Page title="Configuración" description={`La foto de perfil y los datos personales de ${name}.`}>
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 4 }}><AvatarCard client={client} /></Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Stack spacing={3}>
+            <AvatarCard client={client} />
+            <MenuModeCard />
+          </Stack>
+        </Grid>
         <Grid size={{ xs: 12, md: 8 }}>
           <Form methods={methods} onSubmit={onSubmit}>
             <Card sx={{ p: 3 }}>

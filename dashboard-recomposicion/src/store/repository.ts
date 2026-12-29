@@ -4,6 +4,8 @@ import type { Plan, Client, CoachState } from 'src/types/coach';
 import { z } from 'zod';
 
 import { PLAN } from 'src/lib/plan';
+import { BLOCK_TEMPLATES } from 'src/lib/blocks';
+import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
 import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
 
 import { PLANS, DAMIAN_PLAN, DAMIAN_PAYMENT } from './seed';
@@ -48,25 +50,34 @@ const macros = z.object({ p: z.number(), c: z.number(), f: z.number() });
 const group = z.enum(['P', 'V', 'H', 'F', 'G']);
 const portions = z.array(z.tuple([z.string(), z.number().min(0).max(5000)]));
 
+const allergen = z.enum(ALLERGEN_KEYS);
+const foodsSchema = z.record(
+  z.string(),
+  macros.extend({
+    name: z.string().min(1),
+    source: z.string(),
+    group: group.optional(),
+    store: z.string().max(60).optional(),
+    extra: z.partialRecord(z.enum(NUTRIENT_KEYS), z.number().min(0)).optional(),
+    allergens: z.object({ contains: z.array(allergen), traces: z.array(allergen), note: z.string().max(300), checked: z.boolean() }).optional(),
+  })
+);
+const blockSchema = z.object({
+  id: z.string(),
+  base: z.string().optional(),
+  source: z.string().optional(),
+  fixed: z.boolean().optional(),
+  delta: macros.optional(),
+  name: z.string(),
+  when: z.string(),
+  groups: z.array(z.object({ type: group, pick: z.number(), options: z.array(portions) })),
+  dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string() })),
+});
+
 const dietSchema = z
   .object({
-    foods: z
-      .record(z.string(), macros.extend({ name: z.string().min(1), source: z.string(), group: group.optional() }))
-      .optional(),
-    blocks: z
-      .array(
-        z.object({
-          id: z.string(),
-          base: z.string().optional(),
-          delta: macros.optional(),
-          name: z.string(),
-          when: z.string(),
-          groups: z.array(z.object({ type: group, pick: z.number(), options: z.array(portions) })),
-          dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string() })),
-        })
-      )
-      .min(1)
-      .optional(),
+    foods: foodsSchema.optional(),
+    blocks: z.array(blockSchema).min(1).optional(),
     days: z
       .record(
         z.string(),
@@ -134,6 +145,9 @@ const stateSchema = z.object({
   phaseStart: date,
   planStart: date,
   adjustment: z.number(),
+  menu: z.object({ date, weight: z.number().min(40).max(250), measured: optionalNumber, before: z.number().optional() }).optional(),
+  reviewed: z.string().optional(),
+  autoMenu: z.boolean().optional(),
   appliedDecisions: z.array(z.string()),
   measurements: z
     .array(
@@ -203,7 +217,7 @@ const clientBase = z.object({
   status: z.enum(['active', 'paused']),
   goal: text,
   notes: text,
-  log: z.array(z.object({ date: text, text })),
+  log: z.array(z.object({ date: text, text, measurement: date.optional() })),
   state: stateSchema,
 });
 const payment = z.object({
@@ -241,6 +255,7 @@ const coachSchema = z
         plan: z.object({ planId: text, name: text, price: z.number(), recurrence, weeks: z.number(), start: date }).nullable(),
         photos: z.array(z.object({ id: text, date, pose: z.enum(['front', 'side', 'back', 'other']), note: text })),
         files: z.array(z.object({ id: text, name: text.min(1), size: z.number().min(0), date, kind: z.enum(['ficha', 'other']) })).default([]),
+        intake: z.object({ date: date.nullable(), source: text, answers: z.record(text, z.string().max(5000)) }).optional(),
       })
     ),
     plans: z.array(
@@ -259,6 +274,9 @@ const coachSchema = z
     events,
     // Los datos guardados antes de las plantillas empiezan con las de ejemplo
     routines: z.array(routineSchema).default(TEMPLATES),
+    foods: foodsSchema.default(PLAN.foods),
+    blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
+    autoMenu: z.boolean().default(true),
     // Los posibles clientes iban aparte: ahora son clientes pendientes
     leads: z
       .array(
@@ -322,7 +340,7 @@ function migrateV1(old: z.infer<typeof coachV1Schema>): CoachState {
   // Los cobros mensuales del cliente de prueba se quedan en uno, el del plan
   const test = clients.find((c) => c.id === 'damian');
   const payments = old.payments.filter((p) => !p.id.startsWith('damian:'));
-  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES };
+  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true };
 }
 
 const fromLead = ({ planId, month: start, ...lead }: NonNullable<z.infer<typeof coachSchema>['leads']>[number]): Client => ({

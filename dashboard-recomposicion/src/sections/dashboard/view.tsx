@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
@@ -17,6 +18,7 @@ import { RouterLink } from 'src/routes/components';
 
 import { fCurrency } from 'src/utils/format-number';
 
+import { pendingReviews } from 'src/lib/review';
 import { useCoach } from 'src/store/coach-context';
 import { num, fDate, signed } from 'src/lib/format';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -70,6 +72,7 @@ export function DashboardView() {
   const [previous, current] = income.slice(-2);
   const by = (status: string) => payments.filter((p) => paymentStatus(p, today) === status);
   const late = active.filter((c) => checkStatus(c, today).days < 0);
+  const reviews = pendingReviews(state);
   const upcoming = upcomingEvents(state);
   const week = upcoming.filter((e) => dayjs(e.start).isBefore(dayjs().add(7, 'day')));
   const measured = latestMeasurements(active).slice(0, 4);
@@ -103,6 +106,12 @@ export function DashboardView() {
         </Box>
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setCreating(true)}>Nuevo cliente</Button>
       </Box>
+
+      {!!reviews.length && (
+        <Alert severity="warning" sx={{ mb: 3 }} action={<Button size="small" color="inherit" component={RouterLink} href={paths.dashboard.reviews}>Ver avisos</Button>}>
+          Revisa los macros de {reviews.slice(0, 3).map((r) => r.client.name).join(', ')}{reviews.length > 3 && ` y ${reviews.length - 3} más`}: su última medición pide una decisión.
+        </Alert>
+      )}
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4 }}>

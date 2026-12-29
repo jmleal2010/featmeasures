@@ -68,6 +68,7 @@ import { DecisionCard } from '../common/decision-card';
 import { WeightChart } from '../progress/weight-chart';
 import { EventDialog } from '../calendar/event-dialog';
 import { BadgeSections } from '../badges/badge-sections';
+import { IntakeCard } from '../client-files/intake-card';
 import { ClientFilesTable } from '../client-files/files-table';
 import { MeasurementDialog } from '../common/measurement-dialog';
 import { Fact, PlanLabel, ClientAvatar, PaymentLabel } from './parts';
@@ -214,6 +215,7 @@ function SummaryTab({ client, onTab, onClose }: { client: TrackedClient; onTab: 
           <Fact label="Notas">{client.notes || '—'}</Fact>
         </Stack>
       </Card>
+      <IntakeCard client={client} />
       <ClientFilesTable client={client} />
       <DeleteClientButton client={client} onDeleted={onClose} />
       <MeasurementDialog open={measuring} onClose={() => setMeasuring(false)} />

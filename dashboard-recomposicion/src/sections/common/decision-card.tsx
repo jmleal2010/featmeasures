@@ -2,61 +2,50 @@
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
 import AlertTitle from '@mui/material/AlertTitle';
+import Typography from '@mui/material/Typography';
 
+import { reviewOf } from 'src/lib/review';
 import { num, signed } from 'src/lib/format';
-import { decide, decisionId } from 'src/lib/nutrition';
+import { useCoach } from 'src/store/coach-context';
 import { useProgress } from 'src/store/progress-context';
 
-import { toast } from 'src/components/snackbar';
+import { useOpenReview } from '../reviews/review-dialog';
 
+/** Lectura de la última medición. Los cambios se deciden siempre en la ventana de revisión. */
 export function DecisionCard() {
-  const { state, update } = useProgress();
-  const { measurements, phase, phaseStart, adjustment } = state;
-  // Solo se comparan mediciones de la fase actual
-  const inPhase = measurements.filter((m) => m.date >= phaseStart);
+  const { client, state } = useProgress();
+  const { state: coach } = useCoach();
+  const openReview = useOpenReview();
+  const review = reviewOf(client, coach);
+  const { decision, findings, pending, changes, current } = review;
+  const inPhase = state.measurements.filter((m) => m.date >= state.phaseStart);
+  const [a, b] = inPhase.slice(-2);
+  const applied = !!review.decisionKey && state.appliedDecisions.includes(review.decisionKey);
+  const [finding] = findings;
+  const showFinding = finding && (finding.kind === 'fix' || !decision?.adjustment);
 
-  if (inPhase.length < 2) {
+  const action = (pending || changes) && (
+    <Button color="inherit" size="small" variant="outlined" onClick={() => openReview(client.id)}>Revisar</Button>
+  );
+
+  if (!decision && !finding) {
     return (
-      <Alert severity="info">
+      <Alert severity="info" action={action}>
         <AlertTitle>Sin cambios por ahora</AlertTitle>
         Con la próxima medición, a los 15 días, verás si conviene mantener, subir o bajar calorías.
       </Alert>
     );
   }
-  const [a, b] = inPhase.slice(-2);
-  const decision = decide(a, b, phase, inPhase.length === 2);
-  const id = decisionId(phase, a, b);
-  const applied = state.appliedDecisions.includes(id);
-
-  const handleApply = () => {
-    update((prev) => ({
-      ...prev,
-      adjustment: prev.adjustment + decision.adjustment,
-      appliedDecisions: [...prev.appliedDecisions, id],
-    }));
-    toast.success('Ajuste aplicado: menú y macros actualizados');
-  };
-
   return (
-    <Alert
-      severity={decision.severity}
-      action={
-        decision.adjustment !== 0 && !applied ? (
-          <Button color="inherit" size="small" variant="outlined" onClick={handleApply}>
-            Aplicar {signed(decision.adjustment, 0)} kcal
-          </Button>
-        ) : undefined
-      }
-    >
-      <AlertTitle>{decision.title}</AlertTitle>
-      {decision.message}
+    <Alert severity={finding ? (finding.kind === 'goal' ? 'success' : 'warning') : decision!.severity} action={action}>
+      <AlertTitle>{showFinding ? finding.title : decision!.title}</AlertTitle>
+      {showFinding ? finding.text : decision!.message}
       <Typography variant="body2" sx={{ mt: 0.5 }}>
-        En {num(decision.days)} días: {signed(b.weight - a.weight)} kg y {signed(decision.waistChange)} cm de
-        cintura ({signed(decision.weeklyRate, 2)} kg por semana).
-        {applied && ' Ajuste ya aplicado.'}
-        {adjustment !== 0 && ` Ajuste total: ${signed(adjustment, 0)} kcal al día.`}
+        {decision && `En ${num(decision.days)} días: ${signed(b.weight - a.weight)} kg y ${signed(decision.waistChange)} cm de cintura (${signed(decision.weeklyRate, 2)} kg por semana).`}
+        {applied && ' Ya revisado y aplicado.'}
+        {state.adjustment !== 0 && ` Ajuste total: ${signed(state.adjustment, 0)} kcal al día.`}
+        {changes && ` Las cantidades del menú siguen siendo para ${num(current.weight, 1)} kg.`}
       </Typography>
     </Alert>
   );

@@ -1,5 +1,6 @@
 import type { Routine } from './routine';
 import type { AppState } from './progress';
+import type { Food, BlockTemplate } from './plan';
 import type { PaletteColorKey } from 'src/theme/core';
 
 /** 0 = pago único; el resto, cada cuántos meses se renueva. Es informativo. */
@@ -33,7 +34,10 @@ export type ClientStatus = 'pending' | 'active' | 'paused';
 /** Lo que le interesa a un cliente pendiente. `month` es el mes en que empezaría, `AAAA-MM`. */
 export type Interest = { planId: string | null; month: string };
 
-export type LogEntry = { date: string; text: string };
+/** Cuestionario inicial ya leído. `answers` va por la clave de cada pregunta (`src/lib/intake`). */
+export type Intake = { date: string | null; source: string; answers: Record<string, string> };
+
+export type LogEntry = { date: string; text: string; measurement?: string };
 
 export type Client = {
   id: string;
@@ -50,6 +54,7 @@ export type Client = {
   plan: Subscription | null;
   photos: ClientPhoto[];
   files: ClientFile[];
+  intake?: Intake;
   log: LogEntry[];
   /** Un pendiente puede no tenerlo: sus medidas se piden al activarlo */
   state: AppState | null;
@@ -89,4 +94,9 @@ export type CoachState = {
   events: CoachEvent[];
   /** Plantillas de rutina: se copian a los clientes, nunca se comparten */
   routines: Routine[];
+  /** Alimentos y bloques generales: también se copian */
+  foods: Record<string, Food>;
+  blocks: BlockTemplate[];
+  /** Preparar los cambios de cantidades tras cada medición. Siempre los aprueba el profesional. */
+  autoMenu: boolean;
 };

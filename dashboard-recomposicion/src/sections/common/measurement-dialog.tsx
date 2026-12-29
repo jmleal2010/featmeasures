@@ -97,7 +97,7 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       return;
     }
     if (taken.includes(date)) {
-      methods.setError('date', { message: 'Ya hay una medición ese día: edítala en Progreso' });
+      methods.setError('date', { message: 'Ya hay una medición ese día: edítala en vez de añadir otra' });
       return;
     }
     const item: Measurement = {
@@ -121,6 +121,7 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
     onClose();
   });
 
+  const usedForExpenditure = !!edit && state.profile.measured?.date === edit.date;
   const reference = (name: string) => latest[name as 'weight'] ?? undefined;
 
   const renderNumbers = (fields: typeof MAIN) => (
@@ -141,6 +142,9 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
         <Alert severity="info" variant="outlined" sx={{ mb: 3 }}>
           En ayunas, con la media de peso de 3 días. Cintura a la altura del ombligo, sin meter barriga.
         </Alert>
+        {usedForExpenditure && (
+          <Alert severity="warning" sx={{ mb: 3 }}>Su gasto real se calculó con esta medición. Si la cambias, revísalo después en la calculadora.</Alert>
+        )}
         <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
           <Field.DatePicker
             name="date"

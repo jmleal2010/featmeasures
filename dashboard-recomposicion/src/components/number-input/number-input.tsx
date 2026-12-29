@@ -85,8 +85,8 @@ export function NumberInput({
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const next = event.target.value;
-    if (!/^\d*[.,]?\d*$/.test(next)) return;
+    const next = event.target.value.replace('−', '-');
+    if (!(min < 0 ? /^-?\d*[.,]?\d*$/ : /^\d*[.,]?\d*$/).test(next)) return;
     setText(next);
     onChange?.(event, toNumber(next));
   };
@@ -125,7 +125,8 @@ export function NumberInput({
             value={text ?? toText(current)}
             onChange={handleChange}
             onBlur={() => setText(null)}
-            inputProps={{ inputMode: 'decimal', 'aria-label': label, 'aria-invalid': !!error }}
+            // El teclado decimal del iPhone no trae el signo menos
+            inputProps={{ inputMode: min < 0 ? 'text' : 'decimal', 'aria-label': label, 'aria-invalid': !!error }}
             {...slotProps?.input}
           />
           {captionText && <CaptionText {...slotProps?.captionText}>{captionText}</CaptionText>}

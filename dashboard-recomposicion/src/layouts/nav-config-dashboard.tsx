@@ -58,6 +58,7 @@ export const navData: NavSectionProps['data'] = [
     items: [
       { title: 'Panel', path: paths.dashboard.root, icon: ICONS.dashboard },
       { title: 'Clientes', path: paths.dashboard.clients, icon: ICONS.user, deepMatch: true },
+      { title: 'Avisos', path: paths.dashboard.reviews, icon: ICONS.mail },
       { title: 'Calendario', path: paths.dashboard.calendar, icon: ICONS.calendar },
       { title: 'Facturación', path: paths.dashboard.billing, icon: ICONS.invoice },
     ],
@@ -67,6 +68,8 @@ export const navData: NavSectionProps['data'] = [
     items: [
       { title: 'Planes', path: paths.dashboard.plans, icon: ICONS.course },
       { title: 'Rutinas', path: paths.dashboard.routines, icon: ICONS.job },
+      { title: 'Bloques', path: paths.dashboard.blocks, icon: ICONS.kanban },
+      { title: 'Alimentos', path: paths.dashboard.foods, icon: ICONS.ecommerce },
       { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
     ],
   },

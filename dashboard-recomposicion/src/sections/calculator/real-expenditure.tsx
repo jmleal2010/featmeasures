@@ -13,6 +13,7 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 
 import { useProgress } from 'src/store/progress-context';
+import { reviewKey, approveLatest } from 'src/lib/review';
 import { num, fDate, signed, daysBetween } from 'src/lib/format';
 import { BMR, decisionId, realExpenditure, MIN_DAYS_TO_MEASURE } from 'src/lib/nutrition';
 
@@ -80,7 +81,8 @@ export function RealExpenditure() {
       // El gasto medido ya incluye lo que corregían los ajustes: no se suman dos veces
       const done = a && b ? [decisionId(phase, a, b)] : [];
       return {
-        ...prev,
+        ...approveLatest(prev),
+        reviewed: reviewKey(prev, latest),
         adjustment: 0,
         appliedDecisions: [...new Set([...prev.appliedDecisions, ...done])],
         profile: {

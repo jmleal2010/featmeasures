@@ -1,7 +1,7 @@
 import type { Phase, Profile } from 'src/types/progress';
 
 import { targets } from './nutrition';
-import { addDays, parseISO } from './format';
+import { addDays, parseISO, daysBetween } from './format';
 
 export const PHASE_NAMES: Record<Phase, string> = {
   deficit: 'Definición',
@@ -21,6 +21,13 @@ export function expectedWeights(profile: Profile, phase: Phase, start: string, w
     if (day % 15 === 0) list.push({ date: addDays(start, day), weight: current });
   }
   return list;
+}
+
+/** Peso previsto en una fecha concreta de la fase. */
+export function expectedWeightAt(profile: Profile, phase: Phase, start: { date: string; weight: number }, date: string) {
+  let current = start.weight;
+  for (let day = daysBetween(start.date, date); day > 0; day -= 1) current += targets(profile, current, phase).weeklyChange / 7;
+  return current;
 }
 
 export const point = (iso: string, y: number) => ({ x: parseISO(iso).getTime(), y });

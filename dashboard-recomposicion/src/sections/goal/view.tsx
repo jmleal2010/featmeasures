@@ -17,6 +17,7 @@ import AlertTitle from '@mui/material/AlertTitle';
 import Typography from '@mui/material/Typography';
 import ListSubheader from '@mui/material/ListSubheader';
 
+import { approveLatest } from 'src/lib/review';
 import { useCoach } from 'src/store/coach-context';
 import { useProgress } from 'src/store/progress-context';
 import { ffmi, targets, simulate } from 'src/lib/nutrition';
@@ -102,7 +103,7 @@ export function GoalView() {
     const copy = template && importTemplate(template);
     const withRoutine = (s: AppState) => (own ? chooseRoutine(s, own.id) : copy ? saveRoutine(s, copy, true) : s);
     update((prev) => ({
-      ...withRoutine(prev),
+      ...approveLatest(withRoutine(prev)),
       phase: pending,
       // Una medición de hace 3 días o menos vale como punto de partida
       phaseStart: daysBetween(latest.date, today) <= 3 ? latest.date : today,

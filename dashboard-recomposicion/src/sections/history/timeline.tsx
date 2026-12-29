@@ -3,6 +3,7 @@
 // AnalyticsOrderTimeline de Minimals, con el recorrido del cliente. Los cobros no salen aquí.
 
 import type { ClientPhoto } from 'src/types/coach';
+import type { Measurement } from 'src/types/progress';
 
 import { useMemo } from 'react';
 
@@ -25,6 +26,7 @@ import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
 import { PhotoThumb } from './photos';
+import { MeasurementActions } from '../common/measurement-actions';
 
 // ----------------------------------------------------------------------
 
@@ -39,7 +41,7 @@ const KINDS = {
 } as const;
 const ORDER = Object.keys(KINDS);
 
-type Item = { day: string; time: string; kind: keyof typeof KINDS; title: string; detail?: string; change?: string; photos?: ClientPhoto[] };
+type Item = { day: string; time: string; kind: keyof typeof KINDS; title: string; detail?: string; change?: string; photos?: ClientPhoto[]; measurement?: Measurement };
 
 /** Línea de tiempo desde el primer día. `limit` deja solo lo último. */
 export function ClientTimeline({ limit }: { limit?: number }) {
@@ -54,14 +56,15 @@ export function ClientTimeline({ limit }: { limit?: number }) {
       kind: l.text === 'Alta como cliente' ? 'start' : 'log',
       title: l.text === 'Alta como cliente' ? 'Empieza como cliente' : l.text,
     }));
-    history.forEach((m, i) =>
+    history.forEach(({ fat, lean, ...m }, i) =>
       list.push({
         day: m.date,
         time: '',
         kind: 'measurement',
         title: `${i ? 'Medición' : 'Primera medición'}: ${num(m.weight, 1)} kg`,
-        detail: [`${num(m.waist, 1)} cm de cintura`, m.fat !== null && `${num(m.fat, 1)} % de grasa`, i > 0 && m.notes].filter(Boolean).join(' · '),
+        detail: [`${num(m.waist, 1)} cm de cintura`, fat !== null && `${num(fat, 1)} % de grasa`, i > 0 && m.notes].filter(Boolean).join(' · '),
         change: i ? `${signed(m.weight - history[i - 1].weight)} kg` : undefined,
+        measurement: m,
       })
     );
     [...new Set(client.photos.map((p) => p.date))].forEach((day) => {
@@ -87,7 +90,8 @@ export function ClientTimeline({ limit }: { limit?: number }) {
             <TimelineDot color={KINDS[item.kind].color} sx={{ p: 0.75 }}><Iconify icon={KINDS[item.kind].icon} width={16} /></TimelineDot>
             {i < visible.length - 1 && <TimelineConnector />}
           </TimelineSeparator>
-          <TimelineContent sx={{ pb: 3 }}>
+          <TimelineContent sx={{ pb: 3, gap: 1, minWidth: 0, display: 'flex', alignItems: 'flex-start' }}>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <Typography variant="caption" sx={{ color: 'text.disabled' }}>{fDate(item.day)}</Typography>
             <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
               <Typography variant="subtitle2">{item.title}</Typography>
@@ -99,6 +103,8 @@ export function ClientTimeline({ limit }: { limit?: number }) {
                 {item.photos.map((p) => <PhotoThumb key={p.id} photo={p} size="72px" />)}
               </Box>
             )}
+            </Box>
+            {!limit && item.measurement && <MeasurementActions measurement={item.measurement} />}
           </TimelineContent>
         </TimelineItem>
       ))}
