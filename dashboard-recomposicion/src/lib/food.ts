@@ -1,4 +1,6 @@
-import type { Food, Allergen, Nutrient, FoodAllergens } from 'src/types/plan';
+import type { Food, Allergen, Nutrient, Equivalent, FoodAllergens } from 'src/types/plan';
+
+import base from 'src/data/ciqual-base.json';
 
 import { PLAN } from './plan';
 
@@ -16,8 +18,30 @@ export const NUTRIENTS: Record<Nutrient, { label: string; unit: 'g' | 'mg' | 'µ
   potassium: { label: 'Potasio', unit: 'mg', max: 5000 },
   vitaminD: { label: 'Vitamina D', unit: 'µg', max: 500 },
   vitaminB12: { label: 'Vitamina B12', unit: 'µg', max: 500 },
+  zinc: { label: 'Zinc', unit: 'mg', max: 200 },
+  iodine: { label: 'Yodo', unit: 'µg', max: 5000 },
+  selenium: { label: 'Selenio', unit: 'µg', max: 5000 },
+  folate: { label: 'Folato', unit: 'µg', max: 5000 },
+  vitaminA: { label: 'Vitamina A', unit: 'µg', max: 30000 },
+  vitaminC: { label: 'Vitamina C', unit: 'mg', max: 3000 },
+  vitaminE: { label: 'Vitamina E', unit: 'mg', max: 300 },
+  vitaminB6: { label: 'Vitamina B6', unit: 'mg', max: 100 },
 };
 export const NUTRIENT_KEYS = Object.keys(NUTRIENTS) as Nutrient[];
+/** Los que salen siempre. El resto, solo en el modo nutricionista. */
+export const BASIC_NUTRIENTS: Nutrient[] = ['fiber', 'sugars', 'saturated', 'salt', 'calcium', 'iron', 'magnesium', 'potassium', 'vitaminD', 'vitaminB12'];
+
+type BaseFood = { code: number; name: string; extra: Partial<Record<Nutrient, number>> };
+const BASE = base as Record<string, BaseFood>;
+
+/** Nutrientes de un alimento y de dónde salen. Los del plan base traen una equivalencia propuesta. */
+export function nutrientsOf(key: string, food?: Food): { extra: NonNullable<Food['extra']>; equivalent: Equivalent | null } {
+  const own = food?.extra ?? {};
+  if (food?.equivalent !== undefined || !BASE[key]) return { extra: own, equivalent: food?.equivalent ?? null };
+  const { code, name, extra } = BASE[key];
+  const nutrients = (Object.keys(extra) as Nutrient[]).filter((n) => own[n] === undefined);
+  return { extra: { ...extra, ...own }, equivalent: { code, name, nutrients } };
+}
 
 // ----------------------------------------------------------------------
 // Alérgenos

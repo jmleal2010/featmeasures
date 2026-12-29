@@ -55,6 +55,7 @@ export function ClientLayout({ id, children }: { id: string; children: React.Rea
     ['Menú semanal', links.plan],
     ['Bloques y platos', links.blocks],
     ['Alimentos', links.foods],
+    ...(state.nutritionist ? [['Micronutrientes', links.micros]] : []),
     ['Rutina', links.routine],
     ['Objetivo y fases', links.goal],
     ['Historial y fotos', links.history],

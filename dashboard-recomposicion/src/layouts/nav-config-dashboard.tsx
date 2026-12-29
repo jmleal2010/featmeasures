@@ -87,6 +87,7 @@ export function useNavData(): NavSectionProps['data'] {
   const clientId = client?.id;
   const name = client?.name;
   const tracked = !!client?.state;
+  const { nutritionist } = state;
 
   return useMemo(() => {
     if (!clientId || !name) return navData;
@@ -104,6 +105,7 @@ export function useNavData(): NavSectionProps['data'] {
           { title: 'Menú semanal', path: links.plan, icon: ICONS.menuItem },
           { title: 'Bloques y platos', path: links.blocks, icon: ICONS.kanban },
           { title: 'Alimentos', path: links.foods, icon: ICONS.ecommerce },
+          ...(nutritionist ? [{ title: 'Micronutrientes', path: links.micros, icon: ICONS.label }] : []),
           { title: 'Rutina', path: links.routine, icon: ICONS.job },
           { title: 'Objetivo y fases', path: links.goal, icon: ICONS.tour },
           { title: 'Historial y fotos', path: links.history, icon: ICONS.blog },
@@ -114,5 +116,5 @@ export function useNavData(): NavSectionProps['data'] {
       },
       ...others,
     ];
-  }, [clientId, name, tracked]);
+  }, [clientId, name, tracked, nutritionist]);
 }

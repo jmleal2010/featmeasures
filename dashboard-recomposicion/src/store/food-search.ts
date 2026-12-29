@@ -33,6 +33,14 @@ const NUTRIMENTS: Record<Nutrient, [string, number]> = {
   potassium: ['potassium', 1e3],
   vitaminD: ['vitamin-d', 1e6],
   vitaminB12: ['vitamin-b12', 1e6],
+  zinc: ['zinc', 1e3],
+  iodine: ['iodine', 1e6],
+  selenium: ['selenium', 1e6],
+  folate: ['vitamin-b9', 1e6],
+  vitaminA: ['vitamin-a', 1e6],
+  vitaminC: ['vitamin-c', 1e3],
+  vitaminE: ['vitamin-e', 1e3],
+  vitaminB6: ['vitamin-b6', 1e3],
 };
 
 // Supermercados de España: cómo se escriben y las marcas que solo venden ellos

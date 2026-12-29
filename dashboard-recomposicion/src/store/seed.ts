@@ -147,6 +147,7 @@ export function createSeed(legacy: AppState | null, today = todayISO()): CoachSt
     foods: PLAN.foods,
     blocks: BLOCK_TEMPLATES,
     autoMenu: true,
+    nutritionist: false,
     notices: [],
     clients: [client, juan],
     payments: [DAMIAN_PAYMENT(client.createdAt)],

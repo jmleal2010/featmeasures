@@ -224,6 +224,7 @@ export function logChanges(client: TrackedClient, changed: AppState): Client {
   } else if (next.reviewed && prev.reviewed !== next.reviewed && prev.adjustment === next.adjustment) {
     result = withLog(result, 'Medición revisada: cantidades sin cambios', reviewedDate);
   }
+  if (prev.nutrientGoals !== next.nutrientGoals) result = logOnce(result, 'Objetivos de micronutrientes actualizados');
   if (prev.autoMenu !== next.autoMenu) result = logOnce(result, 'Modo de actualización de cantidades cambiado');
   const rest = ({ profile }: AppState) => JSON.stringify({ ...profile, trainingDays: 0 });
   if (rest(prev) !== rest(next)) result = logOnce(result, 'Perfil y objetivos actualizados');

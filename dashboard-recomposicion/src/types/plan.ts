@@ -15,8 +15,13 @@ export type Food = {
   /** Opcionales, por 100 g. Sin valor: no se sabe, que no es lo mismo que cero. */
   extra?: Partial<Record<Nutrient, number>>;
   allergens?: FoodAllergens;
+  /** Nulo: no tiene. Sin valor: la propuesta para el plan base, si la hay. */
+  equivalent?: Equivalent | null;
 };
-export type Nutrient = 'fiber' | 'sugars' | 'saturated' | 'salt' | 'calcium' | 'iron' | 'magnesium' | 'potassium' | 'vitaminD' | 'vitaminB12';
+export type Nutrient = 'fiber' | 'sugars' | 'saturated' | 'salt' | 'calcium' | 'iron' | 'magnesium' | 'potassium' | 'vitaminD' | 'vitaminB12'
+  | 'zinc' | 'iodine' | 'selenium' | 'folate' | 'vitaminA' | 'vitaminC' | 'vitaminE' | 'vitaminB6';
+/** Alimento de CIQUAL del que salen los datos de `nutrients` */
+export type Equivalent = { code: number; name: string; nutrients: Nutrient[] };
 /** Los 14 de declaración obligatoria en la UE, con el nombre que usa Open Food Facts */
 export type Allergen =
   | 'gluten' | 'crustaceans' | 'eggs' | 'fish' | 'peanuts' | 'soybeans' | 'milk' | 'nuts'
