@@ -134,11 +134,18 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   };
 
   const required = (value: string) => checked && !value.trim();
+  const incomplete = checked && (!draft.name.trim() || !draft.sessions.every(sessionOk));
   const full = draft.sessions.length >= MAX_SESSIONS;
 
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
+      {/* Fuera de lo que se desplaza: se ve aunque se haya bajado */}
+      {incomplete && (
+        <Alert severity="error" sx={{ mx: 3, mb: 2, flexShrink: 0 }}>
+          {session.exercises.length ? 'No se puede guardar: completa los campos marcados en rojo.' : 'No se puede guardar: añade al menos un ejercicio a esta sesión.'}
+        </Alert>
+      )}
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {note && <Alert severity="info">{note}</Alert>}
@@ -258,7 +265,6 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
               </Box>
             );
           })}
-          {checked && !session.exercises.length && <Alert severity="error">Añade al menos un ejercicio a esta sesión.</Alert>}
           <div>
             <Button variant="soft" color="primary" disabled={session.exercises.length >= MAX_EXERCISES} startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setExercises((list) => [...list, newExercise()])}>Añadir ejercicio</Button>
           </div>
