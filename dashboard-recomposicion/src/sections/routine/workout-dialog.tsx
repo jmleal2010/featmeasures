@@ -83,7 +83,8 @@ function WorkoutForm({ session: picked, edit, onClose }: Props) {
 
   const deload = edit?.date === date ? !!edit.deload : isDeload(state, date);
 
-  const setRow = (b: number, r: number, change: Partial<Row>) =>
+  const setRow = (b: number, r: number, change: Partial<Row>) => {
+    setError('');
     setBlocks((list) =>
       list.map((block, i) => {
         if (i !== b) return block;
@@ -99,6 +100,7 @@ function WorkoutForm({ session: picked, edit, onClose }: Props) {
         };
       })
     );
+  };
 
   const handleSave = () => {
     if (!dayjs(date).isValid() || date > todayISO()) {
@@ -140,9 +142,11 @@ function WorkoutForm({ session: picked, edit, onClose }: Props) {
   return (
     <>
       <DialogTitle>{edit ? 'Editar' : 'Registrar'} {edit?.name ?? session?.name}</DialogTitle>
+      {/* Fuera de lo que se desplaza: se ve aunque se haya bajado */}
+      {error && <Alert severity="error" sx={{ mx: 3, mb: 2, flexShrink: 0 }}>{error}</Alert>}
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
-          <DatePicker label="Fecha" disableFuture value={dayjs(date)} onChange={(value) => setDate(value?.isValid() ? value.format('YYYY-MM-DD') : '')} />
+          <DatePicker label="Fecha" disableFuture value={dayjs(date)} onChange={(value) => { setError(''); setDate(value?.isValid() ? value.format('YYYY-MM-DD') : ''); }} />
           <Alert severity="info">
             {deload ? 'Semana de descarga: se guarda, pero no cambia sus próximos pesos.' : 'Deja en blanco las repeticiones de las series que no haya hecho. Sin kilos, cuenta como peso corporal.'}
           </Alert>
@@ -169,7 +173,6 @@ function WorkoutForm({ session: picked, edit, onClose }: Props) {
               })}
             </Box>
           ))}
-          {error && <Alert severity="error">{error}</Alert>}
         </Box>
       </DialogContent>
       <DialogActions>
