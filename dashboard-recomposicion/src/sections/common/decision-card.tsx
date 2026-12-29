@@ -10,14 +10,17 @@ import { num, signed } from 'src/lib/format';
 import { useCoach } from 'src/store/coach-context';
 import { useProgress } from 'src/store/progress-context';
 
+import { useAccess } from 'src/auth/session';
+
 import { useOpenReview } from '../reviews/review-dialog';
 
 /** Lectura de la última medición. Los cambios se deciden siempre en la ventana de revisión. */
 export function DecisionCard() {
   const { client, state } = useProgress();
   const { state: coach } = useCoach();
+  const { food } = useAccess();
   const openReview = useOpenReview();
-  const review = reviewOf(client, coach);
+  const review = reviewOf(client, coach, food);
   const { decision, findings, pending, changes, current } = review;
   const inPhase = state.measurements.filter((m) => m.date >= state.phaseStart);
   const [a, b] = inPhase.slice(-2);
@@ -33,7 +36,7 @@ export function DecisionCard() {
     return (
       <Alert severity="info" action={action}>
         <AlertTitle>Sin cambios por ahora</AlertTitle>
-        Con la próxima medición, a los 15 días, verás si conviene mantener, subir o bajar calorías.
+        Con la próxima medición, a los 15 días, verás {food ? 'si conviene mantener, subir o bajar calorías' : 'si va al ritmo de su fase'}.
       </Alert>
     );
   }
@@ -44,7 +47,7 @@ export function DecisionCard() {
       <Typography variant="body2" sx={{ mt: 0.5 }}>
         {decision && `En ${num(decision.days)} días: ${signed(b.weight - a.weight)} kg y ${signed(decision.waistChange)} cm de cintura (${signed(decision.weeklyRate, 2)} kg por semana).`}
         {applied && ' Ya revisado y aplicado.'}
-        {state.adjustment !== 0 && ` Ajuste total: ${signed(state.adjustment, 0)} kcal al día.`}
+        {food && state.adjustment !== 0 && ` Ajuste total: ${signed(state.adjustment, 0)} kcal al día.`}
         {changes && ` Las cantidades del menú siguen siendo para ${num(current.weight, 1)} kg.`}
       </Typography>
     </Alert>

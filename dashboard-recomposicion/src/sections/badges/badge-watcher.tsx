@@ -10,11 +10,14 @@ import { awardTitle, clientAwards } from 'src/lib/badges';
 
 import { toast } from 'src/components/snackbar';
 
+import { useAccess } from 'src/auth/session';
+
 import { Medal } from './medal';
 
 /** Avisa cuando un cambio hace que un cliente gane una insignia. */
 export function BadgeWatcher() {
   const { state } = useCoach();
+  const { food } = useAccess();
   const previous = useRef<TrackedClient[]>(state.clients.filter(isTracked));
 
   useEffect(() => {
@@ -25,8 +28,8 @@ export function BadgeWatcher() {
     // Si cambian varios a la vez es que se ha recuperado una copia: no hay nada que celebrar
     if (changed.length !== 1 || document.hidden) return;
     const [client] = changed;
-    const had = new Set(clientAwards(before.find((b) => b.id === client.id)!).map(awardTitle));
-    clientAwards(client)
+    const had = new Set(clientAwards(before.find((b) => b.id === client.id)!, food).map(awardTitle));
+    clientAwards(client, food)
       .filter((award) => !had.has(awardTitle(award)))
       // Si gana varios niveles de la misma, solo el más alto
       .filter((award) => award.level === award.badge.level)
@@ -39,7 +42,7 @@ export function BadgeWatcher() {
           duration: 6000,
         })
       );
-  }, [state.clients]);
+  }, [state.clients, food]);
 
   return null;
 }

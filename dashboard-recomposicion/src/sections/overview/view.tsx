@@ -26,6 +26,8 @@ import { SeoIllustration, BookingIllustration, MotivationIllustration } from 'sr
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { useAccess } from 'src/auth/session';
+
 import { PhotosCard } from '../history/photos';
 import { BodyKpis } from '../progress/body-kpis';
 import { HabitsCard } from '../habits/habits-card';
@@ -47,6 +49,7 @@ export function OverviewView() {
   const { client, state, latest, target } = useProgress();
   const { started, rest, meals, macros, done, trains, session } = useToday();
   const links = paths.client(client.id);
+  const { food, training } = useAccess();
   const [open, setOpen] = useState(false);
 
   const check = checkStatus(client);
@@ -59,7 +62,7 @@ export function OverviewView() {
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h4" component="h1">Panel de {client.name}</Typography>
           <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
-            En {PHASE_NAMES[state.phase].toLowerCase()}, con {num(target.average)} kcal de media. Hoy toca {session ? session.name : trains ? 'entrenar' : 'descanso'}.
+            En {PHASE_NAMES[state.phase].toLowerCase()}{food && `, con ${num(target.average)} kcal de media`}. Hoy toca {training && session ? session.name : trains ? 'entrenar' : 'descanso'}.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>Nueva medición</Button>
@@ -80,9 +83,9 @@ export function OverviewView() {
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <SummaryWidget
-            title="Comidas de hoy"
-            value={started ? `${done.length} de ${meals.length}` : '—'}
-            detail={started ? `${num(macros.p)} g de proteína` : `Empieza el ${fDate(state.planStart)}`}
+            {...(food
+              ? { title: 'Comidas de hoy', value: started ? `${done.length} de ${meals.length}` : '—', detail: started ? `${num(macros.p)} g de proteína` : `Empieza el ${fDate(state.planStart)}` }
+              : { title: 'Entreno de hoy', value: session?.name ?? (trains ? 'Sin sesión' : 'Descanso'), detail: session ? `${session.exercises.length} ejercicios` : 'Nada programado' })}
             icon={<MotivationIllustration hideBackground sx={{ width: 120, height: 120 }} />}
           />
         </Grid>
@@ -95,11 +98,11 @@ export function OverviewView() {
             <WeightChart />
             <RadialsWidget
               data={[
-                { label: 'Comidas hechas hoy', value: started ? `${done.length} de ${meals.length}` : 'Sin empezar', percent: started ? (done.length / meals.length) * 100 : 0, color: 'primary' },
+                ...(food ? [{ label: 'Comidas hechas hoy', value: started ? `${done.length} de ${meals.length}` : 'Sin empezar', percent: started ? (done.length / meals.length) * 100 : 0, color: 'primary' as const }] : []),
                 { label: 'Plan completado', value: progress && client.plan ? `${progress.week} de ${client.plan.weeks} semanas` : NO_PLAN, percent: progress?.percent ?? 0, color: 'warning' },
               ]}
             />
-            <TodayMealsCard />
+            {food && <TodayMealsCard />}
           </Stack>
         </Grid>
 
@@ -113,32 +116,34 @@ export function OverviewView() {
             <HabitsCard />
             <BadgesCard />
             <AppointmentsCard clientId={client.id} />
-            <MacroDonut title="Macros del día" subheader={rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={macros} />
-            <Card>
-              <CardHeader
-                title="Entrenamiento de hoy"
-                subheader={session ? session.name : trains ? 'Día de entreno' : 'Hoy descansa'}
-                action={<Button component={RouterLink} href={links.routine} size="small">Ver rutina</Button>}
-              />
-              <Stack component="ul" spacing={2} sx={{ p: 3, m: 0, listStyle: 'none' }}>
-                {session ? (
-                  session.exercises.map((e) => (
-                    <Box component="li" key={e.id} sx={{ gap: 2, display: 'flex', alignItems: 'center' }}>
-                      <Box sx={{ width: 40, height: 40, flexShrink: 0, display: 'flex', borderRadius: 1.25, alignItems: 'center', color: 'primary.main', justifyContent: 'center', bgcolor: 'background.neutral' }}>
-                        <Iconify icon="solar:dumbbell-large-minimalistic-bold" />
+            {food && <MacroDonut title="Macros del día" subheader={rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={macros} />}
+            {training && (
+              <Card>
+                <CardHeader
+                  title="Entrenamiento de hoy"
+                  subheader={session ? session.name : trains ? 'Día de entreno' : 'Hoy descansa'}
+                  action={<Button component={RouterLink} href={links.routine} size="small">Ver rutina</Button>}
+                />
+                <Stack component="ul" spacing={2} sx={{ p: 3, m: 0, listStyle: 'none' }}>
+                  {session ? (
+                    session.exercises.map((e) => (
+                      <Box component="li" key={e.id} sx={{ gap: 2, display: 'flex', alignItems: 'center' }}>
+                        <Box sx={{ width: 40, height: 40, flexShrink: 0, display: 'flex', borderRadius: 1.25, alignItems: 'center', color: 'primary.main', justifyContent: 'center', bgcolor: 'background.neutral' }}>
+                          <Iconify icon="solar:dumbbell-large-minimalistic-bold" />
+                        </Box>
+                        <Box sx={{ flexGrow: 1 }}>
+                          <Typography variant="subtitle2">{e.name}</Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{[e.muscle, e.rest !== undefined && `Descanso ${restLabel(e.rest)}`, nextLabel(nextWeight(state, e))].filter(Boolean).join(' · ')}</Typography>
+                        </Box>
+                        <Label color="info">{workingSets(e)} × {e.reps}</Label>
                       </Box>
-                      <Box sx={{ flexGrow: 1 }}>
-                        <Typography variant="subtitle2">{e.name}</Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{[e.muscle, e.rest !== undefined && `Descanso ${restLabel(e.rest)}`, nextLabel(nextWeight(state, e))].filter(Boolean).join(' · ')}</Typography>
-                      </Box>
-                      <Label color="info">{workingSets(e)} × {e.reps}</Label>
-                    </Box>
-                  ))
-                ) : (
-                  <Typography component="li" variant="body2">{trains ? 'Su rutina no tiene sesión para hoy: tiene menos sesiones que días de entreno.' : 'Sin sesión programada para hoy.'}</Typography>
-                )}
-              </Stack>
-            </Card>
+                    ))
+                  ) : (
+                    <Typography component="li" variant="body2">{trains ? 'Su rutina no tiene sesión para hoy: tiene menos sesiones que días de entreno.' : 'Sin sesión programada para hoy.'}</Typography>
+                  )}
+                </Stack>
+              </Card>
+            )}
           </Stack>
         </Grid>
 

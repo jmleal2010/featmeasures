@@ -16,6 +16,8 @@ import { point, expectedWeights } from 'src/lib/projection';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { useAccess } from 'src/auth/session';
+
 import { Page } from '../common/ui';
 import { BodyKpis } from './body-kpis';
 import { WeightChart } from './weight-chart';
@@ -29,6 +31,7 @@ import { MeasurementDialog } from '../common/measurement-dialog';
 
 export function ProgressView() {
   const { state, update, history } = useProgress();
+  const { food } = useAccess();
   const [dialog, setDialog] = useState(false);
 
   const start = history.find((m) => m.date >= state.phaseStart) ?? history[history.length - 1];
@@ -37,7 +40,7 @@ export function ProgressView() {
   return (
     <Page
       title="Progreso quincenal"
-      description="Una medición cada 15 días en las mismas condiciones. Si se aleja de lo previsto te aviso, y las cantidades solo cambian cuando tú lo decides."
+      description={`Una medición cada 15 días en las mismas condiciones. Si se aleja de lo previsto te aviso${food ? ', y las cantidades solo cambian cuando tú lo decides' : ''}.`}
       action={
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setDialog(true)}>
           Nueva medición
@@ -47,7 +50,7 @@ export function ProgressView() {
       <Stack spacing={3}>
         <BodyKpis />
         <DecisionCard />
-        {state.adjustment !== 0 && (
+        {food && state.adjustment !== 0 && (
           <Alert
             severity="info"
             variant="outlined"

@@ -28,7 +28,6 @@ import { RouterLink } from 'src/routes/components';
 
 import { WEEKDAYS } from 'src/lib/coach';
 import { adaptedWeek } from 'src/lib/plan';
-import { useCoach } from 'src/store/coach-context';
 import { CIQUAL, CIQUAL_URL } from 'src/lib/ciqual';
 import { num, toISO, daysBetween } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
@@ -39,7 +38,6 @@ import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { NumberInput } from 'src/components/number-input';
-import { EmptyContent } from 'src/components/empty-content';
 
 import { Page } from '../common/ui';
 import { DataTable } from '../common/data-table';
@@ -57,24 +55,6 @@ const STATUS: Record<Status, { label: string; color: 'success' | 'warning' | 'er
 const show = (value: number, nutrient: Nutrient) => `${num(value, value < 20 && !Number.isInteger(value) ? 1 : 0)} ${NUTRIENTS[nutrient].unit}`;
 
 export function MicrosView() {
-  const { state: coach, update: updateCoach } = useCoach();
-  if (!coach.nutritionist) {
-    return (
-      <Page title="Micronutrientes">
-        <EmptyContent
-          filled
-          title="Esta pantalla es del modo nutricionista"
-          description="Actívalo para analizar los micronutrientes de los menús. Puedes apagarlo desde tu cuenta, arriba a la derecha."
-          action={<Button variant="contained" onClick={() => updateCoach((prev) => ({ ...prev, nutritionist: true }))} sx={{ mt: 3 }}>Activar modo nutricionista</Button>}
-          sx={{ py: 8 }}
-        />
-      </Page>
-    );
-  }
-  return <Analysis />;
-}
-
-function Analysis() {
   const { client, state, target, diet } = useProgress();
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
   const [week, setWeek] = useState(elapsed >= 0 ? Math.floor((elapsed % 35) / 7) : 0);

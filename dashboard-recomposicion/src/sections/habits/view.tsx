@@ -25,6 +25,8 @@ import { Iconify } from 'src/components/iconify';
 import { Chart, useChart } from 'src/components/chart';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
+import { useAccess } from 'src/auth/session';
+
 import { Page } from '../common/ui';
 import { metricValue } from './habits-card';
 import { GoalsDialog } from './goals-dialog';
@@ -39,6 +41,7 @@ const METRIC_KEYS = Object.keys(METRICS) as Metric[];
 /** Registro diario del cliente. De aquí salen las insignias de hábitos. */
 export function HabitsView() {
   const { client, state, diet, update } = useProgress();
+  const { food } = useAccess();
   const [dialog, setDialog] = useState<'day' | 'goals' | null>(null);
   const [date, setDate] = useState<string>();
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export function HabitsView() {
               />
             );
           })}
-          <AccentCard icon="solar:dumbbell-large-minimalistic-bold" color="error" label="Entrenos en 7 días" value={num(week.filter((r) => r.trained).length)} detail={`Menú cumplido ${week.filter((r) => r.menu).length} de 7 días`} />
+          <AccentCard icon="solar:dumbbell-large-minimalistic-bold" color="error" label="Entrenos en 7 días" value={num(week.filter((r) => r.trained).length)} detail={food ? `Menú cumplido ${week.filter((r) => r.menu).length} de 7 días` : undefined} />
         </Box>
 
         {records.length > 0 && (
@@ -101,7 +104,7 @@ export function HabitsView() {
             { id: 'date', label: 'Día' },
             ...METRIC_KEYS.map((metric) => ({ id: metric, label: METRICS[metric].label })),
             { id: 'trained', label: 'Entreno' },
-            { id: 'menu', label: 'Menú' },
+            ...(food ? [{ id: 'menu', label: 'Menú' }] : []),
             { id: 'actions' },
           ]}
           rows={[...records].reverse().map((r) => (
@@ -118,7 +121,7 @@ export function HabitsView() {
                 </TableCell>
               ))}
               <TableCell>{r.trained ? <Label color="success">Hecho</Label> : '—'}</TableCell>
-              <TableCell>{r.menu ? <Label color="success">Cumplido</Label> : '—'}</TableCell>
+              {food && <TableCell>{r.menu ? <Label color="success">Cumplido</Label> : '—'}</TableCell>}
               <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                 <IconButton aria-label={`Editar ${fDate(r.date)}`} onClick={() => openDay(r.date)}><Iconify icon="solar:pen-bold" /></IconButton>
                 <IconButton color="error" aria-label={`Borrar ${fDate(r.date)}`} onClick={() => setDeleting(r.date)}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton>

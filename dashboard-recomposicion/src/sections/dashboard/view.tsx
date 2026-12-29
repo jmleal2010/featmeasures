@@ -42,7 +42,7 @@ import {
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
-import { useSession } from 'src/auth/session';
+import { useAccess, useSession } from 'src/auth/session';
 
 import { ForecastCard } from './forecast-card';
 import { ClientTable } from '../clients/client-table';
@@ -59,6 +59,7 @@ import { PlansWidget, IncomeWidget, BillingChart, ChargesWidget, RadialsWidget, 
 export function DashboardView() {
   const { user } = useSession();
   const { state } = useCoach();
+  const { food } = useAccess();
   const openClient = useClientPanel();
   const [creating, setCreating] = useState(false);
 
@@ -72,7 +73,7 @@ export function DashboardView() {
   const [previous, current] = income.slice(-2);
   const by = (status: string) => payments.filter((p) => paymentStatus(p, today) === status);
   const late = active.filter((c) => checkStatus(c, today).days < 0);
-  const reviews = pendingReviews(state);
+  const reviews = pendingReviews(state, food);
   const upcoming = upcomingEvents(state);
   const week = upcoming.filter((e) => dayjs(e.start).isBefore(dayjs().add(7, 'day')));
   const measured = latestMeasurements(active).slice(0, 4);
@@ -109,7 +110,7 @@ export function DashboardView() {
 
       {!!reviews.length && (
         <Alert severity="warning" sx={{ mb: 3 }} action={<Button size="small" color="inherit" component={RouterLink} href={paths.dashboard.reviews}>Ver avisos</Button>}>
-          Revisa los macros de {reviews.slice(0, 3).map((r) => r.client.name).join(', ')}{reviews.length > 3 && ` y ${reviews.length - 3} más`}: su última medición pide una decisión.
+          {food ? 'Revisa los macros de' : 'Revisa a'} {reviews.slice(0, 3).map((r) => r.client.name).join(', ')}{reviews.length > 3 && ` y ${reviews.length - 3} más`}: su última medición pide una decisión.
         </Alert>
       )}
 

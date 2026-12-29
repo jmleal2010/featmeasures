@@ -15,6 +15,8 @@ import { useProgress } from 'src/store/progress-context';
 import { toast } from 'src/components/snackbar';
 import { Form, Field } from 'src/components/hook-form';
 
+import { useAccess } from 'src/auth/session';
+
 import { Page } from '../common/ui';
 import { AvatarCard } from './avatar-card';
 import { MenuModeCard } from './menu-mode-card';
@@ -28,6 +30,7 @@ const schema = z.object(personal);
 export function ClientSettingsView() {
   const { client } = useProgress();
   const { updateClient } = useCoach();
+  const { food } = useAccess();
   const { name, email, phone, goal, notes } = client;
   // Con `values`, lo que se cambie desde la ficha rápida también llega aquí
   const methods = useForm({ resolver: zodResolver(schema), values: { name, email, phone, goal, notes } });
@@ -43,7 +46,7 @@ export function ClientSettingsView() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={3}>
             <AvatarCard client={client} />
-            <MenuModeCard />
+            {food && <MenuModeCard />}
           </Stack>
         </Grid>
         <Grid size={{ xs: 12, md: 8 }}>

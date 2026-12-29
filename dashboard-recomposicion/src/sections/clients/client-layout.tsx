@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { canSee } from 'src/lib/roles';
 import { isTracked } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -18,6 +19,8 @@ import { ProgressProvider } from 'src/store/progress-context';
 
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+
+import { useAccess } from 'src/auth/session';
 
 import { StatusMenu } from './status-menu';
 import { useClientPanel } from './client-panel';
@@ -29,6 +32,7 @@ import { PlanLabel, ClientAvatar } from './parts';
 /** Cabecera y pestañas de la ficha completa: cada pantalla trabaja con este cliente */
 export function ClientLayout({ id, children }: { id: string; children: React.ReactNode }) {
   const { state } = useCoach();
+  const { role } = useAccess();
   const pathname = usePathname().replace(/\/$/, '');
   const openPanel = useClientPanel();
   const client = state.clients.find((c) => c.id === id);
@@ -55,14 +59,14 @@ export function ClientLayout({ id, children }: { id: string; children: React.Rea
     ['Menú semanal', links.plan],
     ['Bloques y platos', links.blocks],
     ['Alimentos', links.foods],
-    ...(state.nutritionist ? [['Micronutrientes', links.micros]] : []),
+    ['Micronutrientes', links.micros],
     ['Rutina', links.routine],
     ['Objetivo y fases', links.goal],
     ['Historial y fotos', links.history],
     ['Calculadora', links.calculator],
     ['Archivos y copia', links.files],
     ['Configuración', links.settings],
-  ];
+  ].filter(([, href]) => canSee(role, href));
 
   const header = (
     <Box sx={{ gap: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>

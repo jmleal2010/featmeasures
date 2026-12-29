@@ -7,10 +7,13 @@ import { usePathname } from 'next/navigation';
 
 import { paths } from 'src/routes/paths';
 
+import { canSee } from 'src/lib/roles';
 import { CONFIG } from 'src/global-config';
 import { useCoach } from 'src/store/coach-context';
 
 import { SvgColor } from 'src/components/svg-color';
+
+import { useAccess } from 'src/auth/session';
 
 // ----------------------------------------------------------------------
 
@@ -52,7 +55,7 @@ const ICONS = {
 
 // ----------------------------------------------------------------------
 
-export const navData: NavSectionProps['data'] = [
+const navData: NavSectionProps['data'] = [
   {
     subheader: 'Mi negocio',
     items: [
@@ -87,12 +90,14 @@ export function useNavData(): NavSectionProps['data'] {
   const clientId = client?.id;
   const name = client?.name;
   const tracked = !!client?.state;
-  const { nutritionist } = state;
+  const { role } = useAccess();
 
   return useMemo(() => {
-    if (!clientId || !name) return navData;
+    // Solo lo que usa su perfil
+    const visible = navData.map((group) => ({ ...group, items: group.items.filter((item) => canSee(role, item.path)) }));
+    if (!clientId || !name) return visible;
     const links = paths.client(clientId);
-    const [business, ...others] = navData;
+    const [business, ...others] = visible;
     return [
       { ...business, items: business.items.map((item) => ({ ...item, deepMatch: false })) },
       {
@@ -105,16 +110,16 @@ export function useNavData(): NavSectionProps['data'] {
           { title: 'Menú semanal', path: links.plan, icon: ICONS.menuItem },
           { title: 'Bloques y platos', path: links.blocks, icon: ICONS.kanban },
           { title: 'Alimentos', path: links.foods, icon: ICONS.ecommerce },
-          ...(nutritionist ? [{ title: 'Micronutrientes', path: links.micros, icon: ICONS.label }] : []),
+          { title: 'Micronutrientes', path: links.micros, icon: ICONS.label },
           { title: 'Rutina', path: links.routine, icon: ICONS.job },
           { title: 'Objetivo y fases', path: links.goal, icon: ICONS.tour },
           { title: 'Historial y fotos', path: links.history, icon: ICONS.blog },
           { title: 'Calculadora', path: links.calculator, icon: ICONS.params },
           { title: 'Archivos y copia', path: links.files, icon: ICONS.file },
           { title: 'Configuración', path: links.settings, icon: ICONS.user },
-        ].slice(0, tracked ? undefined : 1), // sin sus medidas no hay nada más que enseñar
+        ].filter((item) => canSee(role, item.path)).slice(0, tracked ? undefined : 1), // sin sus medidas no hay nada más que enseñar
       },
       ...others,
     ];
-  }, [clientId, name, tracked, nutritionist]);
+  }, [clientId, name, tracked, role]);
 }

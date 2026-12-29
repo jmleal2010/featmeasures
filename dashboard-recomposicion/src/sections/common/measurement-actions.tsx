@@ -17,11 +17,14 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
+import { useAccess } from 'src/auth/session';
+
 import { MeasurementDialog } from './measurement-dialog';
 
 /** Editar y borrar una medición, desde la tabla o desde el historial */
 export function MeasurementActions({ measurement }: { measurement: Measurement }) {
   const { state, update } = useProgress();
+  const { food } = useAccess();
   const editing = useBoolean();
   const confirm = useBoolean();
   const date = fDate(measurement.date);
@@ -50,7 +53,7 @@ export function MeasurementActions({ measurement }: { measurement: Measurement }
           open={confirm.value}
           onClose={confirm.onFalse}
           title="Es su única medición"
-          content="Hace falta al menos una para calcular sus macros. Si está mal, corrígela; si prefieres borrarla, añade antes la buena."
+          content="Hace falta al menos una para empezar. Si está mal, corrígela; si prefieres borrarla, añade antes la buena."
           action={<Button variant="contained" onClick={() => { confirm.onFalse(); editing.onTrue(); }}>Corregir</Button>}
         />
       ) : (
@@ -63,10 +66,10 @@ export function MeasurementActions({ measurement }: { measurement: Measurement }
               <Typography variant="body2">
                 La medición del {date} ({num(measurement.weight, 1)} kg) desaparecerá de su progreso, sus gráficas y su historial. No se puede deshacer.
               </Typography>
-              {inMenu && (
+              {food && inMenu && (
                 <Typography variant="body2">Las cantidades de su menú salen de ella. No cambiarán solas: si toca ajustarlas, te saldrá un aviso.</Typography>
               )}
-              {state.profile.measured?.date === measurement.date && (
+              {food && state.profile.measured?.date === measurement.date && (
                 <Typography variant="body2">Su gasto real también se calculó con ella: revísalo después en la calculadora.</Typography>
               )}
             </Box>

@@ -25,6 +25,8 @@ import { awardTitle, clientAwards } from 'src/lib/badges';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { useAccess } from 'src/auth/session';
+
 import { PhotoThumb } from './photos';
 import { MeasurementActions } from '../common/measurement-actions';
 
@@ -47,6 +49,7 @@ type Item = { day: string; time: string; kind: keyof typeof KINDS; title: string
 export function ClientTimeline({ limit }: { limit?: number }) {
   const { state } = useCoach();
   const { client, history } = useProgress();
+  const { food } = useAccess();
 
   const items = useMemo(() => {
     const today = todayISO();
@@ -74,11 +77,11 @@ export function ClientTimeline({ limit }: { limit?: number }) {
     state.events
       .filter((e) => e.clientId === client.id && e.start.slice(0, 10) < today)
       .forEach((e) => list.push({ day: e.start.slice(0, 10), time: e.start, kind: 'event', title: e.title, detail: e.notes || undefined }));
-    clientAwards(client).forEach(({ badge, level, date }) =>
+    clientAwards(client, food).forEach(({ badge, level, date }) =>
       list.push({ day: date, time: '', kind: 'badge', title: `Insignia: ${awardTitle({ badge, level })}` })
     );
     return list.sort((a, b) => a.day.localeCompare(b.day) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.time.localeCompare(b.time));
-  }, [client, history, state.events]);
+  }, [client, history, state.events, food]);
 
   const visible = limit ? items.slice(-limit) : items;
 

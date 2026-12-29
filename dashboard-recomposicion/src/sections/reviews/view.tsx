@@ -13,11 +13,14 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { isActive } from 'src/lib/coach';
 import { num, fDate } from 'src/lib/format';
+import { noticesFor } from 'src/lib/notices';
 import { useCoach } from 'src/store/coach-context';
 import { reviewOf, reviewTitle } from 'src/lib/review';
 
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
+
+import { useAccess } from 'src/auth/session';
 
 import { Page } from '../common/ui';
 import { useOpenReview } from './review-dialog';
@@ -28,42 +31,45 @@ import { KindLabel, NoticeStatus, useOpenNotice } from './review-item';
 /** Estado de cada cliente activo según su última medición */
 export function ReviewsView() {
   const { state, update } = useCoach();
+  const { food } = useAccess();
   const openReview = useOpenReview();
   const openNotice = useOpenNotice();
   const reviews = useMemo(
     () =>
       state.clients
         .filter(isActive)
-        .map((c) => reviewOf(c, state))
+        .map((c) => reviewOf(c, state, food))
         .sort((a, b) => Number(b.pending) - Number(a.pending) || b.measurement.date.localeCompare(a.measurement.date)),
-    [state]
+    [state, food]
   );
   const waiting = reviews.filter((r) => r.pending).length;
 
   return (
-    <Page title="Avisos" description="Cada medición se compara con lo que debería pasar en su fase. Si un cliente se aleja, llega a su objetivo o lo supera, aparece aquí para que revises sus macros.">
-      <Card sx={{ p: 3, mb: 3 }}>
-        <FormControlLabel
-          label="Preparar los cambios automáticamente"
-          slotProps={{ typography: { variant: 'subtitle1' } }}
-          control={
-            <Switch
-              checked={state.autoMenu}
-              onChange={(e) => {
-                const autoMenu = e.target.checked;
-                update((prev) => ({ ...prev, autoMenu }));
-                toast.success(autoMenu ? 'Modo automático' : 'Modo manual');
-              }}
-            />
-          }
-        />
-        <Typography variant="body2" sx={{ mt: 1, maxWidth: 720, color: 'text.secondary' }}>
-          {state.autoMenu
-            ? 'Tras cada medición te propongo las cantidades nuevas, con una vista previa. No cambia nada hasta que lo apruebes.'
-            : 'Solo te aviso de los desvíos y tú cambias los valores a mano.'}{' '}
-          Cada cliente puede tener su propio modo en su Configuración.
-        </Typography>
-      </Card>
+    <Page title="Avisos" description={`Cada medición se compara con lo que debería pasar en su fase. Si un cliente se aleja, llega a su objetivo o lo supera, aparece aquí para que ${food ? 'revises sus macros' : 'lo revises'}.`}>
+      {food && (
+        <Card sx={{ p: 3, mb: 3 }}>
+          <FormControlLabel
+            label="Preparar los cambios automáticamente"
+            slotProps={{ typography: { variant: 'subtitle1' } }}
+            control={
+              <Switch
+                checked={state.autoMenu}
+                onChange={(e) => {
+                  const autoMenu = e.target.checked;
+                  update((prev) => ({ ...prev, autoMenu }));
+                  toast.success(autoMenu ? 'Modo automático' : 'Modo manual');
+                }}
+              />
+            }
+          />
+          <Typography variant="body2" sx={{ mt: 1, maxWidth: 720, color: 'text.secondary' }}>
+            {state.autoMenu
+              ? 'Tras cada medición te propongo las cantidades nuevas, con una vista previa. No cambia nada hasta que lo apruebes.'
+              : 'Solo te aviso de los desvíos y tú cambias los valores a mano.'}{' '}
+            Cada cliente puede tener su propio modo en su Configuración.
+          </Typography>
+        </Card>
+      )}
 
       <DataTable
         paginate
@@ -76,7 +82,7 @@ export function ReviewsView() {
           { id: 'client', label: 'Cliente' },
           { id: 'measurement', label: 'Última medición' },
           { id: 'status', label: 'Estado' },
-          { id: 'mode', label: 'Modo' },
+          ...(food ? [{ id: 'mode', label: 'Modo' }] : []),
           { id: 'actions' },
         ]}
         rows={reviews.map((r) => (
@@ -103,7 +109,7 @@ export function ReviewsView() {
               )}
               {r.pending && <Box sx={{ mt: 0.5, typography: 'caption', color: 'text.secondary' }}>{reviewTitle(r)}</Box>}
             </TableCell>
-            <TableCell>{r.auto ? 'Automático' : 'Manual'}</TableCell>
+            {food && <TableCell>{r.auto ? 'Automático' : 'Manual'}</TableCell>}
             <TableCell align="right">
               <Button size="small" variant={r.pending ? 'contained' : 'outlined'} color="inherit" onClick={() => openReview(r.client.id)}>{r.pending ? 'Revisar' : 'Ver'}</Button>
             </TableCell>
@@ -126,7 +132,7 @@ export function ReviewsView() {
             { id: 'status', label: 'Estado' },
             { id: 'actions' },
           ]}
-          rows={state.notices.map((n) => (
+          rows={noticesFor(state, food).map((n) => (
             <TableRow hover key={n.id}>
               <TableCell sx={{ typography: 'subtitle2' }}>{state.clients.find((c) => c.id === n.clientId)?.name}</TableCell>
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{fDate(n.date)}</TableCell>

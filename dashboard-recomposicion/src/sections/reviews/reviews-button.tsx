@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { noticesFor } from 'src/lib/notices';
 import { useCoach } from 'src/store/coach-context';
 
 import { Label } from 'src/components/label';
@@ -22,11 +23,14 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { EmptyContent } from 'src/components/empty-content';
 import { varTap, varHover, transitionTap } from 'src/components/animate';
 
+import { useAccess } from 'src/auth/session';
+
 import { NoticeItem, useOpenNotice, usePendingNotices } from './review-item';
 
 /** Campana de la cabecera, con el panel de avisos de Minimals */
 export function ReviewsButton() {
   const { state } = useCoach();
+  const notices = noticesFor(state, useAccess().food);
   const openNotice = useOpenNotice();
   const [open, setOpen] = useState(false);
   const waiting = usePendingNotices().size;
@@ -61,8 +65,8 @@ export function ReviewsButton() {
           <IconButton aria-label="Cerrar" onClick={onClose}><Iconify icon="mingcute:close-line" /></IconButton>
         </Box>
         <Scrollbar>
-          {state.notices.length ? (
-            state.notices.map((n) => <NoticeItem key={n.id} notice={n} onOpen={() => { onClose(); openNotice(n); }} />)
+          {notices.length ? (
+            notices.map((n) => <NoticeItem key={n.id} notice={n} onOpen={() => { onClose(); openNotice(n); }} />)
           ) : (
             <EmptyContent title="Aún no hay avisos" description="Te avisaré cuando una medición se aleje de lo previsto." sx={{ py: 10 }} />
           )}

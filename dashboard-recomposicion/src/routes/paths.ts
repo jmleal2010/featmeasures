@@ -2,6 +2,8 @@ const ROOT = '/dashboard';
 
 export const paths = {
   login: '/login',
+  signUp: '/registro',
+  welcome: '/bienvenida',
   dashboard: {
     root: ROOT,
     clients: `${ROOT}/clientes`,

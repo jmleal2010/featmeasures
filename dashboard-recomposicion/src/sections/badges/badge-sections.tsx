@@ -16,12 +16,15 @@ import { LEVELS, clientBadges, BADGE_CATEGORIES } from 'src/lib/badges';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { useAccess } from 'src/auth/session';
+
 import { Medal } from './medal';
 
 /** Todas las insignias por grupos. `compact`: una por fila, para la ventana lateral */
 export function BadgeSections({ compact }: { compact?: boolean }) {
   const { client } = useProgress();
-  const badges = clientBadges(client);
+  const { food } = useAccess();
+  const badges = clientBadges(client, food);
   return (
     <Stack spacing={compact ? 3 : 5}>
       {Object.entries(BADGE_CATEGORIES).map(([category, title]) => (

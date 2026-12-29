@@ -109,13 +109,25 @@ function driftFinding(state: AppState, inPhase: Measurement[]): Finding | null {
   };
 }
 
-export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMenu'>): Review {
+/** Para quien no lleva la comida: la misma lectura, sin decir cuántas calorías cambiar */
+const withoutFood = (decision: Decision, worse: boolean): Decision => ({
+  ...decision,
+  adjustment: 0,
+  title: { warning: 'Se aleja de lo previsto', success: 'Va según lo previsto', info: 'Es pronto para valorarlo' }[decision.severity],
+  message: worse
+    ? 'Ha perdido fuerza. Revisa el sueño y si le toca una descarga.'
+    : { warning: 'No va al ritmo de su fase. Coméntalo con quien lleve su alimentación.', success: 'Va al ritmo de su fase.', info: 'Espera a la próxima medición.' }[decision.severity],
+});
+
+/** `food`: si quien lo mira lleva también la comida. Sin ella no se proponen cantidades. */
+export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMenu'>, food: boolean): Review {
   const { state } = client;
   const measurement = lastMeasurement(client);
   const inPhase = state.measurements.filter((m) => m.date >= state.phaseStart);
   const [a, b] = inPhase.slice(-2);
   const decisionKey = b ? decisionId(state.phase, a, b) : null;
-  const decision = b ? decide(a, b, state.phase, inPhase.length === 2) : null;
+  const reading = b ? decide(a, b, state.phase, inPhase.length === 2) : null;
+  const decision = reading && !food ? withoutFood(reading, reading.severity === 'warning' && b.strength === 'worse') : reading;
   const key = reviewKey(state, measurement);
   const applied = !!decisionKey && state.appliedDecisions.includes(decisionKey);
   // Si se corrige una medición ya revisada se vuelve a avisar, pero el ajuste no se suma dos veces
@@ -129,7 +141,7 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
   const before = stale || menu?.date === measurement.date ? (menu?.before ?? adjustment) : adjustment;
   const redo = stale && menu?.before !== undefined && menu.date === measurement.date;
   const next = { weight: measurement.weight, adjustment: (stale ? before : adjustment) + (applied && !redo ? 0 : (decision?.adjustment ?? 0)) };
-  const changes = Math.abs(targetsWith(state, next).average - targetsWith(state, current).average) >= MIN_KCAL;
+  const changes = food && Math.abs(targetsWith(state, next).average - targetsWith(state, current).average) >= MIN_KCAL;
 
   const drift = driftFinding(state, inPhase);
   const findings: Finding[] = [
@@ -145,7 +157,7 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
     ...goalFindings(state),
   ];
 
-  const auto = isAuto(client, coach);
+  const auto = food && isAuto(client, coach);
   return {
     client, key, measurement, auto, decision, decisionKey, findings, current, before, next, changes,
     // En manual también se avisa de cualquier desvío; lo que no hay es propuesta
@@ -154,10 +166,10 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
 }
 
 /** Clientes activos que esperan una decisión: primero los que se desvían, luego los más recientes. */
-export const pendingReviews = (coach: CoachState) =>
+export const pendingReviews = (coach: CoachState, food: boolean) =>
   coach.clients
     .filter(isActive)
-    .map((client) => reviewOf(client, coach))
+    .map((client) => reviewOf(client, coach, food))
     .filter((r) => r.pending)
     .sort((a, b) => Number(b.findings.length > 0) - Number(a.findings.length > 0) || b.measurement.date.localeCompare(a.measurement.date));
 

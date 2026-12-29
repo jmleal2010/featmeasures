@@ -19,6 +19,8 @@ import { METRICS, habitRecord, reachesGoal } from 'src/lib/habits';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { useAccess } from 'src/auth/session';
+
 import { HabitDialog } from './habit-dialog';
 
 /** Número sin decimales de sobra: 2 l, 2,25 l */
@@ -31,6 +33,7 @@ export const metricValue = (metric: Metric, value: number) => {
 /** Hábitos de hoy frente a sus metas */
 export function HabitsCard() {
   const { state, diet } = useProgress();
+  const { food } = useAccess();
   const [open, setOpen] = useState(false);
   const day = habitRecord(state, diet, todayISO());
   return (
@@ -58,7 +61,7 @@ export function HabitsCard() {
         })}
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Label color={day.trained ? 'success' : 'default'}>{day.trained ? 'Ha entrenado' : 'Entreno sin apuntar'}</Label>
-          <Label color={day.menu ? 'success' : 'default'}>{day.menu ? 'Menú cumplido' : 'Menú sin completar'}</Label>
+          {food && <Label color={day.menu ? 'success' : 'default'}>{day.menu ? 'Menú cumplido' : 'Menú sin completar'}</Label>}
         </Box>
       </Box>
       <HabitDialog open={open} onClose={() => setOpen(false)} />

@@ -8,6 +8,8 @@ import { BLOCK_TEMPLATES } from 'src/lib/blocks';
 import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
 import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
 
+import { LOCAL_USER } from 'src/auth/session';
+
 import { PLANS, DAMIAN_PLAN, DAMIAN_PAYMENT } from './seed';
 
 /**
@@ -322,7 +324,6 @@ const coachSchema = z
     foods: foodsSchema.default(PLAN.foods),
     blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
     autoMenu: z.boolean().default(true),
-    nutritionist: z.boolean().default(false),
     notices: z
       .array(
         z.object({
@@ -399,7 +400,7 @@ function migrateV1(old: z.infer<typeof coachV1Schema>): CoachState {
   // Los cobros mensuales del cliente de prueba se quedan en uno, el del plan
   const test = clients.find((c) => c.id === 'damian');
   const payments = old.payments.filter((p) => !p.id.startsWith('damian:'));
-  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true, nutritionist: false, notices: [] };
+  return { version: 2, plans, clients, payments: test ? [...payments, DAMIAN_PAYMENT(test.createdAt)] : payments, events: old.events, routines: TEMPLATES, foods: PLAN.foods, blocks: BLOCK_TEMPLATES, autoMenu: true, notices: [] };
 }
 
 const fromLead = ({ planId, month: start, ...lead }: NonNullable<z.infer<typeof coachSchema>['leads']>[number]): Client => ({
@@ -429,33 +430,39 @@ const KEY = 'fitmeasures:v2';
 const OLD_KEY = 'fitmeasures:v1';
 const LEGACY_KEY = 'recomposicion:v1';
 
-export const repository: CoachRepository = {
-  async load() {
-    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
-    if (!raw) return null;
-    const state = parseCoach(JSON.parse(raw));
-    if (!state) throw new Error('Los datos guardados no son válidos');
-    return state;
-  },
-  loadLegacy() {
-    try {
-      return parseState(JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null'));
-    } catch {
-      return null;
-    }
-  },
-  async save(state) {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  },
-  subscribe(listener) {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== KEY) return;
-      // Lo último guardado, no lo que trae el evento: así todas las pestañas acaban con lo mismo
-      const raw = localStorage.getItem(KEY);
-      const state = raw && parseCoach(JSON.parse(raw));
-      if (state) listener(state);
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  },
+/** Cada cuenta tiene sus datos. El usuario local conserva los de siempre, y solo él lee los de versiones viejas. */
+export const repositoryOf = (user: string): CoachRepository => {
+  const local = user === LOCAL_USER;
+  const key = local ? KEY : `${KEY}:${user}`;
+  return {
+    async load() {
+      const raw = localStorage.getItem(key) ?? (local ? localStorage.getItem(OLD_KEY) : null);
+      if (!raw) return null;
+      const state = parseCoach(JSON.parse(raw));
+      if (!state) throw new Error('Los datos guardados no son válidos');
+      return state;
+    },
+    loadLegacy() {
+      if (!local) return null;
+      try {
+        return parseState(JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null'));
+      } catch {
+        return null;
+      }
+    },
+    async save(state) {
+      localStorage.setItem(key, JSON.stringify(state));
+    },
+    subscribe(listener) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key !== key) return;
+        // Lo último guardado, no lo que trae el evento: así todas las pestañas acaban con lo mismo
+        const raw = localStorage.getItem(key);
+        const state = raw && parseCoach(JSON.parse(raw));
+        if (state) listener(state);
+      };
+      window.addEventListener('storage', onStorage);
+      return () => window.removeEventListener('storage', onStorage);
+    },
+  };
 };

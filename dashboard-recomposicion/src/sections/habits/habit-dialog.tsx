@@ -24,6 +24,8 @@ import { useProgress } from 'src/store/progress-context';
 import { toast } from 'src/components/snackbar';
 import { Form, Field } from 'src/components/hook-form';
 
+import { useAccess } from 'src/auth/session';
+
 import { GoalField } from './goals-dialog';
 
 // ----------------------------------------------------------------------
@@ -58,6 +60,7 @@ export function HabitDialog({ open, onClose, date }: Props) {
 
 function HabitForm({ onClose, date: initial = todayISO() }: Omit<Props, 'open'>) {
   const { state, diet, update } = useProgress();
+  const { food } = useAccess();
   const methods = useForm<z.input<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { date: initial, ...valuesFor(state, diet, initial) },
@@ -99,7 +102,7 @@ function HabitForm({ onClose, date: initial = todayISO() }: Omit<Props, 'open'>)
           </Box>
           <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
             <Field.Switch name="trained" label="Ha entrenado" />
-            <Field.Switch name="menu" label="Ha seguido todo el menú" />
+            {food && <Field.Switch name="menu" label="Ha seguido todo el menú" />}
           </Box>
         </Box>
       </DialogContent>

@@ -30,6 +30,8 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
+import { useAccess } from 'src/auth/session';
+
 import { Page } from '../common/ui';
 import { ALL_PHASES } from '../routine/parts';
 import { DataTable } from '../common/data-table';
@@ -44,6 +46,7 @@ export function GoalView() {
   const { state, update, latest } = useProgress();
   const { profile, phase } = state;
   const { state: coach } = useCoach();
+  const { food, training } = useAccess();
   const [pending, setPending] = useState<Phase | null>(null);
   const [routineId, setRoutineId] = useState('');
   const { goalLeanMin, goalLeanMax, targetBodyFat, leanGainPerYear } = profile;
@@ -190,8 +193,8 @@ export function GoalView() {
           </Box>
           <DataTable
             title="Próximas fases"
-            subheader="Fechas y macros orientativos: se recalculan con cada medición"
-            minWidth={1040}
+            subheader={`${food ? 'Fechas y macros orientativos' : 'Fechas orientativas'}: se recalculan con cada medición`}
+            minWidth={food ? 1040 : 760}
             action={
               <TextField
                 select
@@ -210,8 +213,7 @@ export function GoalView() {
               { id: 'weeks', label: 'Semanas' },
               { id: 'weight', label: 'Peso' },
               { id: 'fat', label: 'Grasa al final' },
-              { id: 'kcal', label: 'Kcal entreno / descanso' },
-              { id: 'macros', label: 'P / C / G entreno' },
+              ...(food ? [{ id: 'kcal', label: 'Kcal entreno / descanso' }, { id: 'macros', label: 'P / C / G entreno' }] : []),
             ]}
             rows={route.blocks.slice(0, 7).map((b) => {
               const t = targets(profile, b.startWeight, b.phase, state.adjustment);
@@ -222,8 +224,8 @@ export function GoalView() {
                   <TableCell>{b.endWeek - b.startWeek}</TableCell>
                   <TableCell>{num(b.startWeight, 1)} → {num(b.endWeight, 1)} kg</TableCell>
                   <TableCell>{num(b.endBodyFat, 1)} %</TableCell>
-                  <TableCell>{num(t.training.kcal)} / {num(t.rest.kcal)}</TableCell>
-                  <TableCell>{num(t.training.p)} / {num(t.training.c)} / {num(t.training.f)} g</TableCell>
+                  {food && <TableCell>{num(t.training.kcal)} / {num(t.rest.kcal)}</TableCell>}
+                  {food && <TableCell>{num(t.training.p)} / {num(t.training.c)} / {num(t.training.f)} g</TableCell>}
                 </TableRow>
               );
             })}
@@ -238,15 +240,19 @@ export function GoalView() {
         content={
           pending && (
             <>
-              {`Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`}
-              <TextField select fullWidth label="Rutina" value={routineId} onChange={(e) => setRoutineId(e.target.value)} helperText="Solo salen las de esa fase y las generales. Las plantillas se copian." sx={{ mt: 3 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
-                <MenuItem value="">Seguir con {current.name}</MenuItem>
-                {ownRoutines.length > 0 && <ListSubheader>Sus rutinas</ListSubheader>}
-                {ownRoutines.map((r) => <MenuItem key={r.id} value={`own:${r.id}`}>{routineLabel(r)}</MenuItem>)}
-                {templates.length > 0 && <ListSubheader>Plantillas</ListSubheader>}
-                {templates.map((r) => <MenuItem key={r.id} value={`template:${r.id}`}>{routineLabel(r)}</MenuItem>)}
-              </TextField>
-              {!routineId && !fitsPhase(current, pending) && <Alert severity="warning" sx={{ mt: 2 }}>{current.name} es para {PHASE_NAMES[current.phase!].toLowerCase()}.</Alert>}
+              {food
+                ? `Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`
+                : `Pasará a ${PHASE_NAMES[pending].toLowerCase()}. Su progreso se comparará con lo previsto para esa fase.`}
+              {training && (
+                <TextField select fullWidth label="Rutina" value={routineId} onChange={(e) => setRoutineId(e.target.value)} helperText="Solo salen las de esa fase y las generales. Las plantillas se copian." sx={{ mt: 3 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
+                  <MenuItem value="">Seguir con {current.name}</MenuItem>
+                  {ownRoutines.length > 0 && <ListSubheader>Sus rutinas</ListSubheader>}
+                  {ownRoutines.map((r) => <MenuItem key={r.id} value={`own:${r.id}`}>{routineLabel(r)}</MenuItem>)}
+                  {templates.length > 0 && <ListSubheader>Plantillas</ListSubheader>}
+                  {templates.map((r) => <MenuItem key={r.id} value={`template:${r.id}`}>{routineLabel(r)}</MenuItem>)}
+                </TextField>
+              )}
+              {training && !routineId && !fitsPhase(current, pending) && <Alert severity="warning" sx={{ mt: 2 }}>{current.name} es para {PHASE_NAMES[current.phase!].toLowerCase()}.</Alert>}
             </>
           )
         }

@@ -18,13 +18,16 @@ import { useCoach } from 'src/store/coach-context';
 
 import { Label } from 'src/components/label';
 
+import { useAccess } from 'src/auth/session';
+
 import { ClientAvatar } from '../clients/parts';
 import { KIND_SEVERITY, useOpenReview } from './review-dialog';
 
 /** Los avisos que aún esperan una decisión */
 export function usePendingNotices() {
   const { state } = useCoach();
-  return useMemo(() => new Set(pendingReviews(state).map((r) => noticeId(r.client.id, r.measurement))), [state]);
+  const { food } = useAccess();
+  return useMemo(() => new Set(pendingReviews(state, food).map((r) => noticeId(r.client.id, r.measurement))), [state, food]);
 }
 
 /** Si falta decidir, abre la revisión. Si no, el historial del cliente. */
