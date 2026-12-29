@@ -158,12 +158,16 @@ export function createSeed(legacy: AppState | null, today = todayISO()): CoachSt
   };
 }
 
-
-/** Una cuenta nueva: las plantillas y los planes de ejemplo de su perfil, sin ningún cliente */
-export const createEmpty = ({ food, training }: { food: boolean; training: boolean }): CoachState => ({
-  ...createSeed(null),
-  plans: PLANS.map((p) => ({ ...p, features: p.features.filter((f) => (food || !f.startsWith('Menú')) && (training || !f.startsWith('Rutina'))) })),
-  clients: [],
-  payments: [],
-  events: [],
-});
+/** Una cuenta nueva: las plantillas y los planes de su perfil, con un cliente de ejemplo para verlo todo. Se puede borrar. */
+export function createNew({ food, training }: { food: boolean; training: boolean }): CoachState {
+  const seed = createSeed(null);
+  return {
+    ...seed,
+    plans: PLANS.map((p) => ({ ...p, features: p.features.filter((f) => (food || !f.startsWith('Menú')) && (training || !f.startsWith('Rutina'))) })),
+    clients: seed.clients
+      .filter((c) => c.id === 'damian')
+      .map((c) => ({ ...c, name: 'Damián (ejemplo)', notes: 'Cliente de ejemplo con datos inventados. Puedes borrarlo desde su ficha rápida.' })),
+    payments: [], // un cobro inventado se sumaría a los ingresos de verdad
+    events: seed.events.filter((e) => training || e.type !== 'training'),
+  };
+}
