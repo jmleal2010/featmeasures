@@ -27,14 +27,13 @@ import {
   NO_PLAN,
   todayISO,
   isActive,
+  accounts,
   lastMonths,
   monthLabel,
   sumPayments,
   checkStatus,
   subscribers,
   incomeOfMonth,
-  paymentStatus,
-  activePayments,
   upcomingEvents,
   latestMeasurements,
 } from 'src/lib/coach';
@@ -65,20 +64,17 @@ export function DashboardView() {
 
   const today = todayISO();
   const { clients, plans } = state;
-  // Las cuentas y los totales, solo con clientes activos
   const active = clients.filter(isActive);
-  const payments = activePayments(state);
+  const { payments } = state;
+  const { billed: billedTotal, paid: paidTotal, pending, overdue } = accounts(state, today);
   const months = lastMonths(9);
   const income = months.map((m) => incomeOfMonth(payments, m));
   const [previous, current] = income.slice(-2);
-  const by = (status: string) => payments.filter((p) => paymentStatus(p, today) === status);
   const late = active.filter((c) => checkStatus(c, today).days < 0);
   const reviews = pendingReviews(state, food);
   const upcoming = upcomingEvents(state);
   const week = upcoming.filter((e) => dayjs(e.start).isBefore(dayjs().add(7, 'day')));
   const measured = latestMeasurements(active).slice(0, 4);
-  const paidTotal = sumPayments(by('paid'));
-  const billedTotal = sumPayments(payments);
   const newClients = active.filter((c) => c.createdAt.startsWith(today.slice(0, 7))).length;
 
   const split = (list: typeof payments) => [sumPayments(list.filter((p) => p.paidAt)), sumPayments(list.filter((p) => !p.paidAt))];
@@ -94,7 +90,7 @@ export function DashboardView() {
     ...plans.map((p) => ({ name: p.name, list: payments.filter((x) => x.planId === p.id) })),
     { name: 'Otros cobros', list: payments.filter((x) => !x.planId || !known.has(x.planId)) },
   ].filter((g) => g.list.length);
-  const billed = active.filter((c) => payments.some((p) => p.clientId === c.id));
+  const billed = clients.filter((c) => payments.some((p) => p.clientId === c.id));
 
   return (
     <DashboardContent maxWidth="xl">
@@ -119,7 +115,7 @@ export function DashboardView() {
           <SummaryWidget title="Clientes activos" value={num(active.length)} detail={newClients ? `+${newClients} este mes` : 'Sin altas este mes'} tone={newClients ? 'success' : undefined} icon={<BookingIllustration />} />
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <SummaryWidget title="Ingresos netos" value={fCurrency(paidTotal)} detail={billedTotal > paidTotal ? `Faltan ${fCurrency(billedTotal - paidTotal)} por cobrar` : 'Todo cobrado'} tone={billedTotal > paidTotal ? 'warning' : 'success'} icon={<SeoIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
+          <SummaryWidget title="Total cobrado" value={fCurrency(paidTotal)} detail={billedTotal > paidTotal ? `Faltan ${fCurrency(billedTotal - paidTotal)} por cobrar` : 'Todo cobrado'} tone={billedTotal > paidTotal ? 'warning' : 'success'} icon={<SeoIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <SummaryWidget title="Mediciones atrasadas" value={num(late.length)} detail={late.length ? late.map((c) => c.name).slice(0, 3).join(', ') : 'Todos al día'} tone={late.length ? 'error' : 'success'} icon={<MotivationIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
@@ -140,8 +136,8 @@ export function DashboardView() {
                 title="Estado de los cobros"
                 data={[
                   { label: 'Cobrado', amount: paidTotal, color: 'success' },
-                  { label: 'Pendiente', amount: sumPayments(by('pending')), color: 'warning' },
-                  { label: 'Vencido', amount: sumPayments(by('overdue')), color: 'error' },
+                  { label: 'Pendiente', amount: pending, color: 'warning' },
+                  { label: 'Vencido', amount: overdue, color: 'error' },
                 ]}
                 sx={{ boxShadow: { md: 'none' } }}
               />

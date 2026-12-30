@@ -4,8 +4,12 @@ import type { Client } from 'src/types/coach';
 
 import { useState } from 'react';
 
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 
+import { fCurrency } from 'src/utils/format-number';
+
+import { sumPayments } from 'src/lib/coach';
 import { fileStore } from 'src/store/file-store';
 import { useCoach } from 'src/store/coach-context';
 import { photoStore } from 'src/store/photo-store';
@@ -15,8 +19,11 @@ import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
 export function DeleteClientButton({ client, onDeleted }: { client: Client; onDeleted?: () => void }) {
-  const { update } = useCoach();
+  const { state, update } = useCoach();
   const [open, setOpen] = useState(false);
+  const payments = state.payments.filter((p) => p.clientId === client.id);
+  const paid = sumPayments(payments.filter((p) => p.paidAt));
+  const unpaid = sumPayments(payments) - paid;
 
   const handleDelete = () => {
     onDeleted?.();
@@ -38,7 +45,16 @@ export function DeleteClientButton({ client, onDeleted }: { client: Client; onDe
         open={open}
         onClose={() => setOpen(false)}
         title="Borrar cliente"
-        content={client.state ? `Se borrarán ${client.name}, sus mediciones, sus comidas, sus fotos, sus archivos, sus cobros y sus citas. No se puede deshacer. Si solo deja de venir, ponlo en pausa.` : `Se borrarán ${client.name}, sus archivos y sus citas. No se puede deshacer.`}
+        content={
+          <>
+            {payments.length > 0 && (
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                {paid > 0 ? `Desaparecerán de tus cuentas ${fCurrency(paid)} ya cobrados${unpaid > 0 ? ` y ${fCurrency(unpaid)} sin cobrar` : ''}.` : `Desaparecerán de tus cuentas ${fCurrency(unpaid)} sin cobrar.`} {client.status === 'paused' ? 'Si lo dejas en pausa, se conserva todo.' : 'Si solo deja de venir, ponlo en pausa: se conserva todo.'}
+              </Alert>
+            )}
+            {client.state ? `Se borrarán ${client.name}, sus mediciones, sus comidas, sus fotos, sus archivos, sus cobros y sus citas. No se puede deshacer.${payments.length || client.status === 'paused' ? '' : ' Si solo deja de venir, ponlo en pausa.'}` : `Se borrarán ${client.name}, sus archivos${payments.length ? ', sus cobros' : ''} y sus citas. No se puede deshacer.`}
+          </>
+        }
         action={<Button variant="contained" color="error" onClick={handleDelete}>Borrar</Button>}
       />
     </>

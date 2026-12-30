@@ -1,3 +1,4 @@
+import type { PaymentStatus } from './billing';
 import type { AppState } from 'src/types/progress';
 import type { LabelColor } from 'src/components/label';
 import type { Plan, Client, Payment, EventType, CoachState, Recurrence, ClientStatus, Subscription, TrackedClient } from 'src/types/coach';
@@ -10,6 +11,8 @@ import { activeRoutine } from './routine';
 import { PHASE_NAMES } from './projection';
 import { syncLog, syncMeasurements } from './measurements';
 import { num, toISO, addDays, daysBetween } from './format';
+
+export * from './billing';
 
 export const newId = () => crypto.randomUUID();
 export const todayISO = () => toISO(new Date());
@@ -25,12 +28,6 @@ export const STATUS: Record<ClientStatus, { label: string; color: LabelColor }> 
 
 export const isTracked = (client: Client): client is TrackedClient => !!client.state;
 export const isActive = (client: Client): client is TrackedClient => client.status === 'active' && isTracked(client);
-
-/** Las cuentas del negocio salen solo de los clientes activos. */
-export function activePayments(state: CoachState) {
-  const active = new Set(state.clients.filter(isActive).map((c) => c.id));
-  return state.payments.filter((p) => active.has(p.clientId));
-}
 
 // ----------------------------------------------------------------------
 // Mediciones
@@ -74,23 +71,11 @@ export const latestMeasurements = (clients: TrackedClient[]) =>
 // ----------------------------------------------------------------------
 // Cobros
 
-const DAYS_TO_PAY = 5;
-
-export type PaymentStatus = 'paid' | 'pending' | 'overdue';
-
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: 'success' | 'warning' | 'error' }> = {
   paid: { label: 'Cobrado', color: 'success' },
   pending: { label: 'Pendiente', color: 'warning' },
   overdue: { label: 'Vencido', color: 'error' },
 };
-
-export const paymentStatus = (p: Payment, today = todayISO()): PaymentStatus =>
-  p.paidAt ? 'paid' : daysBetween(p.date, today) > DAYS_TO_PAY ? 'overdue' : 'pending';
-
-export const sumPayments = (list: Payment[]) => list.reduce((total, p) => total + p.amount, 0);
-
-export const incomeOfMonth = (payments: Payment[], month: string) =>
-  sumPayments(payments.filter((p) => p.paidAt?.startsWith(month)));
 
 export const lastMonths = (count: number, today = todayISO()) =>
   Array.from({ length: count }, (_, i) =>
@@ -127,7 +112,7 @@ export const subscribers = (state: CoachState, plan: Plan) => state.clients.filt
 export const planPayment = (state: CoachState, client: Client) =>
   state.payments.findLast((p) => p.clientId === client.id && p.planId === client.plan?.planId) ?? null;
 
-/** Contratar un plan: guarda sus condiciones y crea un único cobro. Un pendiente pasa a estar activo. */
+/** Contratar un plan: guarda sus condiciones y anota su primer cobro. Los siguientes, si se repite, los calcula `nextCharge`. Un pendiente pasa a estar activo. */
 export function contractPlan(state: CoachState, clientId: string, plan: Plan, start: string, paid: boolean): CoachState {
   const { id: planId, name, price, recurrence, weeks } = plan;
   const subscription: Subscription = { planId, name, price, recurrence, weeks, start };

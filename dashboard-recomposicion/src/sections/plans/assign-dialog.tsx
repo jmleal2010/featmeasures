@@ -21,7 +21,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { fCurrency } from 'src/utils/format-number';
 
 import { useCoach } from 'src/store/coach-context';
-import { todayISO, isTracked, weeksLabel, contractPlan } from 'src/lib/coach';
+import { todayISO, isTracked, RECURRENCE, weeksLabel, chargeDates, contractPlan } from 'src/lib/coach';
 
 import { toast } from 'src/components/snackbar';
 
@@ -46,6 +46,8 @@ function AssignForm({ client, plan, onClose }: Omit<Props, 'open'>) {
   const target = state.clients.find((c) => c.id === clientId);
   const chosen = state.plans.find((p) => p.id === planId);
 
+  const later = chosen && chosen.price > 0 && start ? chargeDates({ ...chosen, start }).length : 0;
+
   const handleSave = () => {
     if (!target || !chosen || !start) return;
     update((prev) => contractPlan(prev, target.id, chosen, start, paid));
@@ -68,7 +70,7 @@ function AssignForm({ client, plan, onClose }: Omit<Props, 'open'>) {
           <FormControlLabel label="Ya está pagado" control={<Switch checked={paid} onChange={(e) => setPaid(e.target.checked)} />} />
           {chosen && (
             <Alert severity="info">
-              {chosen.price > 0 ? `Se anota un solo cobro de ${fCurrency(chosen.price)} por ${weeksLabel(chosen.weeks)}.` : `Dura ${weeksLabel(chosen.weeks)} y no tiene coste.`}
+              {later > 0 ? `Dura ${weeksLabel(chosen.weeks)}. Se anota ahora el primer cobro, de ${fCurrency(chosen.price)}. Quedará${later === 1 ? '' : 'n'} ${later} más (${RECURRENCE[chosen.recurrence].toLowerCase()}): lo${later === 1 ? '' : 's'} anotas tú en Facturación cuando toque${later === 1 ? '' : 'n'}.` : chosen.price > 0 ? `Se anota un solo cobro de ${fCurrency(chosen.price)} por ${weeksLabel(chosen.weeks)}.` : `Dura ${weeksLabel(chosen.weeks)} y no tiene coste.`}
               {target?.status === 'pending' && ` ${target.name} pasa a estar activo.`}
               {target?.plan && ` Sustituye a su plan ${target.plan.name}.`}
             </Alert>
