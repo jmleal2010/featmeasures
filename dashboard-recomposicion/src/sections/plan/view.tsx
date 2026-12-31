@@ -16,6 +16,9 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
@@ -86,12 +89,15 @@ export function PlanView() {
       title="Menú semanal"
       description={`El menú de ${client.name}: cinco semanas que se repiten. Cambia cualquier comida con el lápiz. Arroz, pasta y avena se pesan en seco; carne y pescado, en crudo.`}
       action={
-        <DatePicker
-          label="Semana de inicio"
-          value={dayjs(state.planStart)}
-          onChange={(value) => value?.isValid() && setStart(value.format('YYYY-MM-DD'))}
-          slotProps={{ textField: { size: 'small', helperText: 'Se ajusta al lunes', sx: { width: 200 } } }}
-        />
+        <Box sx={{ gap: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <DatePicker
+            label="Semana de inicio"
+            value={dayjs(state.planStart)}
+            onChange={(value) => value?.isValid() && setStart(value.format('YYYY-MM-DD'))}
+            slotProps={{ textField: { size: 'small', helperText: 'Se ajusta al lunes', sx: { width: 200 } } }}
+          />
+          <Button variant="contained" component={RouterLink} href={`${paths.client(client.id).print}?semana=${week + 1}`} startIcon={<Iconify icon="solar:download-bold" />}>Descargar PDF</Button>
+        </Box>
       }
     >
       <AdaptedNotice sx={{ mb: 3 }} />

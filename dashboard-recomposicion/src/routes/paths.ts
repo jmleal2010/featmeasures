@@ -31,6 +31,7 @@ export const paths = {
       micros: `${base}/micronutrientes`,
       history: `${base}/historial`,
       routine: `${base}/rutina`,
+      print: `${base}/entregar`,
       calculator: `${base}/calculadora`,
       files: `${base}/archivos`,
       settings: `${base}/configuracion`,
