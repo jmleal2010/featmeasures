@@ -36,6 +36,7 @@ import { Page } from '../common/ui';
 import { ALL_PHASES } from '../routine/parts';
 import { DataTable } from '../common/data-table';
 import { LineChart } from '../common/line-chart';
+import { useKcalNotice } from '../common/kcal-notice';
 import { AccentCard, AccentShape } from '../common/widgets';
 
 // ----------------------------------------------------------------------
@@ -54,6 +55,8 @@ export function GoalView() {
   const ffmiLimit = profile.sex === 'h' ? 25 : 22;
 
   const { lean, fat, weight } = latest;
+  const pendingTarget = pending && targets(profile, weight, pending, state.adjustment);
+  const { ok, notice } = useKcalNotice(profile, food ? pendingTarget : null);
 
   const scenarios = useMemo(
     () =>
@@ -240,8 +243,9 @@ export function GoalView() {
         content={
           pending && (
             <>
+              {notice && <Box sx={{ mb: 2 }}>{notice}</Box>}
               {food
-                ? `Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(targets(profile, weight, pending, state.adjustment).average)} kcal de media al día. El menú y los macros se recalculan.`
+                ? `Pasará a ${PHASE_NAMES[pending].toLowerCase()}: ${num(pendingTarget!.average)} kcal de media al día. El menú y los macros se recalculan.`
                 : `Pasará a ${PHASE_NAMES[pending].toLowerCase()}. Su progreso se comparará con lo previsto para esa fase.`}
               {training && (
                 <TextField select fullWidth label="Rutina" value={routineId} onChange={(e) => setRoutineId(e.target.value)} helperText="Solo salen las de esa fase y las generales. Las plantillas se copian." sx={{ mt: 3 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
@@ -256,7 +260,7 @@ export function GoalView() {
             </>
           )
         }
-        action={<Button variant="contained" onClick={changePhase}>Cambiar fase</Button>}
+        action={<Button variant="contained" disabled={!ok} onClick={changePhase}>Cambiar fase</Button>}
       />
     </Page>
   );

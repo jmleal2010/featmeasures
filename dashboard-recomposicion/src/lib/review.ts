@@ -5,7 +5,7 @@ import { currentGoals } from './habits';
 import { num, signed, daysBetween } from './format';
 import { PHASE_NAMES, expectedWeightAt } from './projection';
 import { isActive, composition, lastMeasurement } from './coach';
-import { decide, targets, decisionId, type Decision } from './nutrition';
+import { decide, targets, kcalCheck, decisionId, limitProposal, type Decision } from './nutrition';
 
 // ----------------------------------------------------------------------
 // Cantidades aprobadas
@@ -22,6 +22,30 @@ export const approveLatest = (state: AppState): AppState => {
 export const isAuto = (client: Client, coach: Pick<CoachState, 'autoMenu'>) => client.state?.autoMenu ?? coach.autoMenu;
 
 export const targetsWith = (state: AppState, basis: Basis) => targets(state.profile, basis.weight, state.phase, basis.adjustment);
+
+/** Título del aviso de calorías bajas */
+export const LOW_KCAL = 'Come muy pocas calorías';
+
+/** Los avisos de unas calorías, ya escritos. `verb`: «Come» o «Quedaría en». Sin nada que avisar, null. */
+export function kcalWarning({ min, average, bmr, lowDay, lowDayBase, ...is }: ReturnType<typeof kcalCheck>, sex: AppState['profile']['sex'], verb = 'Quedaría en') {
+  const low = is.belowMin || is.belowBmr;
+  const text = [
+    low && `${verb} ${num(average)} kcal de media al día.`,
+    is.belowMin && `El mínimo orientativo es de ${num(min)} para ${sex === 'h' ? 'un hombre' : 'una mujer'}.`,
+    is.belowBmr && `Su metabolismo basal estimado es de ${num(bmr)}.`,
+    is.lowDayBelowMin && !is.belowMin && `El día más bajo se queda en ${num(lowDay)} kcal, por debajo del mínimo orientativo de ${num(min)}. Lo que más cuenta es la media (${num(average)}), pero tenlo presente.`,
+    is.impossibleDay && `En el día más bajo (${num(lowDay)} kcal), la proteína y la grasa ya suman ${num(lowDayBase)}: no cuadra ni quitando todos los hidratos.`,
+    low && 'Son cifras orientativas: valóralo según su caso.',
+  ].filter(Boolean).join(' ');
+  if (!text) return null;
+  return {
+    /** Hay que confirmarlo para guardar */
+    confirm: is.belowMin,
+    severity: is.belowMin ? ('error' as const) : low || is.impossibleDay ? ('warning' as const) : ('info' as const),
+    title: is.belowMin ? 'Por debajo del mínimo orientativo' : is.belowBmr ? 'Por debajo de su metabolismo basal' : is.impossibleDay ? 'Los macros del día más bajo no cuadran' : 'Un día con pocas calorías',
+    text,
+  };
+}
 
 // ----------------------------------------------------------------------
 // Revisión de la última medición
@@ -40,6 +64,8 @@ export type Review = {
   /** Ajuste que tenía antes de la última aprobación */
   before: number;
   next: Basis;
+  /** Mínimo de calorías, si la propuesta se ha quedado en él para no pasarlo */
+  limit: number | null;
   /** Las cantidades propuestas son distintas de las que tiene */
   changes: boolean;
   /** Falta que el profesional decida */
@@ -119,6 +145,16 @@ const withoutFood = (decision: Decision, worse: boolean): Decision => ({
     : { warning: 'No va al ritmo de su fase. Coméntalo con quien lleve su alimentación.', success: 'Va al ritmo de su fase.', info: 'Espera a la próxima medición.' }[decision.severity],
 });
 
+/** La propuesta de bajar calorías, cuando el mínimo no deja bajar tanto o nada */
+function limitedDecision(decision: Decision, adjustment: number, alreadyLow: boolean, min: number, phase: AppState['phase']): Decision {
+  return {
+    ...decision,
+    adjustment,
+    title: adjustment ? `Baja solo ${num(-adjustment)} kcal` : 'No bajes más calorías',
+    message: `${decision.message} ${alreadyLow ? `Ya come menos de ${num(min)} kcal al día` : `No conviene bajar de ${num(min)} kcal al día`}, el mínimo orientativo: en vez de recortar más, valora que se mueva más${phase === 'deficit' ? ' o una pausa de dieta' : ''}.`,
+  };
+}
+
 /** `food`: si quien lo mira lleva también la comida. Sin ella no se proponen cantidades. */
 export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMenu'>, food: boolean): Review {
   const { state } = client;
@@ -127,7 +163,7 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
   const [a, b] = inPhase.slice(-2);
   const decisionKey = b ? decisionId(state.phase, a, b) : null;
   const reading = b ? decide(a, b, state.phase, inPhase.length === 2) : null;
-  const decision = reading && !food ? withoutFood(reading, reading.severity === 'warning' && b.strength === 'worse') : reading;
+  let decision = reading && !food ? withoutFood(reading, reading.severity === 'warning' && b.strength === 'worse') : reading;
   const key = reviewKey(state, measurement);
   const applied = !!decisionKey && state.appliedDecisions.includes(decisionKey);
   // Si se corrige una medición ya revisada se vuelve a avisar, pero el ajuste no se suma dos veces
@@ -140,7 +176,15 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
   const stale = origin !== null && (origin === 'gone' || origin.weight !== menu!.measured);
   const before = stale || menu?.date === measurement.date ? (menu?.before ?? adjustment) : adjustment;
   const redo = stale && menu?.before !== undefined && menu.date === measurement.date;
-  const next = { weight: measurement.weight, adjustment: (stale ? before : adjustment) + (applied && !redo ? 0 : (decision?.adjustment ?? 0)) };
+  const base = stale ? before : adjustment;
+  const counts = !applied || redo;
+  const wanted = { weight: measurement.weight, adjustment: base + (counts ? (decision?.adjustment ?? 0) : 0) };
+  const next = limitProposal(state.profile, state.phase, current, wanted);
+  const check = kcalCheck(state.profile, targetsWith(state, current));
+  const limit = food && next !== wanted ? check.min : null;
+  if (decision && limit && counts && decision.adjustment < 0) {
+    decision = limitedDecision(decision, next === current ? 0 : Math.min(0, next.adjustment - base), check.belowMin, limit, state.phase);
+  }
   const changes = food && Math.abs(targetsWith(state, next).average - targetsWith(state, current).average) >= MIN_KCAL;
 
   const drift = driftFinding(state, inPhase);
@@ -155,11 +199,12 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
     ...(decision?.severity === 'warning' && !settled ? [{ kind: 'away' as const, title: 'Se aleja de lo previsto', text: decision.message }] : []),
     ...(drift ? [drift] : []),
     ...goalFindings(state),
+    ...(food && (check.belowMin || check.belowBmr) ? [{ kind: 'away' as const, title: LOW_KCAL, text: kcalWarning(check, state.profile.sex, 'Come')!.text }] : []),
   ];
 
   const auto = food && isAuto(client, coach);
   return {
-    client, key, measurement, auto, decision, decisionKey, findings, current, before, next, changes,
+    client, key, measurement, auto, decision, decisionKey, findings, current, before, next, limit, changes,
     // En manual también se avisa de cualquier desvío; lo que no hay es propuesta
     pending: state.reviewed !== key && (findings.length > 0 || (auto && changes)),
   };
