@@ -2,51 +2,53 @@
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Grid from '@mui/material/Grid';
+import Alert from '@mui/material/Alert';
+import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
+import LinearProgress from '@mui/material/LinearProgress';
+
+import { num, toISO, fDate } from 'src/lib/format';
+import { storagePercent, STORAGE_WARNING } from 'src/lib/backup-reminder';
 
 import { Upload } from 'src/components/upload';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
-import { FileThumbnail } from 'src/components/file-thumbnail';
 
-import { useAccess } from 'src/auth/session';
+import { BACKUP_ERROR } from './backup-notices';
 
-import { AccentShape } from '../common/widgets';
-
-const FILES = [
-  { name: 'Plan de comidas de 5 semanas', detail: 'Bloques, platos, menús y lista de la compra, con las cantidades del plan base', file: 'plan-de-comidas-5-semanas.pdf', part: 'food' },
-  { name: 'Rutina de 6 días', detail: 'Ejercicios, series y progresión de 6 semanas', file: 'rutina-6-dias.pdf', part: 'training' },
-  { name: 'Plan por bloques Mercadona', detail: 'Primera versión de los bloques, como referencia', file: 'plan-por-bloques-mercadona.pdf', part: 'food' },
-] as const;
-
-export function BaseDocuments() {
-  const access = useAccess();
+/** Cuándo se hizo la última copia completa y cuánto sitio queda para los datos */
+export function BackupStatus({ last }: { last?: number }) {
+  const percent = storagePercent({ ...localStorage });
+  const full = percent >= STORAGE_WARNING;
   return (
-    <Grid container spacing={3}>
-      {FILES.filter((f) => access[f.part]).map((f) => (
-        <Grid key={f.file} size={{ xs: 12, md: 4 }}>
-          <Card sx={{ p: 3, gap: 2, height: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <FileThumbnail file={`/docs/${f.file}`} sx={{ width: 48, height: 48 }} />
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="subtitle1">{f.name}</Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>{f.detail}</Typography>
-            </Box>
-            <Button href={`/docs/${f.file}`} target="_blank" rel="noopener" variant="soft" color="error" startIcon={<Iconify icon="solar:eye-bold" />}>Abrir PDF</Button>
-            <AccentShape color="error" />
-          </Card>
-        </Grid>
-      ))}
-    </Grid>
+    <Stack spacing={2} sx={{ mb: 3 }}>
+      <Typography variant="body2">
+        Última copia completa: <strong>{last ? fDate(toISO(new Date(last))) : 'todavía ninguna'}</strong>
+      </Typography>
+      <div>
+        <Typography variant="body2" sx={{ mb: 1 }}>
+          Espacio usado: <strong>{num(percent)} %</strong> de unos 5 MB
+        </Typography>
+        <LinearProgress variant="determinate" color={full ? 'error' : 'primary'} value={Math.min(100, percent)} aria-label="Espacio usado" sx={{ height: 8 }} />
+        <Typography variant="caption" component="p" sx={{ mt: 1, color: 'text.secondary' }}>
+          Es el tope aproximado del navegador para todas las cuentas que se usen en él. Las fotos y los archivos van aparte y no cuentan.
+        </Typography>
+      </div>
+      {full && (
+        <Alert severity="warning">
+          Queda poco espacio. Cuando se llene, los cambios nuevos no se guardarán. Descarga una copia y borra los clientes que ya no lleves: antes, guarda la copia de cada uno desde su ficha.
+        </Alert>
+      )}
+    </Stack>
   );
 }
 
-type BackupCardProps = { subheader: string; onDownload: () => Promise<void>; onFile: (file: File) => void };
+type BackupCardProps = { subheader: string; onDownload: () => Promise<void>; onFile: (file: File) => void; children?: React.ReactNode };
 
-export function BackupCard({ subheader, onDownload, onFile }: BackupCardProps) {
-  const handleDownload = () => onDownload().catch(() => toast.error('No he podido crear la copia. Si hay muchos archivos, prueba con la de cada cliente.'));
+export function BackupCard({ subheader, onDownload, onFile, children }: BackupCardProps) {
+  const handleDownload = () => onDownload().catch(() => toast.error(BACKUP_ERROR));
   return (
     <Card>
       <CardHeader
@@ -55,6 +57,7 @@ export function BackupCard({ subheader, onDownload, onFile }: BackupCardProps) {
         action={<Button variant="contained" startIcon={<Iconify icon="solar:download-bold" />} onClick={handleDownload}>Descargar copia</Button>}
       />
       <Box sx={{ p: 3 }}>
+        {children}
         <Typography variant="subtitle2" sx={{ mb: 1.5 }}>Restaurar una copia</Typography>
         <Upload accept={{ 'application/json': ['.json'] }} onDrop={([file]: File[]) => file && onFile(file)} />
       </Box>

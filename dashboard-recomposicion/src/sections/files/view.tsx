@@ -7,18 +7,20 @@ import { useState } from 'react';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 
+import { useBackup } from 'src/store/use-backup';
 import { useCoach } from 'src/store/coach-context';
-import { readBackup, cleanMedia, applyClient, downloadAll, restoreMedia } from 'src/store/backup';
+import { readBackup, cleanMedia, applyClient, restoreMedia } from 'src/store/backup';
 
 import { toast } from 'src/components/snackbar';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
-import { BackupCard, BaseDocuments } from './parts';
+import { BackupCard, BackupStatus } from './parts';
 
 /** Archivos y copia de todo el panel */
 export function FilesView() {
-  const { state, update } = useCoach();
+  const { state, restore } = useCoach();
+  const { last, download } = useBackup();
   const [incoming, setIncoming] = useState<{ full: FullBackup } | { single: ClientBackup } | null>(null);
 
   const handleFile = async (file: File) => {
@@ -33,12 +35,12 @@ export function FilesView() {
     const restored = 'full' in incoming ? next.clients : [incoming.single.client];
     try {
       await restoreMedia(restored, 'full' in incoming ? incoming.full : incoming.single);
+      await restore(() => next);
     } catch {
-      toast.error('No caben las fotos o los archivos en este navegador. No he cambiado nada.');
+      toast.error('La copia no cabe en este navegador. No he cambiado nada.');
       return;
     }
     cleanMedia(state.clients, next.clients);
-    update(() => next);
     setIncoming(null);
     toast.success('Copia restaurada');
   };
@@ -53,10 +55,11 @@ export function FilesView() {
   };
 
   return (
-    <Page title="Archivos y copia" description="Documentos del plan base y copia de seguridad de clientes, comidas, rutinas, fotos, archivos, planes, citas y cobros. Cada cliente tiene además la suya en su ficha.">
+    <Page title="Archivos y copia" description="Copia de seguridad de todo el panel: clientes con sus fotos y archivos, planes, citas y cobros. Cada cliente tiene además la suya en su ficha.">
       <Stack spacing={3}>
-        <BaseDocuments />
-        <BackupCard subheader="De momento los datos viven solo en este navegador. Descarga una copia a menudo." onDownload={() => downloadAll(state)} onFile={handleFile} />
+        <BackupCard subheader="De momento los datos viven solo en este navegador. Descarga una copia a menudo." onDownload={download} onFile={handleFile}>
+          <BackupStatus last={last} />
+        </BackupCard>
       </Stack>
       <ConfirmDialog open={!!incoming} onClose={() => setIncoming(null)} title="Restaurar copia" content={content()} action={<Button variant="contained" onClick={handleRestore}>Restaurar</Button>} />
     </Page>

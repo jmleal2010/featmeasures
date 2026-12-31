@@ -15,17 +15,14 @@ import { readBackup, cleanMedia, applyClient, restoreMedia, clientFromFull, down
 import { toast } from 'src/components/snackbar';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
-import { useAccess } from 'src/auth/session';
-
 import { Page } from '../common/ui';
-import { BackupCard, BaseDocuments } from './parts';
+import { BackupCard } from './parts';
 import { IntakeCard } from '../client-files/intake-card';
 import { ClientFilesTable } from '../client-files/files-table';
 
 /** Archivos y copia de un solo cliente */
 export function ClientFilesView() {
-  const { food } = useAccess();
-  const { state, update } = useCoach();
+  const { state, restore } = useCoach();
   const { client } = useProgress();
   const [incoming, setIncoming] = useState<ClientBackup | null>(null);
 
@@ -44,12 +41,12 @@ export function ClientFilesView() {
     if (!incoming) return;
     try {
       await restoreMedia([incoming.client], incoming);
+      await restore((prev) => applyClient(prev, incoming));
     } catch {
-      toast.error('No caben las fotos o los archivos en este navegador. No he cambiado nada.');
+      toast.error('La copia no cabe en este navegador. No he cambiado nada.');
       return;
     }
     cleanMedia([client], [incoming.client]);
-    update((prev) => applyClient(prev, incoming));
     setIncoming(null);
     toast.success(`Copia de ${incoming.client.name} restaurada`);
   };
@@ -57,11 +54,10 @@ export function ClientFilesView() {
   const last = incoming?.client.state?.measurements.at(-1);
 
   return (
-    <Page title="Archivos y copia" description={`Su ficha y sus archivos, los documentos del plan base y la copia de seguridad solo de ${client.name}.${food ? ' Sus cantidades exactas están en su menú semanal.' : ''}`}>
+    <Page title="Archivos y copia" description={`Su ficha, sus archivos y la copia de seguridad solo de ${client.name}.`}>
       <Stack spacing={3}>
         <ClientFilesTable client={client} />
         <IntakeCard client={client} />
-        <BaseDocuments />
         <BackupCard
           subheader="Su ficha y su cuestionario, mediciones, hábitos, comidas, rutinas, fotos, archivos, citas y cobros. Lleva también tus notas privadas: tenlo en cuenta si la compartes."
           onDownload={() => downloadClient(state, client)}

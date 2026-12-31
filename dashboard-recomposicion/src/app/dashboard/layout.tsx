@@ -2,6 +2,7 @@ import { DashboardLayout } from 'src/layouts/dashboard';
 import { CoachProvider } from 'src/store/coach-context';
 
 import { BadgeWatcher } from 'src/sections/badges/badge-watcher';
+import { BackupNotices } from 'src/sections/files/backup-notices';
 import { ReviewWatcher } from 'src/sections/reviews/review-watcher';
 import { ReviewProvider } from 'src/sections/reviews/review-dialog';
 import { ClientPanelProvider } from 'src/sections/clients/client-panel';
@@ -21,7 +22,7 @@ export default function Layout({ children }: Props) {
           <ReviewWatcher />
           <ClientStatusProvider>
             <ClientPanelProvider>
-              <DashboardLayout><ProfileGate>{children}</ProfileGate></DashboardLayout>
+              <DashboardLayout><BackupNotices /><ProfileGate>{children}</ProfileGate></DashboardLayout>
             </ClientPanelProvider>
           </ClientStatusProvider>
         </ReviewProvider>
