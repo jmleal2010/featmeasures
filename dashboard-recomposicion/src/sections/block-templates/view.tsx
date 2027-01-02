@@ -22,8 +22,8 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { num } from 'src/lib/format';
 import { BASE_KCAL } from 'src/lib/nutrition';
 import { useCoach } from 'src/store/coach-context';
-import { newBlock, copyBlock } from 'src/lib/blocks';
 import { DietProvider } from 'src/store/progress-context';
+import { newBlock, copyBlock, blockMacros } from 'src/lib/blocks';
 import { named, GROUPS, createDiet, BASE_MACROS } from 'src/lib/plan';
 
 import { Label } from 'src/components/label';
@@ -34,6 +34,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { AccentShape } from '../common/widgets';
 import { BlockEditor } from '../blocks/block-editor';
+import { MacroSummary } from '../common/macro-summary';
 import { ApplyBlockDialog } from '../blocks/apply-dialog';
 import { Page, GroupDot, MissingNote } from '../common/ui';
 import { blockNamed, BlockFields } from '../blocks/block-form';
@@ -46,6 +47,7 @@ export function BlockTemplatesView() {
   const [editing, setEditing] = useState<BlockTemplate | null>(null);
   const [deleting, setDeleting] = useState<BlockTemplate | null>(null);
   const [applying, setApplying] = useState<BlockTemplate | null>(null);
+  const diet = useMemo(() => createDiet({ foods: state.foods }), [state.foods]);
   const create = () => setEditing(newBlock());
   const isNew = !!editing && !state.blocks.some((b) => b.id === editing.id);
 
@@ -78,6 +80,10 @@ export function BlockTemplatesView() {
               <div>
                 <Typography variant="h5" component="h2" sx={{ overflowWrap: 'anywhere' }}>{b.name}</Typography>
                 <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary', overflowWrap: 'anywhere' }}>{[b.when, b.description].filter(Boolean).join('. ')}</Typography>
+              </div>
+              <div>
+                <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>De media, según lo que se elija</Typography>
+                <MacroSummary macros={blockMacros(b, diet)} />
               </div>
               <Divider sx={{ borderStyle: 'dashed' }} />
               <Box component="ul" sx={{ p: 0, m: 0, gap: 1.5, flexGrow: 1, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
@@ -159,6 +165,10 @@ function TemplateForm({ block, isNew, onSave, onClose }: DialogProps & { block: 
             </Alert>
           )}
           {!isNew && <Alert severity="info" variant="outlined">Los clientes que ya la tienen conservan su copia como está.</Alert>}
+          <div>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>La comida, de media según lo que se elija</Typography>
+            <MacroSummary macros={blockMacros(draft, diet)} />
+          </div>
           <div><BlockEditor block={draft} onSave={setDraft} /></div>
         </Box>
       </DialogContent>
