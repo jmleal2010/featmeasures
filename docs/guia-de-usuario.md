@@ -981,7 +981,7 @@ Elige quién la recibe y desde cuándo.
 
 ### Comidas
 
-Tus comidas tipo, con sus grupos, opciones y platos.
+Tus comidas tipo, con sus grupos, opciones y platos. Cada una enseña sus kcal y macros de media: cambian un poco según las opciones que se elijan, y las del cliente salen de su objetivo.
 
 *[Captura en el PDF: Plantillas de comidas]*
 

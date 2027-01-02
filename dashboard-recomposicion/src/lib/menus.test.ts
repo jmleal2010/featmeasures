@@ -167,3 +167,11 @@ test('otra con más o menos kcal mantiene la proporción de los macros', () => {
     assert.ok(Math.abs((6 * kcal(next.goals!.training) + kcal(next.goals!.rest)) / 7 - goal) < 1); // descansa los domingos
   });
 });
+
+test('los macros de una comida: la media de cada grupo por las opciones que se eligen', async () => {
+  const { blockMacros, newBlock } = await import('./blocks.ts');
+  const diet = createDiet();
+  const option = (grams: number): [string, number][] => [['pol', grams]];
+  const block = { ...newBlock(), groups: [{ type: 'P' as const, pick: 2, options: [option(100), option(200), []] }, { type: 'H' as const, pick: 1, options: [] }] };
+  assert.ok(Math.abs(blockMacros(block, diet).p - diet.portionMacros(option(300)).p) < 1e-9);
+});
