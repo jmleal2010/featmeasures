@@ -26,12 +26,14 @@ export const putMenu = (menus: MenuTemplate[] = [], menu: MenuTemplate) =>
 const anonymous = (food: Food): Food =>
   food.allergens?.note ? { ...food, allergens: { ...food.allergens, note: '', checked: false } } : food;
 
-/** Las cinco semanas de un cliente, con los bloques y alimentos que usan. Cada día conserva con qué objetivo se escribió. */
+/** Las semanas de un cliente, con los bloques y alimentos que usan. Cada día conserva con qué objetivo se escribió. */
 export function menuOf(diet: Diet): CustomDiet {
-  const used = diet.blocks.filter((b) => diet.usesBlock(b.id));
+  // Solo las de las semanas que se copian
+  const used = diet.blocks.filter((b) => diet.weeks.flat().some((d) => d.meals.some((m) => m.block === b.id)));
   return structuredClone({
     foods: Object.fromEntries(menuFoods(diet).map((key) => [key, anonymous(diet.foods[key])])),
     ...(used.length && { blocks: used }),
+    ...(diet.weeks.length < PLAN.weeks.length && { cycle: diet.weeks.length }),
     days: Object.fromEntries(diet.weeks.flatMap((week, w) => week.map((day, d) => [dayKey(w, d), day]))),
   });
 }
@@ -52,19 +54,17 @@ export const setMenuDays = (custom: CustomDiet, diet: Diet, days: Record<string,
   menuOf(createDiet({
     foods: diet.foods,
     blocks: diet.blocks,
+    cycle: diet.weeks.length,
     days: { ...custom.days, ...Object.fromEntries(Object.entries(days).map(([key, day]) => [key, { ...day, delta: NO_DELTA }])) },
   }));
 
 type MenuDay = { rest: boolean; meals: PlanDay['meals'] };
 
-const everyDay = (fn: (week: number, day: number) => MenuDay) =>
-  Object.fromEntries(PLAN.weeks.flatMap((week, w) => week.map((_, d) => [dayKey(w, d), fn(w, d)])));
-
 /** Plantilla con el menú que se ve: cada día con las cantidades que tiene ahora */
-export const menuFrom = (diet: Diet, weeks: MenuDay[][]) => setMenuDays({}, diet, everyDay((w, d) => ({ rest: weeks[w][d].rest, meals: weeks[w][d].meals })));
+export const menuFrom = (diet: Diet, weeks: MenuDay[][]) => setMenuDays({}, diet, Object.fromEntries(weeks.flatMap((week, w) => week.map(({ rest, meals }, d) => [dayKey(w, d), { rest, meals }]))));
 
 /** Para empezar de cero: los días están, pero sin comidas */
-export const emptyMenu = (): CustomDiet => ({ foods: {}, days: everyDay(() => ({ rest: false, meals: [] })) });
+export const emptyMenu = (): CustomDiet => ({ foods: {}, days: Object.fromEntries(PLAN.weeks.flatMap((week, w) => week.map((_, d) => [dayKey(w, d), { rest: false, meals: [] }]))) });
 
 /** Todos los días de la plantilla que tienen algo */
 export const filledDays = (diet: Diet) => diet.weeks.flatMap((_, week) => menuWeek(diet, week)).filter((d) => d.meals.length);
@@ -115,7 +115,7 @@ const baseOf = (block: Block) => block.base ?? PLAN.blocks.find((b) => b.id === 
 
 /** Lo que hace distinto a un bloque, sin su nombre ni de dónde se copió */
 const content = (b: Block) =>
-  JSON.stringify([baseOf(b), !!b.fixed, b.delta && [b.delta.p, b.delta.c, b.delta.f], b.when, b.groups.map((g) => [g.type, g.pick, g.options]), b.dishes.map((d) => [d.name, d.items, d.tip])]);
+  JSON.stringify([baseOf(b), !!b.fixed, b.delta && [b.delta.p, b.delta.c, b.delta.f], b.when, b.groups.map((g) => [g.type, g.pick, g.options]), b.dishes.map((d) => [d.name, d.items, d.tip, d.minutes])]);
 
 /**
  * Pone el menú de una plantilla en lugar del que tiene el cliente. Sus alimentos y bloques se quedan como están:
@@ -159,11 +159,13 @@ export function applyMenu(custom: CustomDiet, diet: Diet, template: Diet, dayOn:
       if (!source.meals.length) return [];
       const { goal, delta } = dayOn(d, source.rest);
       const meals = template.fitMeals(source.meals, goal);
-      return [[dayKey(w, d), { rest: source.rest, delta, meals: meals.map((m) => ({ ...m, block: ids.get(m.block) ?? m.block, items: m.items.map((i) => ({ ...i, foods: portions(i.foods) })) })) }]];
+      return [[dayKey(w, d), { rest: source.rest, delta, ...template.dayGoal(source.meals, goal), meals: meals.map((m) => ({ ...m, block: ids.get(m.block) ?? m.block, items: m.items.map((i) => ({ ...i, foods: portions(i.foods) })) })) }]];
     })
   );
+  const { cycle: _, ...kept } = custom;
   return structuredClone({
-    ...custom,
+    ...kept,
+    ...(template.weeks.length < PLAN.weeks.length && { cycle: template.weeks.length }),
     ...(Object.keys(foods).length && { foods: { ...diet.foods, ...foods } }),
     ...(blocks.length && { blocks: [...diet.blocks, ...blocks] }),
     days: { ...custom.days, ...Object.fromEntries(days) },

@@ -77,7 +77,7 @@ const List = ({ sx, ...other }: BoxProps<'ul'>) => (
 function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) {
   const { state, target, diet } = useProgress();
   const today = toISO(new Date());
-  const list = weeks.map((week) => ({ week, start: weekStart(state.planStart, week, today), days: adaptedWeek(state, target, diet, week) }));
+  const list = weeks.map((week) => ({ week, start: weekStart(state.planStart, week, today, diet.weeks.length), days: adaptedWeek(state, target, diet, week) }));
   const meals: Meals = list.flatMap(({ days }) => days.flatMap((d) => d.meals));
   // Un bloque puede llevar otras cantidades según el día: cada versión sale aparte, con su letra en el menú
   const names = new Map<string, string>();
@@ -111,7 +111,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
         <section key={week} data-page>
           <Heading>Semana {week + 1}</Heading>
           <Hint>
-            Del {fDate(start)} al {fDate(addDays(start, 6))}. El menú se repite cada {diet.weeks.length} semanas.
+            Del {fDate(start)} al {fDate(addDays(start, 6))}. El menú se repite cada {diet.weeks.length === 1 ? 'semana' : `${diet.weeks.length} semanas`}.
             {parts.menu && ' Pesa el arroz, la pasta y la avena en seco; la carne y el pescado, en crudo.'}
           </Hint>
           {parts.menu && days.map((day, i) => (
@@ -167,7 +167,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
                 <Box sx={{ pt: 0.75, borderTop: LINE }}>
                   <Typography variant="subtitle2" component="h5" sx={{ breakAfter: 'avoid' }}>Ideas de platos</Typography>
                   {block.dishes.map((dish, i) => (
-                    <Typography key={i} variant="body2" sx={{ mt: 0.5, ...WHOLE }}><strong>{dish.name}:</strong> {dish.items.map(diet.portionLabel).join(', ')}.{dish.tip && ` ${dish.tip}`}</Typography>
+                    <Typography key={i} variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line', ...WHOLE }}><strong>{dish.name}{dish.minutes && ` (${dish.minutes} min)`}:</strong> {dish.items.map(diet.portionLabel).join(', ')}.{dish.tip && ` ${dish.tip}`}</Typography>
                   ))}
                 </Box>
               )}

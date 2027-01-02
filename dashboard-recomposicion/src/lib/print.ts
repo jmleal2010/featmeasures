@@ -5,12 +5,11 @@ import { SET_TYPES, setTypesOf } from './progression.ts';
 
 /** Textos y fechas del documento que se entrega al cliente. */
 
-const CYCLE = 35; // cinco semanas
-
 /** Lunes en que toca una semana del menú: la que está en curso o la próxima vez que vuelva. */
-export function weekStart(planStart: string, week: number, today: string) {
+export function weekStart(planStart: string, week: number, today: string, weeks = 5) {
+  const cycle = weeks * 7;
   const first = addDays(planStart, week * 7);
-  return addDays(first, Math.max(0, Math.ceil((daysBetween(first, today) - 6) / CYCLE)) * CYCLE);
+  return addDays(first, Math.max(0, Math.ceil((daysBetween(first, today) - 6) / cycle)) * cycle);
 }
 
 /** «1 calentamiento, 2 normales, 1 dropset», en el orden en que se hacen. Vacío si todas son normales. */

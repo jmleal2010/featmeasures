@@ -96,17 +96,20 @@ export function WeekCard({ days, title, subheader, goals, action, onDay, onMeal 
   );
 }
 
-type DayProps = { title: string; subheader: string; meals: Meal[]; goal?: Macros; /** Solo en una plantilla: el cliente ya tiene sus días */ onRest?: (rest: boolean) => void; rest?: boolean; onMeal: (meal: number) => void; onCopy: () => void; onReset?: () => void };
+type DayProps = { title: string; subheader: string; meals: Meal[]; goal?: Macros; /** Solo en una plantilla: el cliente ya tiene sus días */ onRest?: (rest: boolean) => void; rest?: boolean; onMeal: (meal: number) => void; onCopy: () => void; onReset?: () => void; /** Lleva las cantidades del día a su objetivo */ onFit?: () => void };
 
 /** Un día con sus cantidades. `onMeal(-1)` añade una comida. */
-export function DayCard({ title, subheader, meals, goal, rest, onRest, onMeal, onCopy, onReset }: DayProps) {
+export function DayCard({ title, subheader, meals, goal, rest, onRest, onMeal, onCopy, onReset, onFit }: DayProps) {
   const diet = useDiet();
+  const total = kcal(sumMacros(meals.map(diet.mealMacros)));
+  const off = !!goal && total > 0 && Math.abs(total / kcal(goal) - 1) > 0.03;
   return (
     <Card>
       <CardHeader title={title} subheader={subheader} />
       <Box sx={{ px: 3, pt: 2, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
         <Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => onMeal(-1)}>Añadir comida</Button>
         <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={onCopy}>Copiar a otros días</Button>
+        {onFit && off && <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:settings-bold" />} onClick={onFit}>Ajustar al objetivo</Button>}
         {onReset && <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:restart-bold" />} onClick={onReset}>Volver al original</Button>}
       </Box>
       {onRest && <FormControlLabel label="Día de descanso" control={<Switch checked={!!rest} onChange={(e) => onRest(e.target.checked)} />} sx={{ px: 3, pt: 2, m: 0 }} />}

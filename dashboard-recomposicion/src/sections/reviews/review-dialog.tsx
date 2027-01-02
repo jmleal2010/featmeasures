@@ -27,7 +27,7 @@ import { capital } from 'src/lib/food';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { useCoach } from 'src/store/coach-context';
 import { isTracked, logChanges } from 'src/lib/coach';
-import { dayDelta, trainsOn, createDiet } from 'src/lib/plan';
+import { dayMeals, trainsOn, createDiet } from 'src/lib/plan';
 import { num, fDate, toISO, signed, daysBetween } from 'src/lib/format';
 import { approve, LOW_KCAL, reviewOf, keepAsIs, targetsWith, pendingReviews } from 'src/lib/review';
 
@@ -181,11 +181,11 @@ function Preview({ client: { state }, current, next }: PreviewProps) {
   const diet = useMemo(() => createDiet(state.diet), [state.diet]);
   const today = daysBetween(state.planStart, toISO(new Date()));
   const [day, setDay] = useState(today >= 0 ? today % 7 : 0);
-  const week = today >= 0 ? Math.floor((today % 35) / 7) : 0;
+  const week = today >= 0 ? Math.floor(today / 7) % diet.weeks.length : 0;
   const [before, after] = [targetsWith(state, current), targetsWith(state, next)];
 
   const planned = diet.weeks[week][day];
-  const mealsFor = (target: typeof before) => diet.adaptMeals(planned.meals, dayDelta(target, planned.rest, !trainsOn(state, day)), planned.delta);
+  const mealsFor = (target: typeof before) => dayMeals(diet, target, planned, !trainsOn(state, day));
   const [mealsNow, mealsNext] = [mealsFor(before), mealsFor(after)];
   const gramsOf = (meal: (typeof mealsNow)[number]) => {
     const total = new Map<string, number>();

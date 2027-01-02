@@ -42,7 +42,7 @@ export function MenuTemplatesView() {
   return (
     <Page
       title="Plantillas de menú"
-      description="Menús de cinco semanas para usar con cualquier cliente. Abre una para ver y cambiar sus comidas."
+      description="Menús semanales para usar con cualquier cliente. Abre una para ver y cambiar sus comidas."
       action={create}
     >
       {menus.length ? (
@@ -58,11 +58,11 @@ export function MenuTemplatesView() {
 }
 
 function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mode: Mode) => void; canApply: boolean }) {
-  const { diet, sample, macros, empty } = useMemo(() => {
+  const { diet, sample, macros, empty, total } = useMemo(() => {
     const own = createDiet(menu.diet);
     const days = own.weeks.flatMap((_, week) => menuWeek(own, week));
     const filled = days.filter((d) => d.meals.length);
-    return { diet: own, sample: days.findIndex((d) => d.meals.length), macros: meanMacros(filled.map((d) => sumMacros(d.meals.map(own.mealMacros)))), empty: days.length - filled.length };
+    return { diet: own, sample: days.findIndex((d) => d.meals.length), macros: meanMacros(filled.map((d) => sumMacros(d.meals.map(own.mealMacros)))), empty: days.length - filled.length, total: days.length };
   }, [menu]);
   const meals = sample < 0 ? [] : menuWeek(diet, Math.floor(sample / 7))[sample % 7].meals;
 
@@ -75,7 +75,7 @@ function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mod
       </Box>
       {menu.description && <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>{menu.description}</Typography>}
       <MacroSummary macros={macros} />
-      {empty > 0 && <div><Label color="warning">{empty === 35 ? 'Sin comidas todavía' : `${empty} de 35 días sin comidas`}</Label></div>}
+      {empty > 0 && <div><Label color="warning">{empty === total ? 'Sin comidas todavía' : `${empty} de ${total} días sin comidas`}</Label></div>}
       <Box sx={{ flexGrow: 1 }}>
         {!!meals.length && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{WEEKDAYS[sample % 7]} de la semana {Math.floor(sample / 7) + 1}</Typography>}
         <Box component="ul" sx={{ p: 0, m: 0, mt: 0.5, gap: 0.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
@@ -85,7 +85,7 @@ function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mod
         </Box>
       </Box>
       <Button fullWidth size="large" variant="contained" color="inherit" component={RouterLink} href={paths.menu(menu.id)} aria-label={`Ver y cambiar ${menu.name}`}>Ver y cambiar</Button>
-      <Button fullWidth size="large" variant="outlined" color="inherit" disabled={!canApply || empty === 35} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => onMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
+      <Button fullWidth size="large" variant="outlined" color="inherit" disabled={!canApply || empty === total} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => onMode({ kind: 'apply', menu })}>Aplicar a clientes</Button>
     </Card>
   );
 }

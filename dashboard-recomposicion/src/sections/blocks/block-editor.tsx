@@ -100,7 +100,7 @@ export function BlockEditor({ block, onSave: save }: { block: Block; onSave: (bl
             <Stack component="ul" spacing={0.75} sx={{ p: 0, m: 0, mt: 1.5, listStyle: 'none' }}>
               {dish.items.map((item) => <FoodRow key={item[0]} foods={[item]} />)}
             </Stack>
-            {dish.tip && <Typography variant="body2" sx={{ mt: 2, p: 1.5, borderRadius: 1, color: 'text.secondary', bgcolor: 'background.neutral' }}>{dish.tip}</Typography>}
+            {(dish.tip || dish.minutes) && <Typography variant="body2" sx={{ whiteSpace: 'pre-line', mt: 2, p: 1.5, borderRadius: 1, color: 'text.secondary', bgcolor: 'background.neutral' }}>{dish.minutes && <strong>{dish.minutes} min. </strong>}{dish.tip}</Typography>}
             <AccentShape color="primary" />
           </Card>
         ))}
@@ -138,6 +138,7 @@ export function BlockEditor({ block, onSave: save }: { block: Block; onSave: (bl
             title={editing.index === null ? 'Nuevo plato' : 'Editar plato'}
             name={editing.index === null ? '' : block.dishes[editing.index].name}
             tip={editing.index === null ? '' : block.dishes[editing.index].tip}
+            minutes={editing.index === null ? undefined : block.dishes[editing.index].minutes}
             foods={editing.index === null ? [] : block.dishes[editing.index].items}
             onClose={() => setEditing(null)}
             onSave={(dish) => save({ ...block, dishes: editing.index === null ? [...block.dishes, dish] : block.dishes.map((d, i) => (i === editing.index ? dish : d)) })}
@@ -183,6 +184,7 @@ type FoodsFormProps = {
   dish?: boolean;
   name?: string;
   tip?: string;
+  minutes?: number;
   foods: Block['dishes'][number]['items'];
   onSave: (dish: Block['dishes'][number]) => void;
   onDelete?: () => void;
@@ -192,19 +194,22 @@ type FoodsFormProps = {
 function FoodsForm({ title, dish, foods, onSave, onDelete, onClose, ...initial }: FoodsFormProps) {
   const [name, setName] = useState(initial.name ?? '');
   const [tip, setTip] = useState(initial.tip ?? '');
+  const [minutes, setMinutes] = useState(String(initial.minutes ?? ''));
+  const badMinutes = !!minutes && !(/^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 600);
   const [rows, setRows] = useState(foods.length ? toRows(foods) : [newRow()]);
   const { blocked, notice } = useAvoidCheck({ diet: useDiet(), avoid: useCurrentClient()?.avoid, foods: addedFoods(rows, foods.map(([key]) => key)) });
-  const ready = !blocked && rowsReady(rows) && (!dish || !!name.trim());
+  const ready = !blocked && !badMinutes && rowsReady(rows) && (!dish || !!name.trim());
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {notice}
-          <MissingNote text={(dish && !name.trim() && 'ponle un nombre') || (!rowsReady(rows) && 'elige cada alimento, sin repetir, y pon sus gramos')} />
+          <MissingNote text={(dish && !name.trim() && 'ponle un nombre') || (!rowsReady(rows) && 'elige cada alimento, sin repetir, y pon sus gramos') || (badMinutes && 'pon los minutos sin decimales, de 1 a 600')} />
           {dish && <TextField label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />}
           <PortionEditor rows={rows} onChange={setRows} />
-          {dish && <TextField label="Preparación (opcional)" multiline minRows={2} value={tip} onChange={(e) => setTip(e.target.value)} slotProps={{ htmlInput: { maxLength: 400 } }} />}
+          {dish && <TextField label="Minutos (opcional)" value={minutes} onChange={(e) => setMinutes(e.target.value.trim())} sx={{ maxWidth: 200 }} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }} />}
+          {dish && <TextField label="Receta (opcional)" placeholder={'1. Cuece el arroz…\n2. Saltea el pollo…'} multiline minRows={4} value={tip} onChange={(e) => setTip(e.target.value)} slotProps={{ htmlInput: { maxLength: 2000 } }} />}
         </Box>
       </DialogContent>
       <DialogActions>
@@ -213,7 +218,7 @@ function FoodsForm({ title, dish, foods, onSave, onDelete, onClose, ...initial }
         )}
         <Box sx={{ flexGrow: 1 }} />
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
-        <Button variant="contained" disabled={!ready} onClick={() => { onSave({ name: name.trim(), tip: tip.trim(), items: toPortions(rows) }); onClose(); toast.success('Guardado'); }}>Guardar</Button>
+        <Button variant="contained" disabled={!ready} onClick={() => { onSave({ name: name.trim(), tip: tip.trim(), items: toPortions(rows), ...(minutes && { minutes: Number(minutes) }) }); onClose(); toast.success('Guardado'); }}>Guardar</Button>
       </DialogActions>
     </>
   );

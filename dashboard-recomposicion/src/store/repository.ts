@@ -78,7 +78,7 @@ const blockSchema = z.object({
   name: z.string(),
   when: z.string(),
   groups: z.array(z.object({ type: group, pick: z.number(), options: z.array(portions) })),
-  dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string() })),
+  dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string(), minutes: z.number().int().min(1).max(600).optional() })),
 });
 
 const dietSchema = z
@@ -91,6 +91,7 @@ const dietSchema = z
         z.object({
           rest: z.boolean(),
           delta: macros.optional(),
+          goal: macros.optional(),
           meals: z.array(
             z.object({
               block: z.string(),
@@ -101,6 +102,7 @@ const dietSchema = z
         })
       )
       .optional(),
+    cycle: z.number().int().min(1).max(5).optional(),
   })
   .refine((diet) => {
     const foods = diet.foods ?? PLAN.foods;

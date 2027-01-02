@@ -1,5 +1,6 @@
 'use client';
 
+import type { Diet } from 'src/lib/plan';
 import type { Macros } from 'src/types/progress';
 import type { TrackedClient } from 'src/types/coach';
 import type { DayGoals, MenuTemplate } from 'src/types/plan';
@@ -10,6 +11,7 @@ import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
+import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
@@ -25,7 +27,7 @@ import { useCoach } from 'src/store/coach-context';
 import { kcal, sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
 import { menuWeight, targetsWith } from 'src/lib/review';
-import { dayDelta, trainsOn, createDiet, adaptedWeek } from 'src/lib/plan';
+import { PLAN, dayDelta, trainsOn, createDiet, adaptedWeek } from 'src/lib/plan';
 import { goalOn, goalsOf, putMenu, menuFrom, applyMenu, menuFoods, filledDays, meanMacros, scaleMacros } from 'src/lib/menus';
 
 import { toast } from 'src/components/snackbar';
@@ -74,7 +76,7 @@ function Menus({ onClose }: { onClose: () => void }) {
     <>
       <DialogTitle>Plantillas de menú</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>Menús de cinco semanas para usar con cualquier cliente. Cada uno recibe su copia, con las cantidades de su objetivo.</Typography>
+        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>Menús semanales para usar con cualquier cliente. Cada uno recibe su copia, con las cantidades de su objetivo.</Typography>
         <Box component="ul" sx={{ p: 0, m: 0, gap: 1.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
           {menus.map((menu) => (
             <Box component="li" key={menu.id} sx={{ p: 2, gap: 1, display: 'flex', flexWrap: 'wrap', borderRadius: 1.5, alignItems: 'center', bgcolor: 'background.neutral' }}>
@@ -138,12 +140,15 @@ export function clientMenu({ state }: TrackedClient): MenuTemplate {
 
 type FormProps = { menu: MenuTemplate; isNew: boolean; onSave: (menu: MenuTemplate) => void; onBack: () => void };
 
+const withCycle = ({ cycle: _, ...diet }: MenuTemplate['diet'], cycle: number) => (cycle < PLAN.weeks.length ? { ...diet, cycle } : diet);
+
 const whole = (text: string) => (/^\d+$/.test(text) ? Number(text) : NaN);
 const splitOf = (m: Macros) => ({ p: String(Math.round((m.p * 400) / kcal(m))), f: String(Math.round((m.f * 900) / kcal(m))) });
 
 export function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
   const goals = useMemo(() => goalsOf(menu, createDiet(menu.diet)), [menu]);
   const [name, setName] = useState(menu.name);
+  const [cycle, setCycle] = useState(menu.diet.cycle ?? PLAN.weeks.length);
   const [description, setDescription] = useState(menu.description ?? '');
   const initial = goals ? { training: String(Math.round(kcal(goals.training))), rest: String(Math.round(kcal(goals.rest))), ...splitOf(goals.training) } : { training: '', rest: '', p: '30', f: '25' };
   const [goal, setGoal] = useState(initial);
@@ -171,9 +176,12 @@ export function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           <MissingNote text={(!name.trim() && 'ponle un nombre') || (badGoal && 'revisa el objetivo: entre 500 y 10.000 kcal, y proteína y grasas que no pasen del 100 %')} />
-          {fromClient && <Alert severity="info">Se guardan las cinco semanas, con sus comidas y alimentos. No lleva el nombre del cliente, sus notas ni sus alergias, pero revisa que no estén escritos en el nombre de una comida o un plato.</Alert>}
+          {fromClient && <Alert severity="info">Se guardan todas sus semanas, con sus comidas y alimentos. No lleva el nombre del cliente, sus notas ni sus alergias, pero revisa que no estén escritos en el nombre de una comida o un plato.</Alert>}
           <TextField autoFocus label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
           <TextField label="Descripción (opcional)" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
+          <TextField select label="Se repite cada" value={cycle} onChange={(e) => setCycle(Number(e.target.value))} helperText="Las semanas que dejes fuera no se borran">
+            {PLAN.weeks.map((_, i) => <MenuItem key={i} value={i + 1}>{i ? `${i + 1} semanas` : 'Semana'}</MenuItem>)}
+          </TextField>
           <div>
             <Typography variant="subtitle2">Objetivo (opcional)</Typography>
             <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>Te avisa si un día se pasa o se queda corto en más de un 10 %. No impide guardar nada.</Typography>
@@ -188,23 +196,25 @@ export function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onBack}>Volver</Button>
-        <Button variant="contained" disabled={!name.trim() || badGoal} onClick={() => onSave({ ...menu, name: name.trim(), description: description.trim() || undefined, goals: nextGoals() })}>Guardar</Button>
+        <Button variant="contained" disabled={!name.trim() || badGoal} onClick={() => onSave({ ...menu, name: name.trim(), description: description.trim() || undefined, goals: nextGoals(), diet: withCycle(menu.diet, cycle) })}>Guardar</Button>
       </DialogActions>
     </>
   );
 }
 
+/** La dieta de un cliente con el menú de una plantilla, en las cantidades de su objetivo */
+export function menuForClient(state: TrackedClient['state'], template: Diet) {
+  const target = targetsWith(state, { weight: menuWeight(state), adjustment: state.adjustment });
+  return applyMenu(state.diet ?? {}, createDiet(state.diet), template, (day, asRest) => {
+    const rest = !trainsOn(state, day);
+    return { goal: goalOn(target, rest), delta: dayDelta(target, asRest, rest) };
+  });
+}
+
 export function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBack: () => void; onClose: () => void }) {
-  const { client, state, target, diet, updateDiet } = useProgress();
+  const { client, state, target, updateDiet } = useProgress();
   const template = useMemo(() => createDiet(menu.diet), [menu]);
-  const custom = useMemo(
-    () =>
-      applyMenu(state.diet ?? {}, diet, template, (day, asRest) => {
-        const rest = !trainsOn(state, day);
-        return { goal: goalOn(target, rest), delta: dayDelta(target, asRest, rest) };
-      }),
-    [state, target, diet, template]
-  );
+  const custom = useMemo(() => menuForClient(state, template), [state, template]);
   const next = useMemo(() => createDiet(custom), [custom]);
   const { blocked, notice } = useAvoidCheck({ diet: next, avoid: client.avoid, foods: menuFoods(next) });
   const days = next.weeks.flatMap((_, week) => adaptedWeek(state, target, next, week));
@@ -219,7 +229,7 @@ export function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBac
         <Box sx={{ gap: 2, display: 'flex', flexDirection: 'column' }}>
           {notice}
           <Alert severity="warning">
-            {filled ? `Sustituye ${empty ? `${filled} de los ${days.length} días` : 'las cinco semanas'} del menú de ${client.name}. Si quieres conservar el que tiene, guárdalo antes como plantilla. Sus alimentos y comidas no se borran.` : 'Esta plantilla está vacía: ponle alguna comida antes de aplicarla.'}
+            {filled ? `Sustituye ${empty ? `${filled} de los ${days.length} días` : 'todos los días'} del menú de ${client.name}. Si quieres conservar el que tiene, guárdalo antes como plantilla. Sus alimentos y comidas no se borran.` : 'Esta plantilla está vacía: ponle alguna comida antes de aplicarla.'}
           </Alert>
           {filled > 0 && empty > 0 && <Alert severity="info">{empty === 1 ? 'Hay un día sin comidas' : `Hay ${empty} días sin comidas`} en la plantilla: ahí se queda lo que {client.name} ya tiene.</Alert>}
           {filled > 0 && (

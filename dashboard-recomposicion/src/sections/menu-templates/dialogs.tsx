@@ -19,18 +19,22 @@ import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
 import { num } from 'src/lib/format';
-import { createDiet } from 'src/lib/plan';
-import { newId, isTracked } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
 import { kcal, sumMacros } from 'src/lib/nutrition';
+import { createDiet, adaptedWeek } from 'src/lib/plan';
+import { menuWeight, targetsWith } from 'src/lib/review';
+import { newId, isTracked, logChanges } from 'src/lib/coach';
 import { ProgressProvider } from 'src/store/progress-context';
-import { menuOf, putMenu, emptyMenu, menuGoals, scaleMenu, filledDays, meanMacros } from 'src/lib/menus';
+import { menuOf, putMenu, menuFoods, emptyMenu, menuGoals, scaleMenu, filledDays, meanMacros } from 'src/lib/menus';
 
+import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 
 import { MissingNote } from '../common/ui';
+import { sortConflicts } from '../foods/allergens';
+import { ClientsField } from '../common/clients-field';
 import { MacroSummary } from '../common/macro-summary';
-import { MenuForm, ApplyMenu, clientMenu, DeleteMenu } from '../plan/menus-dialog';
+import { MenuForm, ApplyMenu, clientMenu, DeleteMenu, menuForClient } from '../plan/menus-dialog';
 
 // ----------------------------------------------------------------------
 
@@ -51,6 +55,7 @@ function Content({ mode, onMode }: { mode: NonNullable<Mode>; onMode: (mode: Mod
   const router = useRouter();
   const { state, update } = useCoach();
   const [clientId, setClientId] = useState('');
+  const [several, setSeveral] = useState(false);
   const clients = state.clients.filter(isTracked);
   const client = clients.find((c) => c.id === clientId);
   const close = () => onMode(null);
@@ -67,6 +72,7 @@ function Content({ mode, onMode }: { mode: NonNullable<Mode>; onMode: (mode: Mod
   }
   if (mode.kind === 'scale') return <ScaleForm menu={mode.menu} onNext={(menu) => onMode({ kind: 'edit', menu })} onBack={close} />;
   if (mode.kind === 'delete') return <DeleteMenu menu={mode.menu} onBack={close} />;
+  if (mode.kind === 'apply' && several) return <ApplyToMany menu={mode.menu} onBack={() => setSeveral(false)} onClose={close} />;
   if (mode.kind === 'apply' && client) return <ProgressProvider client={client}><ApplyMenu menu={mode.menu} onBack={() => setClientId('')} onClose={close} /></ProgressProvider>;
 
   const isNew = mode.kind === 'new';
@@ -88,7 +94,64 @@ function Content({ mode, onMode }: { mode: NonNullable<Mode>; onMode: (mode: Mod
           {clients.map((c) => <MenuItem key={c.id} value={c.id}>{isNew ? `Menú de ${c.name}` : c.name}</MenuItem>)}
         </TextField>
       </DialogContent>
-      <DialogActions><Button variant="outlined" color="inherit" onClick={close}>Cancelar</Button></DialogActions>
+      <DialogActions>
+        {!isNew && clients.length > 1 && <Button color="inherit" onClick={() => setSeveral(true)}>A varios a la vez</Button>}
+        <Button variant="outlined" color="inherit" onClick={close}>Cancelar</Button>
+      </DialogActions>
+    </>
+  );
+}
+
+/** La misma plantilla a varios. Quien tenga algo que revisar por alergias o gustos se queda fuera: eso se mira uno a uno. */
+function ApplyToMany({ menu, onBack, onClose }: { menu: MenuTemplate; onBack: () => void; onClose: () => void }) {
+  const { state, updateClient } = useCoach();
+  const clients = state.clients.filter(isTracked);
+  const [ids, setIds] = useState<string[]>([]);
+  const chosen = clients.filter((c) => ids.includes(c.id));
+  const template = useMemo(() => createDiet(menu.diet), [menu]);
+  const list = chosen.map((client) => {
+    const custom = menuForClient(client.state, template);
+    const diet = createDiet(custom);
+    const { clear, unchecked } = sortConflicts(diet, menuFoods(diet), client.avoid);
+    const target = targetsWith(client.state, { weight: menuWeight(client.state), adjustment: client.state.adjustment });
+    const days = diet.weeks.flatMap((_, week) => adaptedWeek(client.state, target, diet, week));
+    return { client, custom, conflict: clear.length + unchecked.length > 0, average: kcal(meanMacros(days.map((d) => sumMacros(d.meals.map(diet.mealMacros))))) };
+  });
+  const ready = list.filter((l) => !l.conflict);
+  return (
+    <>
+      <DialogTitle>Aplicar «{menu.name}» a varios</DialogTitle>
+      <DialogContent>
+        <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          <Alert severity="warning">Sustituye el menú de cada uno por esta plantilla, con las cantidades de su objetivo. Si quieres conservar alguno, guárdalo antes como plantilla.</Alert>
+          <ClientsField clients={clients} value={chosen} onChange={setIds} />
+          {!!list.length && (
+            <Box component="ul" sx={{ p: 0, m: 0, gap: 1.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
+              {list.map(({ client, conflict, average }) => (
+                <Box component="li" key={client.id} sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', typography: 'body2' }}>
+                  <Box component="span" sx={{ flexGrow: 1 }}>{client.name}</Box>
+                  {conflict ? <Label color="error">Se queda fuera: revisa sus alergias y gustos</Label> : <span>{num(average)} kcal de media</span>}
+                </Box>
+              ))}
+            </Box>
+          )}
+          {ready.some((l) => !l.client.avoid) && <Alert severity="info">Sin alergias apuntadas: {ready.filter((l) => !l.client.avoid).map((l) => l.client.name).join(', ')}. Compruébalo antes de darles el menú.</Alert>}
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button variant="outlined" color="inherit" onClick={onBack}>Volver</Button>
+        <Button
+          variant="contained"
+          disabled={!ready.length}
+          onClick={() => {
+            ready.forEach(({ client, custom }) => updateClient(client.id, (c) => (isTracked(c) ? logChanges(c, { ...c.state, diet: custom }) : c)));
+            toast.success(`Menú sustituido a ${ready.length} ${ready.length === 1 ? 'cliente' : 'clientes'}`);
+            onClose();
+          }}
+        >
+          Sustituir {ready.length || ''} {ready.length === 1 ? 'menú' : 'menús'}
+        </Button>
+      </DialogActions>
     </>
   );
 }
