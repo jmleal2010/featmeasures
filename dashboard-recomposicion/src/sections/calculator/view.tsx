@@ -12,11 +12,8 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
-import Accordion from '@mui/material/Accordion';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
 
 import { num, signed } from 'src/lib/format';
 import { routineDaysFor } from 'src/lib/plan';
@@ -27,7 +24,6 @@ import { menuWeight, approveLatest } from 'src/lib/review';
 import { ffmi, bodyFat, targets, FORMULA_NAMES } from 'src/lib/nutrition';
 
 import { toast } from 'src/components/snackbar';
-import { Iconify } from 'src/components/iconify';
 import { NumberInput } from 'src/components/number-input';
 
 import { Page } from '../common/ui';
@@ -58,14 +54,10 @@ const FIELDS = [
 
 type Key = (typeof FIELDS)[number]['key'];
 
-/** Se tocan una vez o nunca */
-const ADVANCED = new Set<Key>(['targetBodyFat', 'goalLeanMin', 'goalLeanMax']);
-
 export function CalculatorView() {
   const { state, update, latest } = useProgress();
   const { profile } = state;
   const [tab, setTab] = useState('targets');
-  const [more, setMore] = useState(false);
   const [formula, setFormula] = useState<BmrFormula>(profile.bmrFormula ?? 'tenHaaf');
   const [phase, setPhase] = useState<Phase>(state.phase);
   const [sex, setSex] = useState(profile.sex);
@@ -131,25 +123,6 @@ export function CalculatorView() {
     toast.success('Perfil guardado: menú y macros actualizados');
   };
 
-  const renderField = (f: (typeof FIELDS)[number]) => (
-              <div key={f.key}>
-                <Typography variant="subtitle2" noWrap sx={{ mb: 1 }}>{f.label}</Typography>
-                <NumberInput
-                  label={f.label}
-                  min={f.min}
-                  max={f.max}
-                  step={f.step}
-                  captionText={f.unit}
-                  value={form[f.key]}
-                  error={invalid(f.key)}
-                  helperText={invalid(f.key) ? `Entre ${num(f.min, f.min % 1 ? 1 : 0)} y ${num(f.max, f.max % 1 ? 1 : 0)}` : undefined}
-                  onChange={(_, value) => setForm((p) => ({ ...p, [f.key]: value }))}
-                />
-              </div>
-  );
-  /** Lo que impide guardar no puede quedarse escondido */
-  const hidden = !goalsOk || FIELDS.some((f) => (ADVANCED.has(f.key) || f.key === (phase === 'surplus' ? 'deficit' : 'surplus')) && invalid(f.key));
-
   return (
     <Page
       title="Calculadora"
@@ -184,7 +157,25 @@ export function CalculatorView() {
               <MenuItem value={1.85}>Muy alta (1,85)</MenuItem>
               {![1.4, 1.55, 1.7, 1.85].includes(activity) && <MenuItem value={activity}>{`A medida (${num(activity, 2)})`}</MenuItem>}
             </TextField>
-            {FIELDS.filter((f) => !ADVANCED.has(f.key) && f.key !== (phase === 'surplus' ? 'deficit' : 'surplus')).map(renderField)}
+            <TextField select label="Fórmula del metabolismo basal" value={formula} onChange={(e) => setFormula(e.target.value as BmrFormula)} sx={{ gridColumn: '1 / -1' }}>
+              {(Object.keys(FORMULA_NAMES) as BmrFormula[]).map((f) => <MenuItem key={f} value={f}>{FORMULA_NAMES[f]}</MenuItem>)}
+            </TextField>
+            {FIELDS.map((f) => (
+              <div key={f.key}>
+                <Typography variant="subtitle2" noWrap sx={{ mb: 1 }}>{f.label}</Typography>
+                <NumberInput
+                  label={f.label}
+                  min={f.min}
+                  max={f.max}
+                  step={f.step}
+                  captionText={f.unit}
+                  value={form[f.key]}
+                  error={invalid(f.key)}
+                  helperText={invalid(f.key) ? `Entre ${num(f.min, f.min % 1 ? 1 : 0)} y ${num(f.max, f.max % 1 ? 1 : 0)}` : undefined}
+                  onChange={(_, value) => setForm((p) => ({ ...p, [f.key]: value }))}
+                />
+              </div>
+            ))}
             {sex === 'm' && (
               <div>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>Cadera</Typography>
@@ -192,20 +183,9 @@ export function CalculatorView() {
               </div>
             )}
           </Box>
-          <Accordion disableGutters variant="outlined" expanded={more || hidden} onChange={(_, open) => setMore(open)} sx={{ mt: 3, borderRadius: 1.5, overflow: 'hidden', '&&': { border: '1px solid', borderColor: 'divider' }, '&::before': { display: 'none' } }}>
-            <AccordionSummary expandIcon={<Iconify icon="eva:arrow-ios-downward-fill" />} sx={{ '&&&': { px: 2 } }}>
-              <Typography component="span" variant="subtitle2">Avanzado</Typography>
-            </AccordionSummary>
-            <AccordionDetails sx={{ '&&&': { px: 2, pb: 2 }, gap: 2, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-              <TextField select label="Fórmula del metabolismo basal" value={formula} onChange={(e) => setFormula(e.target.value as BmrFormula)} sx={{ gridColumn: '1 / -1' }}>
-                {(Object.keys(FORMULA_NAMES) as BmrFormula[]).map((f) => <MenuItem key={f} value={f}>{FORMULA_NAMES[f]}</MenuItem>)}
-              </TextField>
-              {FIELDS.filter((f) => ADVANCED.has(f.key) || f.key === (phase === 'surplus' ? 'deficit' : 'surplus')).map(renderField)}
-              {!goalsOk && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>El objetivo mínimo no puede superar al máximo.</Alert>}
-            </AccordionDetails>
-          </Accordion>
+          {!goalsOk && <Alert severity="error" sx={{ mt: 2 }}>El objetivo mínimo no puede superar al máximo.</Alert>}
         </Card>
-        {result && more && <ActivityCard bmr={result.bmr} weight={weight} days={draft.trainingDays} onApply={setActivity} />}
+        {result && <ActivityCard bmr={result.bmr} weight={weight} days={draft.trainingDays} onApply={setActivity} />}
         </Stack>
 
         {result ? (

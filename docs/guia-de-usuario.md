@@ -87,21 +87,47 @@ En pantallas pequeñas el menú se esconde y el contenido se ordena en una colum
 
 ## Panel, clientes, avisos y calendario
 
-### Panel: para hoy
+### Panel: el resumen del día
 
-El Panel es la primera pantalla y te dice a quién atender.
+El Panel es la primera pantalla y resume cómo va tu negocio.
 
-1. **Para hoy.** Cada cliente que necesita algo, por este orden: revisiones pendientes, mediciones que ya tocaban, planes que acaban en una semana o han terminado y cobros vencidos. El botón de cada uno lleva a hacerlo.
-2. **Revisar seguidos.** Sale si hay más de una revisión. Al decidir la de un cliente se abre la del siguiente.
+*[Captura en el PDF: Panel, parte de arriba]*
+
+1. **Nuevo cliente.** Abre el alta sin salir del Panel.
+2. **Ver lista.** Esta franja solo sale si hay algo pendiente: revisiones, mediciones que ya tocaban, planes que acaban en una semana o cobros vencidos. La lista dice quién y lleva a hacerlo. Con «Revisar seguidos», al decidir la de un cliente se abre la del siguiente.
+3. **Clientes activos.** Cuántos tienes y las altas del mes.
+4. **Total cobrado.** Todo lo que has cobrado, también a clientes en pausa, y lo que falta por cobrar.
+5. **Mediciones atrasadas.** Clientes a los que ya les tocaba medirse.
+6. **Clientes activos por plan.** Reparto entre tus planes.
+
+### Panel: cobros
+
+La zona central muestra el dinero de tus clientes activos.
+
+*[Captura en el PDF: Panel, cobros]*
+
+1. **Cobrado este mes.** Con la comparación frente al mes pasado.
+2. **Estado de los cobros.** Cobrado, pendiente y vencido.
+3. **Porcentajes.** Cuántos clientes tienen la medición al día y qué parte de lo facturado está cobrada.
+
+### Panel: previsión, insignias y citas
+
+Al bajar verás la facturación por plan y tres tarjetas a la derecha.
+
+*[Captura en el PDF: Panel, previsión, insignias y citas]*
+
+1. **Ingresos previstos.** Lo que entraría, mes a mes, si contratan tus clientes pendientes.
+2. **Últimas insignias.** Los premios más recientes de tus clientes.
 3. **Próximas citas.** «Ver calendario» abre la agenda completa.
-4. **Cobros.** Cobrado este mes, pendiente y vencido. El detalle está en Facturación.
-5. **Nuevo cliente.** Abre el alta sin salir del Panel.
 
 ### Panel: mediciones y clientes
 
+Al final están las últimas mediciones y la tabla de clientes.
+
+*[Captura en el PDF: Panel, mediciones y clientes]*
+
 1. **Últimas mediciones.** Pulsa una tarjeta para abrir la ficha de ese cliente.
 2. **Clientes.** La misma tabla de la pantalla Clientes. «Ver todos» la abre completa.
-3. **Últimas insignias.** Los premios más recientes de tus clientes.
 
 ### Clientes: la lista
 
@@ -367,7 +393,7 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
 
-Lo que se consulta de vez en cuando sale plegado: objetivo de masa magra, insignias, macros del día, historial y fotos. Púlsalo para abrirlo. En el móvil hay más tarjetas plegadas.
+En el móvil, parte de las tarjetas salen plegadas: púlsalas para abrirlas.
 
 Entre medias están peso, masa magra, grasa y cintura, con el cambio desde que empezó. Más abajo ves su peso real frente al previsto y lo que falta para su objetivo de masa magra.
 
@@ -806,12 +832,12 @@ Puedes probar números sin miedo: nada cambia hasta que guardas el perfil.
 
 1. **Guardar perfil.** Aplica los cambios. El peso, la cintura y el cuello se guardan como medición.
 2. **Pestañas.** Calorías y macros, Gasto real y Fórmulas y estudios.
-3. **Datos.** Fase, sexo, actividad, medidas, déficit o superávit y proteína. En «Avanzado» están la fórmula, los objetivos de grasa y masa magra y el factor de actividad.
+3. **Datos.** Fase, sexo, actividad, fórmula, medidas y objetivos.
 4. **Resultado.** Grasa, masa magra, gasto diario y las calorías que debe comer.
 
 ### Calculadora: factor de actividad
 
-Calcula cuánto se mueve de verdad, dentro y fuera del gimnasio. Sale al abrir «Avanzado».
+Calcula cuánto se mueve de verdad, dentro y fuera del gimnasio.
 
 *[Captura en el PDF: Factor de actividad]*
 
@@ -951,9 +977,9 @@ Para hacer una superserie, pulsa «Unir al anterior». Con tres o más ejercicio
 
 Las flechas de cada ejercicio cambian su orden.
 
-«Vídeo con la técnica» guarda un enlace, por ejemplo de YouTube. Sale en la rutina y en el PDF, y se rellena solo al volver a usar ese ejercicio.
+«Añadir vídeo» guarda un enlace con la técnica, por ejemplo de YouTube. Sale en la rutina y en el PDF, y se rellena solo al volver a usar ese ejercicio.
 
-«Semanas» planifica un bloque de hasta 16: en cada una pones el esfuerzo y si lleva más series, menos o es de descarga. Al acabar, vuelve a la primera. Lo registrado en una descarga no cambia los próximos pesos.
+Al final están «Semanas» y «Cardio». «Semanas» planifica un bloque de hasta 16: en cada una pones el esfuerzo y si lleva más series, menos o es de descarga. Al acabar, vuelve a la primera. Lo registrado en una descarga no cambia los próximos pesos.
 
 «Cardio» se pone por veces a la semana, con sus minutos y la intensidad.
 
@@ -1044,8 +1070,6 @@ Open Food Facts lo completan voluntarios. Compara siempre los datos con la etiqu
 
 ### Tarifas
 
-Tarifas, Suscripciones y Cobros son las tres pestañas de Facturación.
-
 Los planes son los packs que vendes, con su precio y lo que incluyen. Vienen tres de ejemplo: Basic, Pro y Elite.
 
 *[Captura en el PDF: Planes]*
@@ -1097,10 +1121,8 @@ Todos tus cobros, también los de clientes en pausa. Un cobro pasa a vencido a l
 *[Captura en el PDF: Facturación]*
 
 1. **Nuevo cobro.** Anota un cobro suelto.
-2. **Cifras.** Cobrado este mes, comparado con el pasado, pendiente, vencido y total cobrado.
-3. **Gráfica.** Lo cobrado y lo que falta, por mes, por plan o por cliente.
-4. **Clientes activos por plan.** Reparto entre tus planes.
-5. **Ingresos previstos.** Lo que entraría, mes a mes, si contratan tus clientes pendientes.
+2. **Cifras.** Cobrado este mes, pendiente, vencido y total cobrado.
+3. **Últimos 12 meses.** Lo cobrado y lo que falta, por mes.
 
 Si algún plan se cobra cada cierto tiempo, sale también «Próximos cobros». Cuando toque, pulsa «Anotar cobro» y márcalo como cobrado cuando te paguen.
 

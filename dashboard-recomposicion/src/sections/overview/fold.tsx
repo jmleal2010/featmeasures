@@ -9,13 +9,13 @@ import { cardHeaderClasses } from '@mui/material/CardHeader';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 
-type Props = { title: string; detail?: string; /** También en escritorio: lo que se consulta de vez en cuando */ always?: boolean; children: React.ReactNode };
+type Props = { title: string; detail?: string; children: React.ReactNode };
 
-/** En móvil deja la tarjeta plegada, con lo esencial a la vista. En escritorio sale tal cual, salvo con `always`. */
-export function Fold({ title, detail, always, children }: Props) {
+/** En móvil deja la tarjeta plegada, con lo esencial a la vista. En escritorio sale tal cual. */
+export function Fold({ title, detail, children }: Props) {
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
-  if (!mobile && !always) return children;
+  if (!mobile) return children;
   return (
     <Accordion
       disableGutters
