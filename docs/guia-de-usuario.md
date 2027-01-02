@@ -3,7 +3,8 @@
 29 dic 2026 · Juan Miguel
 
 > Las capturas están en `Guía de usuario de FitMeasures.pdf`. La guía describe la versión del 29 de diciembre por la mañana (`a58fc56`):
-> aún no incluye el registro de cuentas, los perfiles (entrenador, nutricionista o ambos) ni los micronutrientes.
+> sus capturas aún no incluyen el registro de cuentas, los perfiles (entrenador, nutricionista o ambos), los micronutrientes,
+> el plan en PDF, los próximos cobros ni los avisos de copia y de calorías bajas.
 
 FitMeasures es el panel con el que un nutricionista o preparador lleva a sus clientes: mediciones, comidas, rutinas, citas y cobros. Esta guía recorre todas las pantallas en el orden en que aparecen en el menú.
 
@@ -94,7 +95,7 @@ El Panel es la primera pantalla y resume cómo va tu negocio.
 1. **Nuevo cliente.** Abre el alta sin salir del Panel.
 2. **Ver avisos.** Esta franja solo sale si hay clientes por revisar.
 3. **Clientes activos.** Cuántos tienes y las altas del mes.
-4. **Ingresos netos.** Todo lo cobrado a clientes activos y lo que falta por cobrar.
+4. **Total cobrado.** Todo lo que has cobrado, también a clientes en pausa, y lo que falta por cobrar.
 5. **Mediciones atrasadas.** Clientes a los que ya les tocaba medirse.
 6. **Clientes activos por plan.** Reparto entre tus planes.
 
@@ -152,8 +153,8 @@ El estado decide si el cliente cuenta en tus cifras.
 | Estado | Qué significa |
 |---|---|
 | Pendiente | Está interesado, pero aún no ha empezado. Solo aparece en los ingresos previstos |
-| Activo | Está trabajando contigo. Es el único que cuenta en facturación y avisos |
-| En pausa | Ha parado. Conserva todos sus datos, pero no cuenta en tus cifras |
+| Activo | Está trabajando contigo. Es el único que cuenta en clientes activos, avisos y próximos cobros |
+| En pausa | Ha parado. Conserva todos sus datos. Lo que pagó y lo que debe sigue en tus cuentas |
 
 ### Nuevo cliente: datos básicos
 
@@ -215,7 +216,7 @@ La opción «Borrar cliente» está al final de la pestaña Resumen de la ficha 
 
 *[Captura en el PDF: Confirmar el borrado de un cliente]*
 
-1. **Borrar.** Elimina también sus mediciones, comidas, fotos, archivos, cobros y citas. No se puede deshacer.
+1. **Borrar.** Elimina también sus mediciones, comidas, fotos, archivos, cobros y citas. Antes te dice cuánto dinero desaparece de tus cuentas. No se puede deshacer.
 
 Si solo deja de venir una temporada, ponlo en pausa.
 
@@ -275,7 +276,7 @@ Aquí ves cómo está cada cliente activo y todo el historial.
 
 | Etiqueta | Qué significa |
 |---|---|
-| Se desvía | Se aleja de lo previsto |
+| Se desvía | Se aleja de lo previsto o come muy pocas calorías |
 | Objetivo cumplido | Ha llegado a su meta |
 | Objetivo superado | Ha pasado de su meta |
 | Medición cambiada | Se corrigió una medición ya usada |
@@ -295,6 +296,8 @@ La revisión compara lo que come ahora con lo que comería. Nada cambia hasta qu
 4. **Decidir luego.** Cierra y deja el aviso pendiente.
 5. **Dejar como está.** Cierra el aviso sin cambiar cantidades.
 6. **Aprobar cambios.** Actualiza su menú y sus bloques. En modo manual se llama «Guardar cambios».
+
+Si las calorías quedan por debajo de 1.200 kcal de media (mujer) o 1.500 (hombre), sale un aviso arriba y tienes que marcar «Lo he valorado y quiero seguir» para aprobarlas. Son límites orientativos. La propuesta automática nunca baja de ahí. Lo mismo pasa en el alta, la calculadora y el cambio de fase.
 
 ### Calendario
 
@@ -398,7 +401,7 @@ Mide siempre en las mismas condiciones: en ayunas, con la media de peso de tres 
 
 1. **Fecha.** El día del control.
 2. **Medidas.** Peso medio, cintura y cuello.
-3. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación.
+3. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación: si pierde fuerza pero gana más de la cuenta, no se propone subir calorías.
 4. **Marcas.** Opcional: press banca, sentadilla y remo.
 5. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
 
@@ -495,8 +498,15 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 4. **Copiar a otros días.** Repite el día donde quieras.
 5. **Lápiz.** Cambia una comida.
 6. **Lista de la compra.** Todo lo que necesita esa semana.
+7. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
 «Semana de inicio» marca cuándo empieza la semana 1. Siempre se ajusta al lunes. Si has cambiado un día, «Volver al original» recupera sus comidas de partida.
+
+### Plan en PDF
+
+Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué incluir y qué semanas, repasa la vista previa y pulsa «Descargar PDF». En la ventana de imprimir, elige «Guardar como PDF».
+
+Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo.
 
 ### Menú semanal: cambiar una comida
 
@@ -815,8 +825,6 @@ Guarda aquí su ficha, sus analíticas o cualquier documento que te envíe.
 1. **Subir ficha.** Su ficha principal o cuestionario. Si ya tiene, el botón dice «Cambiar ficha».
 2. **Subir archivos.** El resto de documentos.
 
-Debajo están los documentos PDF del plan base. Sus cantidades exactas están en su menú semanal.
-
 ### Subir una ficha con cuestionario
 
 La aplicación lee el cuestionario y rellena los datos del cliente. Admite PDF, imagen, Word, Excel, texto y ZIP de hasta 10 MB, pero solo rellena datos si reconoce las respuestas.
@@ -994,14 +1002,14 @@ Escribe un nombre y una descripción corta, y completa el resto.
 
 1. **Precio.** En euros.
 2. **Duración.** En semanas.
-3. **Recurrencia.** Es informativa: no crea cobros sola.
+3. **Recurrencia.** Cada cuánto se cobra. No se anota sola: Facturación te dice cuándo toca y lo anotas tú.
 4. **Color.** El de sus clientes en el calendario.
 5. **Qué incluye.** Una característica por línea.
 6. **Guardar.** Lo añade a tus planes.
 
 ### Planes: asignar a un cliente
 
-Al contratar un plan se anota un solo cobro por su precio.
+Al contratar un plan se anota su primer cobro. Si se repite, los siguientes los anotas en Facturación.
 
 *[Captura en el PDF: Contratar un plan]*
 
@@ -1017,19 +1025,21 @@ Es una pantalla de consulta: quién tiene cada plan, a qué precio y hasta cuán
 *[Captura en el PDF: Suscripciones]*
 
 1. **Totales.** Suscripciones activas y cuántas hay de cada plan.
-2. **Suscripción.** Precio, recurrencia, fechas y estado del pago.
+2. **Suscripción.** Precio, recurrencia con su próximo cobro, fechas y último pago.
 
 Para vender o cambiar un plan, ve a Planes.
 
 ### Facturación
 
-Las cuentas de tus clientes activos. Un cobro pasa a vencido a los 5 días sin cobrar.
+Todos tus cobros, también los de clientes en pausa. Un cobro pasa a vencido a los 5 días sin cobrar.
 
 *[Captura en el PDF: Facturación]*
 
 1. **Nuevo cobro.** Anota un cobro suelto.
-2. **Cifras.** Cobrado este mes, pendiente, vencido e ingresos netos.
+2. **Cifras.** Cobrado este mes, pendiente, vencido y total cobrado.
 3. **Últimos 12 meses.** Lo cobrado y lo que falta, por mes.
+
+Si algún plan se cobra cada cierto tiempo, sale también «Próximos cobros». Cuando toque, pulsa «Anotar cobro» y márcalo como cobrado cuando te paguen.
 
 ### Facturación: clientes y cobros
 
@@ -1059,11 +1069,11 @@ La aplicación lleva la cuenta de los cobros, pero no cobra ni emite facturas.
 
 ### Archivos y copia
 
-Tus datos viven solo en este navegador. Descarga una copia a menudo y guárdala en otro sitio.
+Tus datos viven solo en este navegador. Descarga una copia a menudo y guárdala en otro sitio. Si llevas más de 7 días sin hacerlo, el panel te lo recuerda; «Ahora no» lo calla tres días.
 
 *[Captura en el PDF: Archivos y copia]*
 
-1. **Abrir PDF.** Los tres documentos del plan base: comidas, rutina y bloques.
+1. **Última copia y espacio usado.** Cuándo hiciste la última copia completa y cuánto sitio has gastado. Avisa a partir del 80 %.
 2. **Descargar copia.** Un archivo con clientes, comidas, rutinas, fotos, archivos, planes, citas y cobros.
 3. **Restaurar una copia.** Suelta aquí el archivo para recuperar todo. También admite la copia de un solo cliente, que no toca a los demás.
 

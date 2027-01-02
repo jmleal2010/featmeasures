@@ -17,17 +17,20 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/store/repository.ts`: guardado, validación y conversión de versiones anteriores. Hoy usa `localStorage`.
 - `src/store/photo-store.ts`: fotos de los clientes, en IndexedDB.
 - `src/store/seed.ts`: datos iniciales. Los de la versión de un solo usuario pasan al cliente Juan.
-- `src/lib/coach.ts`: planes contratados (un cobro por contratación), controles, historial y citas.
+- `src/lib/coach.ts`: planes contratados (al contratar se anota el primer cobro), controles, historial y citas.
+- `src/lib/billing.ts`: cuentas del negocio y próximo cobro de los planes con recurrencia. Nunca se anota solo.
+- `src/lib/backup-reminder.ts` y `src/store/use-backup.ts`: recordatorio de copia y espacio usado. La fecha va en `fitmeasures:backup:<usuario>`, fuera de los datos del panel.
+- `src/sections/print`: el plan en PDF para el cliente. Lo genera el navegador al imprimir; nunca lleva notas privadas ni cobros. Sus textos y fechas, en `src/lib/print.ts`.
 - `src/lib/habits.ts`: registro diario (pasos, agua, sueño, entreno, menú) y metas con su historial.
 - `src/lib/badges.ts`: insignias y sus niveles. No se guardan: se calculan con las mediciones, las fotos y el registro diario.
-- `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal y simulación por fases.
+- `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal, mínimos de calorías (`MIN_DAILY_KCAL`) y simulación por fases.
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
 - `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
 - `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar».
 - `src/store/food-search.ts`: buscador de productos en Open Food Facts (licencia ODbL: hay que citarla). Solo se le envía el texto buscado.
 - `src/lib/blocks.ts`: plantillas de bloques (`CoachState.blocks`). Aplicar una copia el bloque y los alimentos que falten.
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
-- `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta.
+- `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta, que no baja del mínimo de calorías.
 - `src/lib/notices.ts`: avisos guardados, uno por medición. Se actualizan con cada cambio en `CoachProvider`, y la campana y Avisos los muestran aunque ya estén revisados.
 - `src/lib/roles.ts`: perfiles (entrenador, nutricionista, ambos o cliente) y qué pantallas ve cada uno (`canSee`). Dentro de las pantallas comunes, `useAccess()` dice si lleva la comida (`food`) y el entrenamiento (`training`). Ocultar no borra nada. El espacio del cliente está pendiente de tener servidor.
 - `src/auth/session.ts`: cuentas de este navegador, con el perfil que eligen en `/bienvenida`. Cada una guarda sus datos aparte (`repositoryOf`) y empieza con un cliente de ejemplo que se puede borrar (`createNew`).
@@ -43,7 +46,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 
 - Plan: pack que se vende (Basic, Pro, Elite…), con precio, duración y características.
 - Suscripción: el plan que tiene un cliente, con las condiciones del día en que lo contrató. Solo se consulta.
-- Estados de un cliente: pendiente (interesado, con su plan y su mes previsto; puede no tener medidas), activo y en pausa. Las cuentas salen solo de los activos (`activePayments`) y la previsión, de los pendientes.
+- Estados de un cliente: pendiente (interesado, con su plan y su mes previsto; puede no tener medidas), activo y en pausa. Las cuentas suman todos los cobros, esté como esté el cliente (`accounts`); los próximos cobros salen solo de los activos y la previsión, de los pendientes.
 - `src/store/file-store.ts`: archivos de cada cliente y su ficha, en IndexedDB. Para pasar a Google Drive se implementa `FileStorage` y se cambia `fileStore`.
 - `src/lib/intake.ts`: preguntas del cuestionario inicial (formulario de Google) y a qué dato va cada una. `src/store/intake-reader.ts` lo lee de CSV, ZIP, Excel, Word, texto o PDF, sin salir del navegador.
 - `src/store/backup.ts`: copia completa del panel y copia de un solo cliente.

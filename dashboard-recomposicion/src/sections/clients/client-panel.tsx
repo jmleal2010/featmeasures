@@ -270,7 +270,7 @@ function ProgressTab() {
   );
 }
 
-/** El pack contratado: lo que incluye, cuánto queda y su único pago */
+/** El pack contratado: lo que incluye, cuánto queda y su último pago */
 function PlanTab({ client }: { client: Client }) {
   const { state } = useCoach();
   const [open, setOpen] = useState(false);

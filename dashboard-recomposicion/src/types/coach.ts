@@ -3,7 +3,7 @@ import type { AppState } from './progress';
 import type { Food, BlockTemplate } from './plan';
 import type { PaletteColorKey } from 'src/theme/core';
 
-/** 0 = pago único; el resto, cada cuántos meses se renueva. Es informativo. */
+/** 0 = pago único; el resto, cada cuántos meses se renueva. Los cobros siguientes no se anotan solos. */
 export type Recurrence = 0 | 1 | 3 | 6 | 12;
 
 /** Pack que se vende. Su color identifica en todo el panel a quien lo tiene. */
@@ -27,7 +27,7 @@ export type ClientFile = { id: string; name: string; size: number; date: string;
 export type ClientPhoto = { id: string; date: string; pose: 'front' | 'side' | 'back' | 'other'; note: string };
 
 /**
- * Pendiente: interesado que aún no ha empezado. Solo los activos cuentan en facturación.
+ * Pendiente: interesado que aún no ha empezado. Las cuentas suman los cobros de todos; los avisos y los próximos cobros, solo los de activos.
  */
 export type ClientStatus = 'pending' | 'active' | 'paused';
 
