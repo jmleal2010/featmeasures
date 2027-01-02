@@ -1,8 +1,10 @@
 // npm test
+import './test-alias.ts';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fileTitle, weekStart, setsInOrder } from './print.ts';
+const { aisleOf, fileTitle, mealTitle, weekStart, byAllergen, setsInOrder, labelledAmounts } = await import('./print.ts');
 
 test('cada semana lleva la fecha en que toca', () => {
   const start = '2026-11-30'; // lunes
@@ -22,4 +24,29 @@ test('las series van en su orden', () => {
 
 test('el nombre del archivo no lleva símbolos prohibidos', () => {
   assert.equal(fileTitle('Menú', 'Ana / "Nita"', '2026-12-30'), 'Menú de Ana Nita 2026-12-30');
+});
+
+test('las comidas se llaman por su hora, salvo que el profesional les ponga nombre', () => {
+  assert.equal(mealTitle('22:00', 'Comida o cena con fruta'), 'Cena');
+  assert.equal(mealTitle('13:00', 'Comida o cena'), 'Comida');
+  assert.equal(mealTitle('07:30', 'Desayuno con fruta'), 'Desayuno');
+  assert.equal(mealTitle('Extra 1', 'Dos veces al día'), 'Snack 1');
+  assert.equal(mealTitle('17:30', 'Antes de entrenar'), 'Antes de entrenar');
+});
+
+test('la compra va por secciones y dice qué verdura es', () => {
+  assert.equal(aisleOf('P', ['milk']), 'Lácteos');
+  assert.equal(aisleOf('P', ['fish']), 'Carne, pescado y huevos');
+  const veg = (label?: string) => ({ block: 'B3', time: '13:00', items: [{ type: 'V' as const, foods: [['ver', 300]] as [string, number][], label }] });
+  const list = labelledAmounts([veg('coliflor'), veg('brócoli'), veg('coliflor'), veg()], { ver: { name: 'verdura' } });
+  assert.deepEqual(list.get('ver'), [['brócoli', '300 g'], ['coliflor', '600 g'], ['verdura sin especificar', '300 g']]);
+});
+
+test('al agrupar por alérgeno no se pierde ningún alimento', () => {
+  const { contains, traces } = byAllergen([
+    { name: 'yogur', contains: ['milk'], traces: ['nuts'] },
+    { name: 'pan con queso', contains: ['gluten', 'milk'], traces: [] },
+  ]);
+  assert.deepEqual(contains, [{ allergen: 'milk', names: ['yogur', 'pan con queso'] }, { allergen: 'gluten', names: ['pan con queso'] }]);
+  assert.deepEqual(traces, [{ allergen: 'nuts', names: ['yogur'] }]);
 });

@@ -547,6 +547,8 @@ Un día puede tener las comidas que quieras. Si se aleja de su objetivo, en la v
 
 Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué incluir y qué semanas, repasa la vista previa y pulsa «Descargar PDF». En la ventana de imprimir, elige «Guardar como PDF».
 
+Cada semana del menú ocupa una página, con los siete días a la vista. Detrás van la lista de la compra por secciones y los alérgenos agrupados. En la rutina hay una columna para apuntar el peso usado. «Calorías y macros del menú» enseña el objetivo y las calorías de cada día: desmárcala si a ese cliente no le conviene verlas; no se recuerda de una vez a otra.
+
 Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo. Si has apuntado alergias, también salen, con los alimentos que chocan.
 
 Con «Tu marca», aquí o en el menú de tu cuenta (arriba a la derecha), pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
