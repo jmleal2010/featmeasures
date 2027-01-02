@@ -23,13 +23,14 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/store/seed.ts`: datos iniciales. Los de la versión de un solo usuario pasan al cliente Juan.
 - `src/lib/coach.ts`: planes contratados (al contratar se anota el primer cobro), controles, historial y citas.
 - `src/lib/billing.ts`: cuentas del negocio y próximo cobro de los planes con recurrencia. Nunca se anota solo.
+- `src/lib/today.ts`: «Para hoy», la lista de a quién atender con la que se abre el panel.
 - `src/lib/backup-reminder.ts` y `src/store/use-backup.ts`: recordatorio de copia y espacio usado. La fecha va en `fitmeasures:backup:<usuario>`, fuera de los datos del panel.
 - `src/sections/print`: el plan en PDF para el cliente. Lo genera el navegador al imprimir; nunca lleva notas privadas ni cobros. Sus textos y fechas, en `src/lib/print.ts`.
 - `src/lib/habits.ts`: registro diario (pasos, agua, sueño, entreno, menú) y metas con su historial.
 - `src/lib/badges.ts`: insignias y sus niveles. No se guardan: se calculan con las mediciones, las fotos y el registro diario.
-- `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal, mínimos de calorías (`MIN_DAILY_KCAL`) y simulación por fases.
-- `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
-- `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
+- `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal, mínimos de calorías (`MIN_DAILY_KCAL`) y simulación por fases. `decide` solo propone cambiar calorías si el cambio de peso se distingue de la variación normal del agua.
+- `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades. `dayMeals` da las comidas de un día: con `PlanDay.goal` (días sin tres comidas principales) cambia el día entero. `CustomDiet.cycle` es cuántas semanas tarda en repetirse.
+- `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno. `weekRoutine` aplica la semana del bloque (`Routine.weeks`) y es la que se enseña; `activeRoutine` es la de partida y la que se edita.
 - `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar». `conflictOf` lo compara con `Client.avoid`; nulo no significa seguro.
 - `src/sections/diets` y `src/sections/menu-templates`: la dieta de todos los clientes en una lista, y las plantillas de menú.
 - `src/lib/swap.ts`: alimentos equivalentes y cómo se vuelve a montar una comida editada.
