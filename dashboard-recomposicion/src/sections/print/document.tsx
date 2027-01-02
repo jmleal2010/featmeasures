@@ -52,7 +52,7 @@ export function ClientDocument({ kind, parts, weeks }: { kind: string; parts: Do
 }
 
 const Heading = ({ children }: { children: React.ReactNode }) => <Typography variant="h5" component="h3" sx={{ mb: 0.5, breakAfter: 'avoid' }}>{children}</Typography>;
-const Hint = ({ children }: { children: React.ReactNode }) => <Typography variant="body2" sx={{ mb: 2, breakAfter: 'avoid' }}>{children}</Typography>;
+const Hint = ({ children }: { children: React.ReactNode }) => <Typography variant="body2" sx={{ mb: 2, breakAfter: 'avoid', ...WHOLE }}>{children}</Typography>;
 const List = ({ sx, ...other }: BoxProps<'ul'>) => (
   <Box component="ul" sx={[{ gap: '2px 24px', display: 'grid', typography: 'body2', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }, ...(Array.isArray(sx) ? sx : [sx])]} {...other} />
 );
@@ -100,7 +100,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
             {parts.menu && ' Pesa el arroz, la pasta y la avena en seco; la carne y el pescado, en crudo.'}
           </Hint>
           {parts.menu && days.map((day, i) => (
-            <Box key={i} sx={{ mb: 2.5, ...WHOLE }}>
+            <Box key={i} sx={{ mb: 2.5 }}>
               <Typography variant="subtitle1" component="h4" sx={{ breakAfter: 'avoid' }}>
                 {DAYS[i]} <Box component="span" sx={{ typography: 'body2' }}>· {day.rest ? 'día de descanso' : 'día de entreno'}</Box>
               </Typography>

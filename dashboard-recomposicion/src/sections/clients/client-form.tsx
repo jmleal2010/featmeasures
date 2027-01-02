@@ -364,7 +364,8 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
   return (
     <Form methods={methods} onSubmit={onSubmit}>
       <DialogTitle>{pendingClient ? `Datos de partida de ${pendingClient.name}` : 'Nuevo cliente'}</DialogTitle>
-      {kcal.notice && <Box sx={{ px: 3, pb: 2 }}>{kcal.notice}</Box>}
+      {/* Fijo arriba: desde el botón de guardar se tiene que ver por qué no deja */}
+      {kcal.notice && <Box sx={{ px: 3, py: 1, top: 0, zIndex: 9, position: 'sticky', bgcolor: 'background.paper' }}>{kcal.notice}</Box>}
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {!fichaOf(pendingClient?.files ?? []) && <FichaPicker ficha={ficha} clientName={pendingClient?.name} title="Ficha o cuestionario inicial (opcional)" />}

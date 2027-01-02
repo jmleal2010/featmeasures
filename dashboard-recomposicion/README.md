@@ -8,6 +8,8 @@ Next.js 15, React 19, MUI 7 y Minimals 7.3.
     npm install
     npm run dev      # http://localhost:8083
 
+Usa npm, no yarn. Cada PR pasa tipos, lint, tests y compilación en GitHub Actions.
+
 Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con datos inventados. También puedes crear una cuenta desde el login.
 
 ## Dónde está cada cosa
@@ -40,6 +42,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
 - `src/data/plan.json`: menú y rutina base. Cada cliente guarda aparte solo lo que se le cambia (`state.diet`).
 - `src/sections/clients/client-panel.tsx`: ventana lateral del cliente.
+- `src/components/iconify/icon-sets.ts`: solo lleva los iconos que se usan. Si necesitas otro, añádelo ahí.
 - `src/sections/*`: una carpeta por pantalla.
 
 ## Planes, suscripciones y fases

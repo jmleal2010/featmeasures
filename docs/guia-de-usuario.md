@@ -367,6 +367,8 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
 
+En el móvil, parte de las tarjetas salen plegadas: púlsalas para abrirlas.
+
 Entre medias están peso, masa magra, grasa y cintura, con el cambio desde que empezó. Más abajo ves su peso real frente al previsto y lo que falta para su objetivo de masa magra.
 
 ### Resumen: el día de hoy

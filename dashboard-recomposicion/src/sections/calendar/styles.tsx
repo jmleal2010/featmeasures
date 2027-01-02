@@ -31,7 +31,7 @@ export const CalendarRoot = styled('div')(({ theme }) => {
     '--custom-day-number-py': '4px',
     '--custom-day-number-px': '8px',
     '--custom-day-number-active-size': '26px',
-    '--custom-day-other-color': theme.vars.palette.action.disabled,
+    '--custom-day-other-color': theme.vars.palette.text.disabled,
     '--custom-day-business-color': theme.vars.palette.text.secondary,
     '--custom-today-color': theme.vars.palette.error.contrastText,
     '--custom-today-bg': theme.vars.palette.error.main,
