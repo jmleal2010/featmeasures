@@ -21,7 +21,8 @@ import DialogContent from '@mui/material/DialogContent';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 
-import { toISO } from 'src/lib/format';
+import { num, toISO } from 'src/lib/format';
+import { MAX_WEIGH_INS } from 'src/store/repository';
 import { useProgress } from 'src/store/progress-context';
 import { FOLDS, EXTRAS, GIRTHS } from 'src/lib/extra-measures';
 
@@ -38,6 +39,13 @@ const required = (min: number, max: number) =>
     .max(max, `Máximo ${max}`);
 const optional = (max: number, min = 1) => z.number().min(min, `Mínimo ${min}`).max(max, `Máximo ${max}`).nullable();
 
+/** «80,2 79,8 80» → [80.2, 79.8, 80]. Vacío, []. Si algo no es un peso, null. */
+function parseWeights(text: string) {
+  const list = text.split(/[\s;/]+/).filter(Boolean).map((v) => Number(v.replace(/,$/, '').replace(',', '.')));
+  const ok = !list.length || (list.length >= 2 && list.length <= MAX_WEIGH_INS && list.every((v) => v >= 40 && v <= 250));
+  return ok ? list : null;
+}
+
 const schema = z
   .object({
     date: z.string({ error: 'Elige una fecha' }),
@@ -45,6 +53,8 @@ const schema = z
     waist: required(50, 200),
     neck: required(25, 70),
     strength: z.enum(['same', 'worse']),
+    weighIns: z.string().refine((v) => parseWeights(v) !== null, 'Escribe entre 2 y 14 pesos, de 40 a 250 kg, separados por espacios'),
+    adherence: z.enum(['', 'good', 'poor']),
     bench: optional(500),
     squat: optional(600),
     row: optional(500),
@@ -80,7 +90,9 @@ const LIFTS: NumberField[] = [
 
 const extraFields = (list: typeof EXTRAS): NumberField[] => list.map(({ key, ...f }) => ({ ...f, name: `extra.${key}` }));
 /** Para decir arriba qué falta por corregir */
-const LABELS: Record<string, string> = { date: 'Fecha', notes: 'Notas', ...Object.fromEntries([...MAIN, ...LIFTS].map((f) => [f.name, f.label])), ...Object.fromEntries(EXTRAS.map((e) => [e.key, e.label])) };
+const mean = (list: number[]) => Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
+
+const LABELS: Record<string, string> = { date: 'Fecha', weighIns: 'Pesajes de estos días', notes: 'Notas', ...Object.fromEntries([...MAIN, ...LIFTS].map((f) => [f.name, f.label])), ...Object.fromEntries(EXTRAS.map((e) => [e.key, e.label])) };
 
 function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
   const { state, update, latest } = useProgress();
@@ -96,6 +108,8 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       waist: edit?.waist ?? null,
       neck: edit?.neck ?? latest.neck,
       strength: edit?.strength ?? 'same',
+      weighIns: edit?.weighIns?.map((v) => num(v, 1)).join('  ') ?? '',
+      adherence: edit?.adherence ?? '',
       bench: edit?.bench ?? null,
       squat: edit?.squat ?? null,
       row: edit?.row ?? null,
@@ -117,6 +131,9 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       methods.setError('date', { message: 'Ya hay una medición ese día: edítala en vez de añadir otra' });
       return;
     }
+    // Si el peso se corrigió a mano después, manda ese y los sueltos ya no valen
+    const typed = parseWeights(data.weighIns);
+    const weights = typed?.length && mean(typed) === data.weight ? typed : undefined;
     const extra = EXTRAS.flatMap(({ key }) => (data.extra[key] === null ? [] : [[key, data.extra[key]]]));
     const item: Measurement = {
       date,
@@ -124,6 +141,8 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       waist: data.waist,
       neck: data.neck,
       strength: data.strength,
+      weighIns: weights?.length ? weights : undefined,
+      adherence: data.adherence || undefined,
       bench: data.bench ?? undefined,
       squat: data.squat ?? undefined,
       row: data.row ?? undefined,
@@ -161,7 +180,7 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       {!!wrong.length && <Alert severity="error" sx={{ mx: 3, mb: 2, flexShrink: 0 }}>No se puede guardar. Revisa: {wrong.join(', ')}.</Alert>}
       <DialogContent>
         <Alert severity="info" variant="outlined" sx={{ mb: 3 }}>
-          En ayunas, con la media de peso de 3 días. Cintura a la altura del ombligo, sin meter barriga.
+          En ayunas, con la media de peso de 3 días o, mejor, de 7: así se distingue un cambio real de una oscilación. Cintura a la altura del ombligo, sin meter barriga.
         </Alert>
         {usedForExpenditure && (
           <Alert severity="warning" sx={{ mb: 3 }}>Su gasto real se calculó con esta medición. Si la cambias, revísalo después en la calculadora.</Alert>
@@ -173,7 +192,23 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
             disableFuture
             shouldDisableDate={(day) => taken.includes(dayjs(day).format('YYYY-MM-DD'))}
           />
+          <Field.Text
+            name="weighIns"
+            label="Pesajes de estos días (opcional)"
+            placeholder="80,2  79,8  80,5"
+            helperText={errors.weighIns?.message ?? 'Sepáralos con espacios y te calculo la media.'}
+            onChange={(e) => {
+              methods.setValue('weighIns', e.target.value, { shouldValidate: !!errors.weighIns });
+              const list = parseWeights(e.target.value);
+              if (list?.length) methods.setValue('weight', mean(list), { shouldValidate: true });
+            }}
+          />
           {renderNumbers(MAIN)}
+          <Field.Select name="adherence" label="¿Ha seguido la dieta?" slotProps={{ select: { displayEmpty: true, sx: { textTransform: 'none' } }, inputLabel: { shrink: true } }}>
+            <MenuItem value="">Sin apuntar</MenuItem>
+            <MenuItem value="good">Bien: al menos 8 de cada 10 comidas</MenuItem>
+            <MenuItem value="poor">A medias o poco</MenuItem>
+          </Field.Select>
           <Field.Select
             name="strength"
             label="Fuerza desde la última vez"

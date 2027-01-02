@@ -52,6 +52,8 @@ export const profileSchema = z.object({
 
 const macros = z.object({ p: z.number(), c: z.number(), f: z.number() });
 const group = z.enum(['P', 'V', 'H', 'F', 'G']);
+/** Dos semanas de pesajes diarios */
+export const MAX_WEIGH_INS = 14;
 const portions = z.array(z.tuple([z.string(), z.number().min(0).max(5000)]));
 
 const allergen = z.enum(ALLERGEN_KEYS);
@@ -205,6 +207,8 @@ const stateSchema = z.object({
         waist: z.number().min(50).max(200),
         neck: z.number().min(25).max(70),
         strength: z.enum(['same', 'worse']),
+        weighIns: z.array(z.number().min(40).max(250)).max(MAX_WEIGH_INS).optional(),
+        adherence: z.enum(['good', 'poor']).optional(),
         bench: optionalNumber,
         squat: optionalNumber,
         row: optionalNumber,

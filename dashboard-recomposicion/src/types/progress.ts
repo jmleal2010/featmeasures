@@ -32,10 +32,15 @@ export type ExtraKey = 'chest' | 'arm' | 'thigh' | 'triceps' | 'subscapular' | '
 
 export type Measurement = {
   date: string; // YYYY-MM-DD
+  /** La media de `weighIns`, si se apuntaron sueltos */
   weight: number;
+  /** Cada pesaje de esos días. Sin valor: una media de 3, que es lo que se pide. */
+  weighIns?: number[];
   waist: number;
   neck: number;
   strength: 'same' | 'worse';
+  /** Si ha seguido la dieta desde la última vez. Sin valor: no se apuntó. */
+  adherence?: 'good' | 'poor';
   bench?: number;
   squat?: number;
   row?: number;

@@ -111,7 +111,7 @@ export function ReviewsView() {
             </TableCell>
             {food && <TableCell>{r.auto ? 'Automático' : 'Manual'}</TableCell>}
             <TableCell align="right">
-              <Button size="small" variant={r.pending ? 'contained' : 'outlined'} color="inherit" onClick={() => openReview(r.client.id)}>{r.pending ? 'Revisar' : 'Ver'}</Button>
+              <Button size="small" variant={r.pending ? 'contained' : 'outlined'} color="inherit" onClick={() => openReview(r.client.id, r.pending)}>{r.pending ? 'Revisar' : 'Ver'}</Button>
             </TableCell>
           </TableRow>
         ))}

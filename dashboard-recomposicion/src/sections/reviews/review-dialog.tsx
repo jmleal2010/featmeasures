@@ -29,7 +29,7 @@ import { useCoach } from 'src/store/coach-context';
 import { isTracked, logChanges } from 'src/lib/coach';
 import { dayDelta, trainsOn, createDiet } from 'src/lib/plan';
 import { num, fDate, toISO, signed, daysBetween } from 'src/lib/format';
-import { approve, LOW_KCAL, reviewOf, keepAsIs, targetsWith } from 'src/lib/review';
+import { approve, LOW_KCAL, reviewOf, keepAsIs, targetsWith, pendingReviews } from 'src/lib/review';
 
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
@@ -42,21 +42,28 @@ import { useKcalNotice } from '../common/kcal-notice';
 
 // ----------------------------------------------------------------------
 
-const ReviewContext = createContext<(clientId: string) => void>(() => {});
+/** Con `queue`, al decidir se abre el siguiente cliente pendiente */
+const ReviewContext = createContext<(clientId: string, queue?: boolean) => void>(() => {});
 export const useOpenReview = () => useContext(ReviewContext);
 
 /** Una sola ventana de revisión, que se abre desde los avisos o desde el cliente */
 export function ReviewProvider({ children }: { children: React.ReactNode }) {
   const { state } = useCoach();
   const [clientId, setClientId] = useState<string | null>(null);
-  const open = useCallback((id: string) => setClientId(id), []);
+  const [queue, setQueue] = useState(false);
+  const { food } = useAccess();
+  const open = useCallback((id: string, inQueue = false) => {
+    setClientId(id);
+    setQueue(inQueue);
+  }, []);
   const onClose = () => setClientId(null);
+  const waiting = queue && clientId ? pendingReviews(state, food).filter((r) => r.client.id !== clientId) : [];
   const client = state.clients.filter(isTracked).find((c) => c.id === clientId);
   return (
     <ReviewContext.Provider value={open}>
       {children}
       <Dialog open={!!client} onClose={onClose} fullWidth maxWidth="md">
-        {client && <ReviewForm key={client.id} client={client} onClose={onClose} />}
+        {client && <ReviewForm key={client.id} client={client} left={waiting.length} onClose={onClose} onDone={() => setClientId(waiting[0]?.client.id ?? null)} />}
       </Dialog>
     </ReviewContext.Provider>
   );
@@ -65,7 +72,9 @@ export function ReviewProvider({ children }: { children: React.ReactNode }) {
 export const KIND_SEVERITY = { fix: 'warning', away: 'warning', over: 'error', goal: 'success' } as const;
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () => void }) {
+type FormProps = { client: TrackedClient; /** Los que quedan después de este */ left: number; onClose: () => void; onDone: () => void };
+
+function ReviewForm({ client, left, onClose, onDone }: FormProps) {
   const { state: coach, updateClient } = useCoach();
   const { state } = client;
   const { food } = useAccess();
@@ -87,13 +96,14 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
   const save = (fn: typeof approve | typeof keepAsIs, text: string) => {
     updateClient(client.id, (c) => (isTracked(c) ? logChanges(c, fn(c.state, review, basis)) : c));
     toast.success(text);
-    onClose();
+    onDone();
   };
 
   return (
     <>
       <DialogTitle sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
         Revisar a {client.name}
+        {left > 0 && <Label color="warning">{left === 1 ? 'Queda 1 más' : `Quedan ${left} más`}</Label>}
         {food && <Label color={auto ? 'info' : 'default'}>{auto ? 'Automático' : 'Manual'}</Label>}
       </DialogTitle>
       <DialogContent>
@@ -102,6 +112,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Medición del {fDate(measurement.date)}, en {PHASE_NAMES[state.phase].toLowerCase()}: {num(measurement.weight, 1)} kg y {num(measurement.waist, 1)} cm de cintura
             {previous && ` (${signed(measurement.weight - previous.weight)} kg y ${signed(measurement.waist - previous.waist)} cm en ${daysBetween(previous.date, measurement.date)} días)`}.
+            {measurement.adherence && ` Ha seguido la dieta ${measurement.adherence === 'good' ? 'bien' : 'a medias o poco'}.`}
           </Typography>
           {findings.filter((f) => !notice || f.title !== LOW_KCAL).map((f) => (
             <Alert key={f.title} severity={KIND_SEVERITY[f.kind]} action={(f.kind === 'goal' || f.kind === 'over') && <Button size="small" color="inherit" component={RouterLink} href={links.goal} onClick={onClose}>Ver fases</Button>}>

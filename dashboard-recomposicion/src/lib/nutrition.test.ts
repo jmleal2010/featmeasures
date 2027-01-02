@@ -51,7 +51,7 @@ test('manda la media: un día de descanso bajo avisa, pero no obliga a confirmar
 
 const measure = (date: string, weight: number, waist: number, strength: Measurement['strength'] = 'same'): Measurement => ({ date, weight, waist, neck: 35, strength });
 const after = (phase: Phase, weight: number, waist: number, strength: Measurement['strength'] = 'worse') =>
-  decide(measure('2026-01-01', 80, 90), measure('2026-01-15', weight, waist, strength), phase, false).adjustment;
+  decide([measure('2025-12-20', 82, 91), measure('2026-01-01', 80, 90), measure('2026-01-15', weight, waist, strength)], phase, '2026-01-01').adjustment;
 
 test('perder fuerza no lleva a subir calorías si ya gana más de la cuenta', () => {
   assert.equal(after('deficit', 82, 93), 0);
@@ -69,4 +69,33 @@ test('en lo demás, la fuerza sigue mandando', () => {
   assert.equal(after('surplus', 80.3, 90), 200);
   assert.equal(after('deficit', 82, 93, 'same'), -200);
   assert.equal(after('deficit', 79.2, 89, 'same'), 0);
+});
+
+test('una oscilación normal del peso no mueve las calorías, y un estancamiento real sí', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const swing = (n: number) => (Array.from({ length: n }, () => Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random())).reduce((a, b) => a + b, 0) / n) * 0.7;
+  /** Cuántas veces de cada cien propone cambiar, con dos meses de mediciones y perdiendo `pace` kg a la semana */
+  const changes = (pace: number, weighIns: number) => {
+    let count = 0;
+    for (let i = 0; i < 2000; i++) {
+      const list = ['2026-01-01', '2026-01-15', '2026-01-29', '2026-02-12'].map((date, k): Measurement => {
+        const weight = 80 - pace * 2 * k + swing(weighIns);
+        return { ...measure(date, weight, 90 - k * 0.3), weighIns: Array(weighIns).fill(weight) };
+      });
+      count += Number(decide(list, 'deficit').adjustment !== 0);
+    }
+    return count / 20;
+  };
+  [7, 3].forEach((days) => {
+    assert.ok(changes(0.36, days) < 10, `va bien, pesándose ${days} días: cambia el ${changes(0.36, days)} %`);
+    assert.ok(changes(0, days) > 55, `estancado, pesándose ${days} días: cambia el ${changes(0, days)} %`);
+    assert.ok(changes(-0.2, days) > 80, `engordando, pesándose ${days} días: cambia el ${changes(-0.2, days)} %`);
+  });
+});
+
+test('si no ha seguido la dieta, las calorías no se tocan', () => {
+  const list = [measure('2026-01-01', 80, 90), { ...measure('2026-01-15', 82, 93), adherence: 'poor' as const }];
+  assert.equal(decide(list, 'deficit').adjustment, 0);
+  assert.equal(decide([list[0], { ...list[1], adherence: 'good' }], 'deficit').adjustment, -200);
 });
