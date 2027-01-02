@@ -683,6 +683,12 @@ Cada sesión muestra ejercicios, series, descanso y el peso que toca.
 2. **Lápiz.** Cambia a mano el próximo peso.
 3. **Motivo.** Por qué sale ese peso: aquí, completó todas las series.
 
+### Rutina: cómo se hace y fuerza por ejercicio
+
+Cada ejercicio con ilustración lleva su miniatura, que alterna la posición inicial y la final. Púlsala para verla en grande, con los pasos y los consejos.
+
+«Fuerza por ejercicio» sale con dos días registrados del mismo ejercicio. Enseña su mejor peso y su máximo estimado. No cuentan los calentamientos ni las semanas de descarga.
+
 ### Rutina: cambiar el próximo peso
 
 Tu peso manda sobre el calculado hasta la siguiente sesión registrada.
@@ -897,6 +903,10 @@ El mismo editor sirve para las plantillas y para la rutina de un cliente.
 7. **Tipo de cada serie.** Normal, calentamiento, dropset, rest-pause, myo-reps, cluster o al fallo.
 8. **Progresión.** Usa la del cliente o pon otra solo para ese ejercicio.
 9. **Guardar.** Guarda toda la rutina.
+
+Al escribir el nombre salen tus ejercicios y otros 700 con ilustración. Si escribes uno propio, pulsa «Elegir imagen» para ponerle la que más se parezca.
+
+Para hacer una superserie, pulsa «Unir al anterior». Con tres o más ejercicios es un circuito. Se hacen seguidos y se descansa al acabar la ronda. «Separar» los vuelve a dejar sueltos.
 
 Las flechas de cada ejercicio cambian su orden.
 

@@ -8,6 +8,8 @@ Next.js 15, React 19, MUI 7 y Minimals 7.3.
     npm install
     npm run dev      # http://localhost:8083
 
+Al instalar se descargan las ilustraciones de los ejercicios (`scripts/exercises.mjs`). No van en Git porque su licencia no deja publicarlas en un repositorio: no las subas. Si fallan, `npm run exercises`.
+
 Usa npm, no yarn. Cada PR pasa tipos, lint, tests y compilación en GitHub Actions.
 
 Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con datos inventados. También puedes crear una cuenta desde el login.
@@ -37,6 +39,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/roles.ts`: perfiles (entrenador, nutricionista, ambos o cliente) y qué pantallas ve cada uno (`canSee`). Dentro de las pantallas comunes, `useAccess()` dice si lleva la comida (`food`) y el entrenamiento (`training`). Ocultar no borra nada. El espacio del cliente está pendiente de tener servidor.
 - `src/auth/session.ts`: cuentas de este navegador, con el perfil que eligen en `/bienvenida`. Cada una guarda sus datos aparte (`repositoryOf`) y empieza con un cliente de ejemplo que se puede borrar (`createNew`).
 - `src/lib/micros.ts`: micronutrientes del menú frente a los valores de la EFSA. Un dato que falta no es un cero: sin datos de casi todo el menú no se habla de carencia. Solo lo ve quien lleva la comida.
+- `src/lib/exercises.ts`: ilustración de cada ejercicio (la elegida o la de su nombre) y superseries (ejercicios seguidos con el mismo `superset`). [Exercise data by RepDB (repdb.co)](https://repdb.co): la cita es obligatoria y sale también en la app y en el PDF.
 - `src/lib/ciqual.ts`: buscador de la tabla CIQUAL 2025 (Anses, CC BY 4.0). `scripts/ciqual.py` genera sus datos y las equivalencias del plan base.
 - `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
