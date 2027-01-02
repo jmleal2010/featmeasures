@@ -29,7 +29,7 @@ import { useCoach } from 'src/store/coach-context';
 import { isTracked, logChanges } from 'src/lib/coach';
 import { dayDelta, trainsOn, createDiet } from 'src/lib/plan';
 import { num, fDate, toISO, signed, daysBetween } from 'src/lib/format';
-import { approve, reviewOf, keepAsIs, targetsWith } from 'src/lib/review';
+import { approve, LOW_KCAL, reviewOf, keepAsIs, targetsWith } from 'src/lib/review';
 
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
@@ -38,6 +38,7 @@ import { NumberInput } from 'src/components/number-input';
 import { useAccess } from 'src/auth/session';
 
 import { DataTable } from '../common/data-table';
+import { useKcalNotice } from '../common/kcal-notice';
 
 // ----------------------------------------------------------------------
 
@@ -69,7 +70,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
   const { state } = client;
   const { food } = useAccess();
   const review = useMemo(() => reviewOf(client, coach, food), [client, coach, food]);
-  const { auto, current, next, measurement, decision, findings } = review;
+  const { auto, current, next, limit, measurement, decision, findings } = review;
   // En automático se parte de la propuesta; en manual, de lo que ya tiene
   const start = auto ? next : current;
   const [weight, setWeight] = useState<number | null>(start.weight);
@@ -78,6 +79,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
   const valid = weight !== null && weight >= 40 && weight <= 250 && adjustment !== null && Math.abs(adjustment) <= 1500;
   const basis: Basis = valid ? { weight, adjustment } : current;
   const same = basis.weight === current.weight && basis.adjustment === current.adjustment;
+  const { ok, notice } = useKcalNotice(state.profile, food ? targetsWith(state, basis) : null, same ? { verb: 'Come', ask: false } : {});
   const list = state.measurements;
   const previous = list.length > 1 ? list[list.length - 2] : null;
   const links = paths.client(client.id);
@@ -96,11 +98,12 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
       </DialogTitle>
       <DialogContent>
         <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
+          {notice}
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Medición del {fDate(measurement.date)}, en {PHASE_NAMES[state.phase].toLowerCase()}: {num(measurement.weight, 1)} kg y {num(measurement.waist, 1)} cm de cintura
             {previous && ` (${signed(measurement.weight - previous.weight)} kg y ${signed(measurement.waist - previous.waist)} cm en ${daysBetween(previous.date, measurement.date)} días)`}.
           </Typography>
-          {findings.map((f) => (
+          {findings.filter((f) => !notice || f.title !== LOW_KCAL).map((f) => (
             <Alert key={f.title} severity={KIND_SEVERITY[f.kind]} action={(f.kind === 'goal' || f.kind === 'over') && <Button size="small" color="inherit" component={RouterLink} href={links.goal} onClick={onClose}>Ver fases</Button>}>
               <AlertTitle>{f.title}</AlertTitle>
               {f.text}
@@ -121,6 +124,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
                   {auto
                     ? 'Puedes retocarlo antes de aprobarlo. Hasta entonces, sigue comiendo lo mismo.'
                     : `Cambia los valores y verás cómo quedaría.${decision?.adjustment ? ` La orientación para este ritmo es ${signed(decision.adjustment, 0)} kcal al día.` : ''}`}
+                  {auto && limit && (next === current ? ` No te propongo recortar más: ya come menos de ${num(limit)} kcal, el mínimo orientativo.` : ` La propuesta no baja de ${num(limit)} kcal de media al día, el mínimo orientativo.`)}
                 </Typography>
                 <Box sx={{ mt: 2, gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
                   <div>
@@ -147,7 +151,7 @@ function ReviewForm({ client, onClose }: { client: TrackedClient; onClose: () =>
         {food ? (
           <>
             <Button variant="outlined" color="inherit" onClick={() => save(keepAsIs, 'Revisado: sigue con las mismas cantidades')}>Dejar como está</Button>
-            <Button variant="contained" disabled={!valid || same} onClick={() => save(approve, `Cantidades de ${client.name} actualizadas`)}>{auto ? 'Aprobar cambios' : 'Guardar cambios'}</Button>
+            <Button variant="contained" disabled={!valid || same || !ok} onClick={() => save(approve, `Cantidades de ${client.name} actualizadas`)}>{auto ? 'Aprobar cambios' : 'Guardar cambios'}</Button>
           </>
         ) : (
           <Button variant="contained" disabled={!review.pending} onClick={() => save(keepAsIs, 'Marcado como revisado')}>Marcar como revisado</Button>

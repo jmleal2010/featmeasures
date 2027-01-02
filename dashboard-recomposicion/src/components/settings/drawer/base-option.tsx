@@ -31,12 +31,15 @@ export function BaseOption({
   ...other
 }: BaseOptionProps) {
   return (
-    <ItemRoot disableRipple selected={selected} onClick={onChangeOption} sx={sx} {...other}>
+    <ItemRoot disableRipple role="switch" aria-label={label} aria-checked={selected} selected={selected} onClick={onChangeOption} sx={sx} {...other}>
       <TopContainer>
         {icon}
-        {action ?? (
-          <Switch name={label} size="small" color="default" checked={selected} sx={{ mr: -0.75 }} />
-        )}
+        {/* Solo es el dibujo: quien se pulsa es la tarjeta entera */}
+        <span inert>
+          {action ?? (
+            <Switch name={label} size="small" color="default" checked={selected} sx={{ mr: -0.75 }} />
+          )}
+        </span>
       </TopContainer>
 
       <BottomContainer>

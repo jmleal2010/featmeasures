@@ -15,12 +15,18 @@ const request = <T>(req: IDBRequest<T>) =>
     req.onerror = () => reject(req.error);
   });
 
+/** Espera también a que termine la transacción: la falta de espacio puede avisarse solo al final */
 async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>) {
   const open = indexedDB.open(DB, 1);
   open.onupgradeneeded = () => open.result.createObjectStore(STORE);
   const db = await request(open);
   try {
-    return await request(fn(db.transaction(STORE, mode).objectStore(STORE)));
+    const tx = db.transaction(STORE, mode);
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    return (await Promise.all([request(fn(tx.objectStore(STORE))), done]))[0];
   } finally {
     db.close();
   }

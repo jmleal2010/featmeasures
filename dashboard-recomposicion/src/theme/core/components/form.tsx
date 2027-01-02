@@ -2,6 +2,7 @@ import type { Theme, Components } from '@mui/material/styles';
 
 import { formLabelClasses } from '@mui/material/FormLabel';
 import { inputLabelClasses } from '@mui/material/InputLabel';
+import { formHelperTextClasses } from '@mui/material/FormHelperText';
 
 import { getInputTypography } from './text-field';
 
@@ -56,6 +57,7 @@ const MuiFormLabel: Components<Theme>['MuiFormLabel'] = {
   //   // ▼▼▼▼▼▼▼▼ 🎨 STYLE ▼▼▼▼▼▼▼▼
   styleOverrides: {
     root: ({ theme }) => ({
+      [`&.${formLabelClasses.error}`]: theme.mixins.readableColor(theme, 'error'),
       [`&.${formLabelClasses.disabled}`]: {
         color: theme.vars.palette.action.disabled,
       },
@@ -95,6 +97,7 @@ const MuiFormHelperText: Components<Theme>['MuiFormHelperText'] = {
       gap: theme.spacing(0.5),
       margin: theme.spacing(0.75, 1.5, 0, 1.5),
       '& > svg': { width: 16, height: 16 },
+      [`&.${formHelperTextClasses.error}`]: theme.mixins.readableColor(theme, 'error'),
     }),
   },
 };

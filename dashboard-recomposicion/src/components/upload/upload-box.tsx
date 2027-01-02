@@ -47,7 +47,7 @@ export function UploadBox({ placeholder, error, disabled, className, sx, ...othe
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
-      <input {...getInputProps()} />
+      <input {...getInputProps({ 'aria-label': 'Elegir archivo' })} />
 
       {placeholder || <Iconify icon="eva:cloud-upload-fill" width={28} />}
     </Box>

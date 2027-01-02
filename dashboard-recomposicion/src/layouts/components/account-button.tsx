@@ -39,7 +39,7 @@ export function AccountButton() {
             <Iconify icon="solar:user-id-bold" />
             Cambiar perfil
           </MenuItem>
-          <MenuItem onClick={signOut} sx={{ color: 'error.main' }}>
+          <MenuItem onClick={signOut} sx={(theme) => theme.mixins.readableColor(theme, 'error')}>
             <Iconify icon="ic:round-power-settings-new" />
             Cerrar sesión
           </MenuItem>

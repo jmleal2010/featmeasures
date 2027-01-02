@@ -13,6 +13,7 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import MenuList from '@mui/material/MenuList';
 import { useTheme } from '@mui/material/styles';
+import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -86,6 +87,8 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
 
   const renderButton = () => (
     <Box
+      component={smUp ? ButtonBase : 'div'}
+      aria-label={smUp ? 'Buscar' : undefined}
       onClick={onOpen}
       sx={[
         {
@@ -111,6 +114,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
     >
       <Box
         component={smUp ? 'span' : IconButton}
+        aria-label={smUp ? undefined : 'Buscar'}
         sx={{
           [theme.breakpoints.up(breakpoint)]: {
             p: 1,
@@ -198,7 +202,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
               <Iconify icon="eva:search-fill" width={24} sx={{ color: 'text.disabled' }} />
             </InputAdornment>
           }
-          endAdornment={<Label sx={{ letterSpacing: 1, color: 'text.secondary' }}>esc</Label>}
+          endAdornment={<Label sx={{ letterSpacing: 1 }}>esc</Label>}
           inputProps={{ id: 'search-input' }}
           sx={{
             p: 3,

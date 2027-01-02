@@ -72,7 +72,7 @@ export function MultiFilePreview({
             />
 
             {onRemove && (
-              <IconButton size="small" onClick={() => onRemove(file)}>
+              <IconButton size="small" aria-label={`Quitar ${name}`} onClick={() => onRemove(file)}>
                 <Iconify width={16} icon="mingcute:close-line" />
               </IconButton>
             )}

@@ -18,6 +18,9 @@ import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { WEEKDAYS } from 'src/lib/coach';
 import { trainingDaysOf } from 'src/lib/plan';
 import { PHASE_NAMES } from 'src/lib/projection';
@@ -59,7 +62,8 @@ import { PhaseLabel, SessionTable, sessionNames } from './parts';
 
 // ----------------------------------------------------------------------
 
-const EFFORT = ['3 repeticiones en reserva', '2 en reserva', '2 en reserva', '1–2 en reserva', '1–2 en reserva', 'Descarga: la mitad de series'];
+/** Una por semana del ciclo de la rutina base */
+export const EFFORT = ['3 repeticiones en reserva', '2 en reserva', '2 en reserva', '1–2 en reserva', '1–2 en reserva', 'Descarga: la mitad de series'];
 
 export function RoutineView() {
   const { client, state, update } = useProgress();
@@ -109,6 +113,7 @@ export function RoutineView() {
       description={`Las rutinas de ${client.name}. Importa una plantilla o crea una desde cero: todo lo que cambies aquí es solo suyo.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
+          <Button variant="outlined" color="inherit" component={RouterLink} href={`${paths.client(client.id).print}?rutina`} startIcon={<Iconify icon="solar:download-bold" />}>Descargar PDF</Button>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing({ routine: newRoutine(), use: true })}>Nueva rutina</Button>
           <Button variant="contained" startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setImporting(true)}>Importar plantilla</Button>
         </Box>

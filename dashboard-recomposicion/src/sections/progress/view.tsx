@@ -10,6 +10,7 @@ import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 
 import { num, fDate, signed } from 'src/lib/format';
+import { menuWeight, targetsWith } from 'src/lib/review';
 import { useProgress } from 'src/store/progress-context';
 import { point, expectedWeights } from 'src/lib/projection';
 
@@ -24,6 +25,7 @@ import { WeightChart } from './weight-chart';
 import { DataTable } from '../common/data-table';
 import { LineChart } from '../common/line-chart';
 import { MeasurementRow } from './measurement-row';
+import { useKcalNotice } from '../common/kcal-notice';
 import { DecisionCard } from '../common/decision-card';
 import { MeasurementDialog } from '../common/measurement-dialog';
 
@@ -33,6 +35,8 @@ export function ProgressView() {
   const { state, update, history } = useProgress();
   const { food } = useAccess();
   const [dialog, setDialog] = useState(false);
+  // Quitar un ajuste que suma también baja las calorías
+  const kcal = useKcalNotice(state.profile, food && state.adjustment > 0 ? targetsWith(state, { weight: menuWeight(state), adjustment: 0 }) : null, { verb: 'Sin el ajuste quedaría en' });
 
   const start = history.find((m) => m.date >= state.phaseStart) ?? history[history.length - 1];
   const expected = expectedWeights(state.profile, state.phase, start.date, start.weight, 6);
@@ -50,11 +54,12 @@ export function ProgressView() {
       <Stack spacing={3}>
         <BodyKpis />
         <DecisionCard />
+        {kcal.notice}
         {food && state.adjustment !== 0 && (
           <Alert
             severity="info"
             variant="outlined"
-            action={<Button size="small" color="inherit" onClick={() => update((p) => ({ ...p, adjustment: 0 }))}>Quitar ajuste</Button>}
+            action={<Button size="small" color="inherit" disabled={!kcal.ok} onClick={() => update((p) => ({ ...p, adjustment: 0 }))}>Quitar ajuste</Button>}
           >
             Ahora mismo se aplican {signed(state.adjustment, 0)} kcal al día sobre el plan base.
           </Alert>

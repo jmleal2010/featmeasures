@@ -31,8 +31,8 @@ export function UploadPlaceholder({ sx, className, ...other }: UploadPlaceholder
       <PlaceholderContent>
         <div className={uploadPlaceholderClasses.title}>Suelta o elige un archivo</div>
         <div className={uploadPlaceholderClasses.description}>
-          Arrastra aquí tu copia o haz clic para
-          <span>buscarla</span>
+          Arrástralo aquí o haz clic para
+          <span>buscarlo</span>
           en tu equipo.
         </div>
       </PlaceholderContent>
@@ -61,7 +61,7 @@ const PlaceholderContent = styled('div')(({ theme }) => ({
     '& span': {
       textDecoration: 'underline',
       margin: theme.spacing(0, 0.5),
-      color: theme.vars.palette.primary.main,
+      ...theme.mixins.readableColor(theme, 'primary'),
     },
   },
 }));

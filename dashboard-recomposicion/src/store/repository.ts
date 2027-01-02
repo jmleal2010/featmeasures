@@ -21,7 +21,7 @@ export interface CoachRepository {
   /** Datos de la versión de un solo usuario, si los hay en este navegador */
   loadLegacy(): AppState | null;
   save(state: CoachState): Promise<void>;
-  /** Avisa cuando otra pestaña guarda cambios */
+  /** Avisa cuando otra pestaña guarda cambios, o al volver con «Atrás» a una página que no los ha visto */
   subscribe(listener: (state: CoachState) => void): () => void;
 }
 
@@ -454,15 +454,20 @@ export const repositoryOf = (user: string): CoachRepository => {
       localStorage.setItem(key, JSON.stringify(state));
     },
     subscribe(listener) {
-      const onStorage = (event: StorageEvent) => {
-        if (event.key !== key) return;
+      const read = () => {
         // Lo último guardado, no lo que trae el evento: así todas las pestañas acaban con lo mismo
         const raw = localStorage.getItem(key);
         const state = raw && parseCoach(JSON.parse(raw));
         if (state) listener(state);
       };
+      const onStorage = (event: StorageEvent) => event.key === key && read();
+      const onShow = (event: PageTransitionEvent) => event.persisted && read();
       window.addEventListener('storage', onStorage);
-      return () => window.removeEventListener('storage', onStorage);
+      window.addEventListener('pageshow', onShow);
+      return () => {
+        window.removeEventListener('storage', onStorage);
+        window.removeEventListener('pageshow', onShow);
+      };
     },
   };
 };

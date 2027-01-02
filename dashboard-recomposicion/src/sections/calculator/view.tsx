@@ -32,6 +32,7 @@ import { ChecksTable } from './checks-table';
 import { FormulasTab } from './formulas-tab';
 import { ActivityCard } from './activity-card';
 import { RealExpenditure } from './real-expenditure';
+import { useKcalNotice } from '../common/kcal-notice';
 import { TargetTable } from '../common/target-tables';
 
 // ----------------------------------------------------------------------
@@ -109,6 +110,9 @@ export function CalculatorView() {
 
   const saved = targets(profile, menuWeight(state), phase, state.adjustment);
 
+  // Al guardar no cambian ni la fase ni el peso: aquí solo son para probar
+  const { ok, notice } = useKcalNotice(draft, valid ? targets(draft, latest.weight, state.phase, state.adjustment) : null, { verb: 'Al guardar el perfil quedaría en' });
+
   const handleSave = () => {
     update((prev) => ({
       ...approveLatest(prev),
@@ -123,8 +127,9 @@ export function CalculatorView() {
     <Page
       title="Calculadora"
       description="Prueba números sin miedo: nada cambia hasta que guardes el perfil. El peso, la cintura y el cuello se guardan como medición, en Progreso."
-      action={<Button variant="contained" disabled={!valid} onClick={handleSave}>Guardar perfil</Button>}
+      action={<Button variant="contained" disabled={!valid || !ok} onClick={handleSave}>Guardar perfil</Button>}
     >
+      {notice && <Box sx={{ mb: 3 }}>{notice}</Box>}
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile aria-label="Calculadoras" sx={{ mb: 3 }}>
         <Tab value="targets" label="Calorías y macros" />
         <Tab value="real" label="Gasto real" />

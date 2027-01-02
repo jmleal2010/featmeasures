@@ -13,6 +13,7 @@ import { Iconify } from '../iconify';
 export function DownloadButton({ sx, ...other }: ButtonBaseProps) {
   return (
     <ButtonBase
+      aria-label="Descargar"
       sx={[
         (theme) => ({
           p: 0,
@@ -48,6 +49,7 @@ export function RemoveButton({ sx, ...other }: IconButtonProps) {
   return (
     <IconButton
       size="small"
+      aria-label="Quitar"
       sx={[
         (theme) => ({
           p: 0.35,

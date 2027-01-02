@@ -126,6 +126,47 @@ export function targets(profile: Profile, weight: number, phase: Phase, adjustme
 }
 
 // ----------------------------------------------------------------------
+// Mínimos de calorías
+
+/** Mínimo orientativo de media al día, sin supervisión médica. No es un límite exacto para cada persona. */
+export const MIN_DAILY_KCAL: Record<Profile['sex'], number> = { h: 1500, m: 1200 };
+
+/**
+ * Qué hay que avisar de unas calorías. Manda la media: es lo que come de verdad a lo largo de la semana,
+ * y el día de descanso siempre queda por debajo. Ese día solo se avisa.
+ */
+export function kcalCheck(profile: Profile, target: ReturnType<typeof targets>) {
+  const min = MIN_DAILY_KCAL[profile.sex];
+  const average = Math.round(target.average);
+  // Entrenando a diario no hay día de descanso
+  const day = profile.trainingDays < 7 ? target.rest : target.training;
+  const lowDay = Math.round(day.kcal);
+  /** Lo que ya suman la proteína y la grasa de ese día, sin hidratos */
+  const lowDayBase = Math.round(4 * day.p + 9 * day.f);
+  return {
+    min,
+    average,
+    lowDay,
+    lowDayBase,
+    bmr: Math.round(target.bmr),
+    belowMin: average < min,
+    belowBmr: average < Math.round(target.bmr),
+    lowDayBelowMin: lowDay < min,
+    impossibleDay: lowDayBase > lowDay,
+  };
+}
+
+type Basis = { weight: number; adjustment: number };
+
+/** Una propuesta automática no baja del mínimo. A quien ya está por debajo no se le recorta más, pero tampoco se le sube solo. */
+export function limitProposal(profile: Profile, phase: Phase, current: Basis, next: Basis): Basis {
+  const min = MIN_DAILY_KCAL[profile.sex];
+  const [now, then] = [current, next].map((b) => targets(profile, b.weight, phase, b.adjustment).average);
+  if (then >= min || then >= now) return next;
+  return now < min ? current : { ...next, adjustment: next.adjustment + Math.ceil(min - then) };
+}
+
+// ----------------------------------------------------------------------
 
 const REFERENCE = {
   training: [
@@ -192,6 +233,15 @@ export function decide(a: Measurement, b: Measurement, phase: Phase, isFirst: bo
     return result(0, 'Espera', 'Han pasado menos de 10 días: es poco tiempo para decidir.', 'info');
   }
   if (b.strength === 'worse') {
+    // Si a la vez gana más de lo que toca en su fase, no le falta comida. Bajando rápido de peso, la cintura no cuenta.
+    const gaining = {
+      deficit: pct > 0 || (waistChange > 0 && pct >= -0.75),
+      maintenance: pct > 0.25,
+      surplus: pct > 0.35 || waistChange >= 1.5,
+    }[phase];
+    if (gaining) {
+      return result(0, 'No subas calorías', `Ha perdido fuerza, pero ${phase === 'deficit' ? 'el peso o la cintura suben' : 'sube más de lo previsto'}: no parece que le falte comida. Revisa el sueño, si le toca una descarga y si está siguiendo el plan.`, 'warning');
+    }
     return result(200, 'Sube 200 kcal', 'Ha perdido fuerza. Necesita comer algo más; revisa también sueño y descarga.', 'warning');
   }
 

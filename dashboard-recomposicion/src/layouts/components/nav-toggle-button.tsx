@@ -16,6 +16,7 @@ export function NavToggleButton({ isNavMini, sx, ...other }: NavToggleButtonProp
   return (
     <IconButton
       size="small"
+      aria-label={isNavMini ? 'Ampliar menú' : 'Encoger menú'}
       sx={[
         (theme) => ({
           p: 0.5,

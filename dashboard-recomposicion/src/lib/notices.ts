@@ -9,8 +9,8 @@ import { reviewKey, reviewText, reviewTitle, pendingReviews } from './review';
 
 const MAX = 200;
 
-/** Los que van de cantidades son solo de quien lleva la comida */
-export const noticesFor = (state: CoachState, food: boolean) => (food ? state.notices : state.notices.filter((n) => n.kind !== 'fix' && n.kind !== 'approve'));
+/** Los que van de cantidades o hablan de calorías son solo de quien lleva la comida */
+export const noticesFor = (state: CoachState, food: boolean) => (food ? state.notices : state.notices.filter((n) => n.kind !== 'fix' && n.kind !== 'approve' && !n.text.includes('kcal')));
 
 export const noticeId = (clientId: string, m: Measurement) => [clientId, m.date, m.weight, m.waist, m.neck, m.strength].join('|');
 

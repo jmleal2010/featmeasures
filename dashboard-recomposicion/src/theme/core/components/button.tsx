@@ -60,6 +60,22 @@ const containedVariants = [
       },
     }),
   })) satisfies ButtonVariants),
+  {
+    // El rojo principal no llega a 4,5:1 con texto blanco
+    props: (props) => props.variant === 'contained' && props.color === 'error',
+    style: ({ theme }) => ({
+      backgroundColor: `color-mix(in srgb, ${theme.vars.palette.error.main} 45%, ${theme.vars.palette.error.dark})`,
+      '&:hover': { backgroundColor: theme.vars.palette.error.dark },
+    }),
+  },
+] satisfies ButtonVariants;
+
+const readableVariants = [
+  ...(colorKeys.palette.map((colorKey) => ({
+    props: (props) =>
+      (props.variant === 'text' || props.variant === 'outlined') && props.color === colorKey,
+    style: ({ theme }) => theme.mixins.readableColor(theme, colorKey),
+  })) satisfies ButtonVariants),
 ] satisfies ButtonVariants;
 
 const outlinedVariants = [
@@ -196,6 +212,7 @@ const MuiButton: Components<Theme>['MuiButton'] = {
     root: {
       variants: [
         ...containedVariants,
+        ...readableVariants,
         ...outlinedVariants,
         ...textVariants,
         ...softVariants,

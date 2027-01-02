@@ -215,6 +215,14 @@ export function filledStyles(theme: Theme, colorKey: ColorKey, options?: StyleOp
   return { ...colorPalette.base, ...colorPalette.hover };
 }
 
+/** Texto de color legible (4,5:1): el tono oscuro en modo claro y el claro en modo oscuro. */
+export function readableColor(theme: Theme, colorKey: PaletteColorKey): CSSObject {
+  return {
+    color: theme.vars.palette[colorKey].dark,
+    ...theme.applyStyles('dark', { color: theme.vars.palette[colorKey].light }),
+  };
+}
+
 export function softStyles(theme: Theme, colorKey: ColorKey, options?: StyleOptions): CSSObject {
   if (!colorKey) {
     console.warn(
@@ -263,14 +271,11 @@ export function softStyles(theme: Theme, colorKey: ColorKey, options?: StyleOpti
   const colorPalette: Record<'base' | 'hover', CSSObject> = {
     base: {
       boxShadow: 'none',
-      color: theme.vars.palette[colorKey].dark,
       backgroundColor: varAlpha(
         theme.vars.palette[colorKey].mainChannel,
         theme.vars.opacity.soft.bg
       ),
-      ...theme.applyStyles('dark', {
-        color: theme.vars.palette[colorKey].light,
-      }),
+      ...readableColor(theme, colorKey),
     },
     hover: getHoverStyles(options?.hover, {
       backgroundColor: varAlpha(

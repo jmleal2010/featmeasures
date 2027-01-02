@@ -3,7 +3,13 @@ import type { CSSObject, MixinsOptions } from '@mui/material/styles';
 import { borderGradient } from './border';
 import { maxLine, textGradient } from './text';
 import { bgBlur, bgGradient } from './background';
-import { softStyles, paperStyles, filledStyles, menuItemStyles } from './global-styles-components';
+import {
+  softStyles,
+  paperStyles,
+  filledStyles,
+  readableColor,
+  menuItemStyles,
+} from './global-styles-components';
 
 // ----------------------------------------------------------------------
 
@@ -29,6 +35,7 @@ export type MixinsExtend = {
   filledStyles: typeof filledStyles;
   borderGradient: typeof borderGradient;
   menuItemStyles: typeof menuItemStyles;
+  readableColor: typeof readableColor;
 };
 
 /* **********************************************************************
@@ -56,4 +63,5 @@ export const mixins: MixinsOptions = {
   filledStyles,
   borderGradient,
   menuItemStyles,
+  readableColor,
 };

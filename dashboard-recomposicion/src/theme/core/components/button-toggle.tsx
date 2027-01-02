@@ -26,6 +26,7 @@ const colorVariants = [
   ...(colorKeys.palette.map((colorKey) => ({
     props: (props) => props.color === colorKey,
     style: ({ theme }) => ({
+      [`&.${toggleButtonClasses.selected}`]: theme.mixins.readableColor(theme, colorKey),
       '&:hover': {
         borderColor: varAlpha(
           theme.vars.palette[colorKey].mainChannel,

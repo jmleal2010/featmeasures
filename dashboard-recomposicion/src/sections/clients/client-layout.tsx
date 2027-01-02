@@ -92,7 +92,7 @@ export function ClientLayout({ id, children }: { id: string; children: React.Rea
     <ProgressProvider client={client}>
       <DashboardContent maxWidth="xl" sx={{ pb: 0, flex: '0 0 auto' }}>
         {header}
-        <Tabs value={tabs.some(([, href]) => href === pathname) ? pathname : links.root} variant="scrollable" allowScrollButtonsMobile aria-label="Secciones del cliente" sx={{ mt: 2 }}>
+        <Tabs value={tabs.some(([, href]) => href === pathname) ? pathname : pathname === links.print ? (canSee(role, links.plan) ? links.plan : links.routine) : links.root} variant="scrollable" allowScrollButtonsMobile aria-label="Secciones del cliente" sx={{ mt: 2 }}>
           {tabs.map(([label, href]) => <Tab key={href} value={href} label={label} component={RouterLink} href={href} />)}
         </Tabs>
       </DashboardContent>

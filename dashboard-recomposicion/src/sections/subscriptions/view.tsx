@@ -17,6 +17,7 @@ import { Page } from '../common/ui';
 import { AccentCard } from '../common/widgets';
 import { DataTable } from '../common/data-table';
 import { useClientPanel } from '../clients/client-panel';
+import { NextChargeLabel } from '../billing/next-charges';
 import { PlanLabel, ClientName, PaymentLabel, clickableRow } from '../clients/parts';
 
 /** Solo informativo: qué plan tiene cada cliente. Los planes se gestionan en Planes. */
@@ -25,7 +26,7 @@ export function SubscriptionsView() {
   const openClient = useClientPanel();
   const list = state.clients.filter((c) => isActive(c) && c.plan).sort((a, b) => b.plan!.start.localeCompare(a.plan!.start));
   return (
-    <Page title="Suscripciones" description="Qué clientes activos tienen cada plan, a qué precio y hasta cuándo. Es informativo: para venderlos o cambiarlos, ve a Planes.">
+    <Page title="Suscripciones" description="Qué clientes activos tienen cada plan, a qué precio y hasta cuándo. Es informativo: para venderlos o cambiarlos, ve a Planes. Los cobros se anotan en Facturación.">
       <Stack spacing={3}>
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
           <AccentCard icon="solar:users-group-rounded-bold" color="primary" label="Suscripciones en total" value={num(list.length)} />
@@ -45,7 +46,7 @@ export function SubscriptionsView() {
             { id: 'recurrence', label: 'Recurrencia' },
             { id: 'start', label: 'Empezó' },
             { id: 'end', label: 'Termina' },
-            { id: 'payment', label: 'Pago' },
+            { id: 'payment', label: 'Último pago' },
           ]}
           rows={list.map((client) => {
             const progress = planProgress(client)!;
@@ -55,7 +56,7 @@ export function SubscriptionsView() {
                 <TableCell><ClientName client={client} /></TableCell>
                 <TableCell><PlanLabel client={client} /></TableCell>
                 <TableCell align="right">{fCurrency(client.plan!.price)}</TableCell>
-                <TableCell>{RECURRENCE[client.plan!.recurrence]}</TableCell>
+                <TableCell>{RECURRENCE[client.plan!.recurrence]}<NextChargeLabel client={client} /></TableCell>
                 <TableCell>{fDate(client.plan!.start)}</TableCell>
                 <TableCell>{progress.finished ? <Label color="warning">Terminado</Label> : fDate(progress.end)}</TableCell>
                 <TableCell>{payment ? <PaymentLabel payment={payment} /> : '—'}</TableCell>

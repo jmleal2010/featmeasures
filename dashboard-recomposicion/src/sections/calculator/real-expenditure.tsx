@@ -13,14 +13,15 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 
 import { useProgress } from 'src/store/progress-context';
-import { reviewKey, approveLatest } from 'src/lib/review';
 import { num, fDate, signed, daysBetween } from 'src/lib/format';
-import { BMR, decisionId, realExpenditure, MIN_DAYS_TO_MEASURE } from 'src/lib/nutrition';
+import { reviewKey, menuWeight, approveLatest } from 'src/lib/review';
+import { BMR, targets, decisionId, realExpenditure, MIN_DAYS_TO_MEASURE } from 'src/lib/nutrition';
 
 import { toast } from 'src/components/snackbar';
 import { NumberInput } from 'src/components/number-input';
 
 import { KpiCard } from '../common/widgets';
+import { useKcalNotice } from '../common/kcal-notice';
 
 // ----------------------------------------------------------------------
 
@@ -33,7 +34,16 @@ export function RealExpenditure() {
   const [from, setFrom] = useState(best?.date ?? '');
   const [intake, setIntake] = useState<number | null>(Math.round(target.average));
 
+  const start = earlier.find((m) => m.date === from) ?? best;
+  const intakeOk = intake !== null && intake >= 1000 && intake <= 7000;
+  const real = start && intakeOk ? realExpenditure(start, latest, intake) : null;
+  const measuredProfile = real && { ...profile, measured: { date: latest.date, kcal: Math.round(real.kcal), weight: (start.weight + latest.weight) / 2 } };
+  const applying = useKcalNotice(profile, measuredProfile && targets(measuredProfile, latest.weight, phase, 0), { verb: 'Con su gasto real quedaría en' });
+  const reverting = useKcalNotice(profile, profile.measured ? targets({ ...profile, measured: undefined }, menuWeight(state), phase, state.adjustment) : null, { verb: 'Con la fórmula quedaría en' });
+
   const measuredCard = profile.measured && (
+    <>
+    {reverting.severity !== 'info' && reverting.notice}
     <Alert
       severity="success"
       action={
@@ -41,6 +51,7 @@ export function RealExpenditure() {
           color="inherit"
           size="small"
           variant="outlined"
+          disabled={!reverting.ok}
           onClick={() => {
             update((p) => ({ ...p, profile: { ...p.profile, measured: undefined } }));
             toast.success('El plan vuelve a usar la fórmula');
@@ -52,9 +63,9 @@ export function RealExpenditure() {
     >
       El plan usa un gasto medido de {num(profile.measured.kcal)} kcal, del {fDate(profile.measured.date)}.
     </Alert>
+    </>
   );
 
-  const start = earlier.find((m) => m.date === from) ?? best;
   if (!start) {
     return (
       <Stack spacing={3}>
@@ -66,15 +77,13 @@ export function RealExpenditure() {
     );
   }
 
-  const intakeOk = intake !== null && intake >= 1000 && intake <= 7000;
-  const real = intakeOk ? realExpenditure(start, latest, intake) : null;
   const bmr = BMR.tenHaaf(profile, latest.weight);
   const plausible = real !== null && real.kcal >= bmr * 1.1 && real.kcal <= bmr * 2.4;
   const alreadyUsed = profile.measured?.date === latest.date;
   const enoughDays = real !== null && real.days >= MIN_DAYS_TO_MEASURE;
 
   const handleApply = () => {
-    if (!real) return;
+    if (!measuredProfile) return;
     update((prev) => {
       const inPhase = prev.measurements.filter((m) => m.date >= phaseStart);
       const [a, b] = inPhase.slice(-2);
@@ -85,10 +94,7 @@ export function RealExpenditure() {
         reviewed: reviewKey(prev, latest),
         adjustment: 0,
         appliedDecisions: [...new Set([...prev.appliedDecisions, ...done])],
-        profile: {
-          ...prev.profile,
-          measured: { date: latest.date, kcal: Math.round(real.kcal), weight: (start.weight + latest.weight) / 2 },
-        },
+        profile: { ...prev.profile, measured: measuredProfile.measured },
       };
     });
     toast.success('El plan usa ya su gasto real');
@@ -137,9 +143,12 @@ export function RealExpenditure() {
             ) : !plausible ? (
               <Alert severity="warning">El resultado no es creíble para su cuerpo. Revisa las calorías que has puesto.</Alert>
             ) : (
-              <Alert severity="info" action={<Button color="inherit" size="small" variant="outlined" onClick={handleApply}>Usar en mi plan</Button>}>
-                Sustituye a la fórmula y pone a cero los ajustes quincenales, porque ya los incluye.
-              </Alert>
+              <>
+                {applying.notice}
+                <Alert severity="info" action={<Button color="inherit" size="small" variant="outlined" disabled={!applying.ok} onClick={handleApply}>Usar en mi plan</Button>}>
+                  Sustituye a la fórmula y pone a cero los ajustes quincenales, porque ya los incluye.
+                </Alert>
+              </>
             )}
           </Stack>
         )}

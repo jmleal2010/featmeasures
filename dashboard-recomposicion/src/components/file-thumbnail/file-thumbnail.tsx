@@ -35,9 +35,9 @@ export function FileThumbnail({
   const renderItem = () => (
     <ItemRoot className={mergeClasses([fileThumbnailClasses.root, className])} sx={sx} {...other}>
       {format === 'image' && imageView ? (
-        <ItemImg src={previewUrl} className={fileThumbnailClasses.img} {...slotProps?.img} />
+        <ItemImg alt="" src={previewUrl} className={fileThumbnailClasses.img} {...slotProps?.img} />
       ) : (
-        <ItemIcon src={fileThumb(format)} className={fileThumbnailClasses.icon} {...icon} />
+        <ItemIcon alt="" src={fileThumb(format)} className={fileThumbnailClasses.icon} {...icon} />
       )}
 
       {onRemove && (

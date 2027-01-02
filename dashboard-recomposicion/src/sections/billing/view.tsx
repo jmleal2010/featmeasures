@@ -15,7 +15,7 @@ import { fCurrency } from 'src/utils/format-number';
 
 import { fDate } from 'src/lib/format';
 import { useCoach } from 'src/store/coach-context';
-import { isActive, todayISO, lastMonths, monthLabel, sumPayments, incomeOfMonth, paymentStatus, activePayments, PAYMENT_STATUS } from 'src/lib/coach';
+import { STATUS, accounts, isActive, todayISO, lastMonths, monthLabel, sumPayments, incomeOfMonth, paymentStatus, PAYMENT_STATUS } from 'src/lib/coach';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -25,6 +25,7 @@ import { AccentCard } from '../common/widgets';
 import { PaymentTable } from './payment-table';
 import { PaymentDialog } from './payment-dialog';
 import { DataTable } from '../common/data-table';
+import { NextChargesTable } from './next-charges';
 import { BillingChart } from '../dashboard/widgets';
 import { useClientPanel } from '../clients/client-panel';
 import { PlanLabel, ClientName, clickableRow } from '../clients/parts';
@@ -38,10 +39,10 @@ export function BillingView() {
   const openClient = useClientPanel();
   const [tab, setTab] = useState<(typeof TABS)[number]>('all');
   const [creating, setCreating] = useState(false);
-  const clients = state.clients.filter(isActive);
-  const payments = activePayments(state);
-  const outside = state.payments.filter((p) => !payments.includes(p));
-  const outsideNames = state.clients.filter((c) => outside.some((p) => p.clientId === c.id)).map((c) => c.name);
+  const { payments } = state;
+  const { paid, pending, overdue, inactiveDebt } = accounts(state);
+  const inactiveNames = state.clients.filter((c) => inactiveDebt.some((p) => p.clientId === c.id)).map((c) => c.name);
+  const clients = state.clients.filter((c) => isActive(c) || payments.some((p) => p.clientId === c.id));
   const by = (status: (typeof TABS)[number]) => (status === 'all' ? payments : payments.filter((p) => paymentStatus(p) === status));
   const months = lastMonths(12);
   const ofMonth = months.map((m) => payments.filter((p) => p.date.startsWith(m)));
@@ -49,21 +50,22 @@ export function BillingView() {
   return (
     <Page
       title="Facturación"
-      description="Las cuentas de tus clientes activos. Al contratar un plan se anota un solo cobro. A los 5 días sin cobrar pasan a vencidos."
+      description="Todos tus cobros, también los de clientes en pausa. A los 5 días sin cobrar pasan a vencidos."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setCreating(true)}>Nuevo cobro</Button>}
     >
       <Stack spacing={3}>
-        {outside.length > 0 && (
+        {inactiveDebt.length > 0 && (
           <Alert severity="info">
-            No se {outside.length === 1 ? 'cuenta 1 cobro' : `cuentan ${outside.length} cobros`} ({fCurrency(sumPayments(outside))}) de clientes que no están activos: {outsideNames.join(', ')}. Los tienes en su ficha.
+            Lo que falta por cobrar incluye {fCurrency(sumPayments(inactiveDebt))} de clientes que no están activos: {inactiveNames.join(', ')}.
           </Alert>
         )}
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
           <AccentCard icon="solar:wad-of-money-bold" color="success" label="Cobrado este mes" value={fCurrency(incomeOfMonth(payments, todayISO().slice(0, 7)))} />
-          <AccentCard icon="solar:clock-circle-bold" color="warning" label="Pendiente" value={fCurrency(sumPayments(by('pending')))} />
-          <AccentCard icon="solar:danger-triangle-bold" color="error" label="Vencido" value={fCurrency(sumPayments(by('overdue')))} />
-          <AccentCard icon="solar:cup-star-bold" color="info" label="Ingresos netos" value={fCurrency(sumPayments(by('paid')))} detail="Todo lo cobrado a clientes activos" />
+          <AccentCard icon="solar:clock-circle-bold" color="warning" label="Pendiente" value={fCurrency(pending)} />
+          <AccentCard icon="solar:danger-triangle-bold" color="error" label="Vencido" value={fCurrency(overdue)} />
+          <AccentCard icon="solar:cup-star-bold" color="info" label="Total cobrado" value={fCurrency(paid)} detail="Desde el principio, sin descontar gastos" />
         </Box>
+        <NextChargesTable />
         <BillingChart
           title="Últimos 12 meses"
           subheader="Según la fecha de cada cobro"
@@ -91,7 +93,7 @@ export function BillingView() {
             .sort((a, b) => sumPayments(b.list) - sumPayments(a.list))
             .map(({ client, list }) => (
               <TableRow key={client.id} {...clickableRow(`Ver el plan de ${client.name}`, () => openClient(client.id, 'plan'))}>
-                <TableCell><ClientName client={client} /></TableCell>
+                <TableCell><ClientName client={client} secondary={isActive(client) ? undefined : STATUS[client.status].label} /></TableCell>
                 <TableCell><PlanLabel client={client} /></TableCell>
                 <TableCell>{client.plan ? fDate(client.plan.start) : '—'}</TableCell>
                 <TableCell align="right">{fCurrency(sumPayments(list))}</TableCell>

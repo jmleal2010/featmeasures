@@ -37,7 +37,7 @@ export function SummaryWidget({ title, value, detail, tone, icon, ...other }: Su
       <Box sx={{ flexGrow: 1 }}>
         <Box sx={{ color: 'text.secondary', typography: 'subtitle2' }}>{title}</Box>
         <Box sx={{ my: 1.5, typography: 'h3' }}>{value}</Box>
-        <Box sx={{ typography: 'subtitle2', color: tone ? `${tone}.main` : 'text.secondary' }}>{detail}</Box>
+        <Box sx={[{ typography: 'subtitle2', color: 'text.secondary' }, !!tone && ((theme) => ({ ...theme.mixins.readableColor(theme, tone) }))]}>{detail}</Box>
       </Box>
       <Box sx={{ width: 120, height: 120, lineHeight: 0, flexShrink: 0, borderRadius: '50%', bgcolor: 'background.neutral' }}>{icon}</Box>
     </Card>

@@ -29,6 +29,7 @@ export function BreadcrumbsLink({ href, icon, name, disabled, ...other }: Breadc
         component={RouterLink}
         href={href}
         color="inherit"
+        underline="hover"
         sx={{
           display: 'inline-flex',
           ...(disabled && { pointerEvents: 'none' }),

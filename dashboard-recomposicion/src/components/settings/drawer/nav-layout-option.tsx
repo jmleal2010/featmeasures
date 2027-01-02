@@ -12,6 +12,7 @@ import { OptionButton } from './styles';
 export type NavLayoutOptionProps = BoxProps & {
   value: SettingsState['navLayout'];
   options: {
+    label: string;
     value: SettingsState['navLayout'];
     icon: React.ReactNode;
   }[];
@@ -43,6 +44,7 @@ export function NavLayoutOptions({
         return (
           <OptionButton
             key={option.value}
+            aria-label={option.label}
             selected={selected}
             onClick={() => onChangeOption(option.value)}
             sx={[

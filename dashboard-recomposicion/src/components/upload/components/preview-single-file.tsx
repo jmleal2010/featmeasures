@@ -50,6 +50,7 @@ export function DeleteButton({ sx, ...other }: IconButtonProps) {
   return (
     <IconButton
       size="small"
+      aria-label="Quitar archivo"
       sx={[
         (theme) => ({
           top: 16,

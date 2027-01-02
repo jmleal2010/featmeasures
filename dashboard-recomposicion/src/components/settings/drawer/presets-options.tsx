@@ -8,6 +8,15 @@ import { OptionButton } from './styles';
 
 // ----------------------------------------------------------------------
 
+const NAMES: Record<SettingsState['primaryColor'], string> = {
+  default: 'Verde',
+  preset1: 'Azul claro',
+  preset2: 'Morado',
+  preset3: 'Azul',
+  preset4: 'Naranja',
+  preset5: 'Rojo',
+};
+
 export type PresetsOptionsProps = BoxProps & {
   icon: React.ReactNode;
   value: SettingsState['primaryColor'];
@@ -41,6 +50,8 @@ export function PresetsOptions({
         return (
           <OptionButton
             key={option.name}
+            aria-label={NAMES[option.name]}
+            aria-pressed={selected}
             onClick={() => onChangeOption(option.name)}
             sx={{
               height: 64,

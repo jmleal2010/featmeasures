@@ -164,7 +164,7 @@ function PlanForm({ plan, onClose }: { plan?: Plan; onClose: () => void }) {
               <Typography variant="subtitle2" sx={{ mb: 1 }}>Duración</Typography>
               <Field.NumberInput name="weeks" label="Duración" captionText="semanas" min={1} max={104} step={1} />
             </div>
-            <Field.Select name="recurrence" label="Recurrencia" helperText="Informativa: no crea cobros sola">
+            <Field.Select name="recurrence" label="Recurrencia" helperText="No se anota sola: Facturación te dice cuándo toca y lo anotas tú">
               {Object.entries(RECURRENCE).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
             </Field.Select>
             <Field.Select name="color" label="Color" helperText="El de sus clientes en el calendario">

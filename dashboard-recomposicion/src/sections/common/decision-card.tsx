@@ -5,9 +5,9 @@ import Button from '@mui/material/Button';
 import AlertTitle from '@mui/material/AlertTitle';
 import Typography from '@mui/material/Typography';
 
-import { reviewOf } from 'src/lib/review';
 import { num, signed } from 'src/lib/format';
 import { useCoach } from 'src/store/coach-context';
+import { LOW_KCAL, reviewOf } from 'src/lib/review';
 import { useProgress } from 'src/store/progress-context';
 
 import { useAccess } from 'src/auth/session';
@@ -27,6 +27,8 @@ export function DecisionCard() {
   const applied = !!review.decisionKey && state.appliedDecisions.includes(review.decisionKey);
   const [finding] = findings;
   const showFinding = finding && (finding.kind === 'fix' || !decision?.adjustment);
+
+  const low = findings.find((f) => f.title === LOW_KCAL);
 
   const action = (pending || changes) && (
     <Button color="inherit" size="small" variant="outlined" onClick={() => openReview(client.id)}>Revisar</Button>
@@ -50,6 +52,7 @@ export function DecisionCard() {
         {food && state.adjustment !== 0 && ` Ajuste total: ${signed(state.adjustment, 0)} kcal al día.`}
         {changes && ` Las cantidades del menú siguen siendo para ${num(current.weight, 1)} kg.`}
       </Typography>
+      {low && !(showFinding && finding === low) && <Typography variant="body2" sx={{ mt: 0.5 }}><strong>{low.title}.</strong> {low.text}</Typography>}
     </Alert>
   );
 }

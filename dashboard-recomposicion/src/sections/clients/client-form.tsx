@@ -1,5 +1,6 @@
 'use client';
 
+import type { Profile } from 'src/types/progress';
 import type { Client, Intake, ClientFile, ClientStatus } from 'src/types/coach';
 
 import { z } from 'zod';
@@ -19,17 +20,20 @@ import DialogContent from '@mui/material/DialogContent';
 import { fCurrency } from 'src/utils/format-number';
 
 import { num } from 'src/lib/format';
-import { BMR, bodyFat } from 'src/lib/nutrition';
 import { PHASE_NAMES } from 'src/lib/projection';
 import { useCoach } from 'src/store/coach-context';
 import { startFrom, missingData } from 'src/lib/intake';
+import { BMR, bodyFat, targets } from 'src/lib/nutrition';
 import { fichaOf, withFiles, storeFiles } from 'src/store/file-store';
 import { newId, STATUS, withLog, NO_PLAN, todayISO, WEEKDAYS, fullMonth, weeksLabel, startMonths, interestPlan, contractPlan } from 'src/lib/coach';
 
 import { toast } from 'src/components/snackbar';
 import { Form, Field } from 'src/components/hook-form';
 
+import { useAccess } from 'src/auth/session';
+
 import { useChangeStatus } from './status-context';
+import { useKcalNotice } from '../common/kcal-notice';
 import { STORAGE_ERROR } from '../client-files/upload-dialog';
 import { useFicha, FichaPicker } from '../client-files/ficha-picker';
 
@@ -174,6 +178,9 @@ const NUMBERS = [
   { name: 'hip', label: 'Cadera', captionText: 'cm', min: 60, max: 200, step: 0.5 },
 ] as const;
 
+/** Con qué empieza todo el mundo. Después se cambia en Calculadora. */
+const START = { bmrFormula: 'tenHaaf', deficit: 0.15, surplus: 200, proteinPerKg: 2, leanGainPerYear: 1.5 } as const;
+
 /** El domingo siempre se descansa */
 export const TRAINING_DAYS = WEEKDAYS.slice(0, 6).map((label, i) => ({ label, value: String(i) }));
 
@@ -255,8 +262,12 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
       notes: pendingClient?.notes ?? '',
     },
   });
-  const [sex, planId, chosen] = methods.watch(['sex', 'planId', 'status']);
+  const { food } = useAccess();
+  const [sex, planId, chosen, age, height, weight, activity, days, phase] = methods.watch(['sex', 'planId', 'status', 'age', 'height', 'weight', 'activity', 'days', 'phase']);
   const pending = chosen === 'pending';
+  const profile = { ...START, sex, age, height, activity: Number(activity), trainingDays: days?.length } as Profile;
+  const ready = food && !pending && sex && age && height && weight && activity && days?.length && phase;
+  const kcal = useKcalNotice(profile, ready ? targets(profile, weight, phase) : null);
   const { dirtyFields } = methods.formState;
 
   /** Rellena lo que esté vacío. Lo que ya se sabía o se ha escrito a mano no se toca. */
@@ -317,20 +328,16 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
         state: {
           version: 1,
           profile: {
-            bmrFormula: 'tenHaaf',
+            ...START,
             sex: data.sex,
             age: data.age,
             height: data.height,
             hip,
             activity: data.activity,
             trainingDays: data.days.length,
-            deficit: 0.15,
-            surplus: 200,
-            proteinPerKg: 2,
             targetBodyFat: data.sex === 'h' ? 15 : 24,
             goalLeanMin,
             goalLeanMax: goalLeanMin + 3,
-            leanGainPerYear: 1.5,
           },
           phase: data.phase,
           routineDays: data.days.map(Number).sort(),
@@ -357,6 +364,8 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
   return (
     <Form methods={methods} onSubmit={onSubmit}>
       <DialogTitle>{pendingClient ? `Datos de partida de ${pendingClient.name}` : 'Nuevo cliente'}</DialogTitle>
+      {/* Fijo arriba: desde el botón de guardar se tiene que ver por qué no deja */}
+      {kcal.notice && <Box sx={{ px: 3, py: 1, top: 0, zIndex: 9, position: 'sticky', bgcolor: 'background.paper' }}>{kcal.notice}</Box>}
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {!fichaOf(pendingClient?.files ?? []) && <FichaPicker ficha={ficha} clientName={pendingClient?.name} title="Ficha o cuestionario inicial (opcional)" />}
@@ -415,7 +424,7 @@ function CreateForm({ client: pendingClient, initial = 'active', onClose, onCrea
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
-        <Button type="submit" variant="contained" loading={methods.formState.isSubmitting}>{pendingClient ? 'Guardar' : 'Dar de alta'}</Button>
+        <Button type="submit" variant="contained" disabled={!kcal.ok} loading={methods.formState.isSubmitting}>{pendingClient ? 'Guardar' : 'Dar de alta'}</Button>
       </DialogActions>
     </Form>
   );

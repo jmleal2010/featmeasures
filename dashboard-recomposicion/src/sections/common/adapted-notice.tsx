@@ -13,7 +13,7 @@ import { useProgress } from 'src/store/progress-context';
 
 const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
-/** Avisa de que las cantidades ya no son las del PDF. */
+/** Avisa de que las cantidades ya no son las del plan base. */
 export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   const { state, diet, target, menuDelta } = useProgress();
   // Media de la primera semana frente al objetivo: el menú base tiene un mínimo y un máximo
@@ -34,7 +34,7 @@ export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   if ([menuDelta.p, menuDelta.c, menuDelta.f].every((v) => Math.abs(v) < 1)) return null;
   return (
     <Alert severity="info" sx={sx}>
-      Cantidades calculadas para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Frente al PDF, al día: {changes.join(', ')} ({signed(kcal(menuDelta), 0)} kcal).
+      Cantidades calculadas para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Frente al plan base, al día: {changes.join(', ')} ({signed(kcal(menuDelta), 0)} kcal).
     </Alert>
   );
 }
