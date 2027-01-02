@@ -7,7 +7,8 @@ import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import Alert from '@mui/material/Alert';
+import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
@@ -18,21 +19,13 @@ import { RouterLink } from 'src/routes/components';
 
 import { fCurrency } from 'src/utils/format-number';
 
-import { pendingReviews } from 'src/lib/review';
 import { useCoach } from 'src/store/coach-context';
 import { num, fDate, signed } from 'src/lib/format';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { SeoIllustration, BookingIllustration, MotivationIllustration } from 'src/assets/illustrations';
 import {
-  NO_PLAN,
   todayISO,
   isActive,
   accounts,
-  lastMonths,
-  monthLabel,
-  sumPayments,
-  checkStatus,
-  subscribers,
   incomeOfMonth,
   upcomingEvents,
   latestMeasurements,
@@ -41,56 +34,32 @@ import {
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
-import { useAccess, useSession } from 'src/auth/session';
+import { useSession } from 'src/auth/session';
 
-import { ForecastCard } from './forecast-card';
+import { TodayCard } from './today-card';
 import { ClientTable } from '../clients/client-table';
 import { AppointmentsCard } from './appointments-card';
 import { LatestBadgesCard } from '../badges/badges-card';
 import { useClientPanel } from '../clients/client-panel';
 import { ClientFormDialog } from '../clients/client-form';
 import { PlanLabel, ClientAvatar } from '../clients/parts';
-import { PlansWidget, IncomeWidget, BillingChart, ChargesWidget, RadialsWidget, SummaryWidget } from './widgets';
 
 // ----------------------------------------------------------------------
 
-/** OverviewBookingView de Minimals, adaptado a un nutricionista o preparador */
+/** Inicio: a quién atender hoy. Las cuentas con detalle están en Cobros. */
 export function DashboardView() {
   const { user } = useSession();
   const { state } = useCoach();
-  const { food } = useAccess();
   const openClient = useClientPanel();
   const [creating, setCreating] = useState(false);
 
   const today = todayISO();
-  const { clients, plans } = state;
+  const { clients, payments } = state;
   const active = clients.filter(isActive);
-  const { payments } = state;
-  const { billed: billedTotal, paid: paidTotal, pending, overdue } = accounts(state, today);
-  const months = lastMonths(9);
-  const income = months.map((m) => incomeOfMonth(payments, m));
-  const [previous, current] = income.slice(-2);
-  const late = active.filter((c) => checkStatus(c, today).days < 0);
-  const reviews = pendingReviews(state, food);
-  const upcoming = upcomingEvents(state);
-  const week = upcoming.filter((e) => dayjs(e.start).isBefore(dayjs().add(7, 'day')));
+  const { pending, overdue } = accounts(state, today);
+  const week = upcomingEvents(state).filter((e) => dayjs(e.start).isBefore(dayjs().add(7, 'day')));
   const measured = latestMeasurements(active).slice(0, 4);
   const newClients = active.filter((c) => c.createdAt.startsWith(today.slice(0, 7))).length;
-
-  const split = (list: typeof payments) => [sumPayments(list.filter((p) => p.paidAt)), sumPayments(list.filter((p) => !p.paidAt))];
-  const billingSeries = (name: string, categories: string[], groups: (typeof payments)[]) => ({
-    name,
-    categories,
-    paid: groups.map((g) => split(g)[0]),
-    unpaid: groups.map((g) => split(g)[1]),
-  });
-  // Un plan borrado conserva sus cobros: van con los que no son de ningún plan
-  const known = new Set(plans.map((p) => p.id));
-  const byPlan = [
-    ...plans.map((p) => ({ name: p.name, list: payments.filter((x) => x.planId === p.id) })),
-    { name: 'Otros cobros', list: payments.filter((x) => !x.planId || !known.has(x.planId)) },
-  ].filter((g) => g.list.length);
-  const billed = clients.filter((c) => payments.some((p) => p.clientId === c.id));
 
   return (
     <DashboardContent maxWidth="xl">
@@ -98,90 +67,39 @@ export function DashboardView() {
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h4" component="h1">Hola, {user?.name} 👋</Typography>
           <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
-            {week.length ? `Tienes ${week.length} ${week.length === 1 ? 'cita' : 'citas'} en los próximos 7 días.` : 'No tienes citas en los próximos 7 días.'}
+            {num(active.length)} {active.length === 1 ? 'cliente activo' : 'clientes activos'}{newClients > 0 && `, ${newClients} ${newClients === 1 ? 'nuevo' : 'nuevos'} este mes`}. {week.length ? `Tienes ${week.length} ${week.length === 1 ? 'cita' : 'citas'} en los próximos 7 días.` : 'No tienes citas en los próximos 7 días.'}
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setCreating(true)}>Nuevo cliente</Button>
       </Box>
 
-      {!!reviews.length && (
-        <Alert severity="warning" sx={{ mb: 3 }} action={<Button size="small" color="inherit" component={RouterLink} href={paths.dashboard.reviews}>Ver avisos</Button>}>
-          {food ? 'Revisa los macros de' : 'Revisa a'} {reviews.slice(0, 3).map((r) => r.client.name).join(', ')}{reviews.length > 3 && ` y ${reviews.length - 3} más`}: su última medición pide una decisión.
-        </Alert>
-      )}
-
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <SummaryWidget title="Clientes activos" value={num(active.length)} detail={newClients ? `+${newClients} este mes` : 'Sin altas este mes'} tone={newClients ? 'success' : undefined} icon={<BookingIllustration />} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <SummaryWidget title="Total cobrado" value={fCurrency(paidTotal)} detail={billedTotal > paidTotal ? `Faltan ${fCurrency(billedTotal - paidTotal)} por cobrar` : 'Todo cobrado'} tone={billedTotal > paidTotal ? 'warning' : 'success'} icon={<SeoIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <SummaryWidget title="Mediciones atrasadas" value={num(late.length)} detail={late.length ? late.map((c) => c.name).slice(0, 3).join(', ') : 'Todos al día'} tone={late.length ? 'error' : 'success'} icon={<MotivationIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
-        </Grid>
-
         <Grid size={{ xs: 12, md: 7, lg: 8 }}>
-          <Box sx={{ mb: 3, p: { md: 1 }, display: 'flex', gap: { xs: 3, md: 1 }, borderRadius: { md: 2 }, flexDirection: 'column', bgcolor: { md: 'background.neutral' } }}>
-            <Box sx={{ p: { md: 1 }, display: 'grid', gap: { xs: 3, md: 0 }, borderRadius: { md: 2 }, bgcolor: { md: 'background.paper' }, gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' }, '& > *': { minWidth: 0 } }}>
-              <IncomeWidget
-                title="Cobrado este mes"
-                total={current}
-                percent={previous ? ((current - previous) / previous) * 100 : null}
-                compare="frente al mes pasado"
-                categories={months.map(monthLabel)}
-                data={income}
-              />
-              <ChargesWidget
-                title="Estado de los cobros"
-                data={[
-                  { label: 'Cobrado', amount: paidTotal, color: 'success' },
-                  { label: 'Pendiente', amount: pending, color: 'warning' },
-                  { label: 'Vencido', amount: overdue, color: 'error' },
-                ]}
-                sx={{ boxShadow: { md: 'none' } }}
-              />
-            </Box>
-            <RadialsWidget
-              data={[
-                { label: 'Clientes con la medición al día', value: `${active.length - late.length} de ${active.length}`, percent: active.length ? ((active.length - late.length) / active.length) * 100 : 0, color: 'primary' },
-                { label: 'Facturado hasta hoy', value: fCurrency(billedTotal), percent: billedTotal ? (paidTotal / billedTotal) * 100 : 0, color: 'warning' },
-              ]}
-              sx={{ boxShadow: { md: 'none' } }}
-            />
-          </Box>
-          <BillingChart
-            title="Facturación"
-            series={[
-              billingSeries('Por plan', byPlan.map((g) => g.name), byPlan.map((g) => g.list)),
-              billingSeries('Por mes', months.map(monthLabel), months.map((m) => payments.filter((p) => p.date.startsWith(m)))),
-              billingSeries('Por cliente', billed.map((c) => c.name), billed.map((c) => payments.filter((p) => p.clientId === c.id))),
-            ]}
-          />
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 5, lg: 4 }}>
-          <Box sx={{ gap: 3, display: 'flex', flexDirection: 'column' }}>
-            <PlansWidget
-              title="Clientes activos por plan"
-              data={[
-                ...plans.map((p) => ({ label: p.name, value: subscribers(state, p).length, color: p.color })),
-                { label: NO_PLAN, value: active.filter((c) => !c.plan).length, color: null },
-              ]}
-            />
-            <ForecastCard />
-            <LatestBadgesCard />
-            <AppointmentsCard />
-          </Box>
-        </Grid>
-
-        <Grid size={12}>
-          <CardHeader title="Últimas mediciones" subheader="Pulsa una para abrir la ficha del cliente" sx={{ p: 0, mb: 3 }} />
-          <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
+          <Stack spacing={3}>
+            <TodayCard />
+          <CardHeader title="Últimas mediciones" subheader="Pulsa una para abrir la ficha del cliente" sx={{ p: 0 }} />
+          <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))',  } }}>
             {measured.map((m) => (
               <MeasurementCard key={`${m.client.id}${m.measurement.date}`} {...m} onOpen={() => openClient(m.client.id, 'progress')} />
             ))}
           </Box>
+          </Stack>
+        </Grid>
+        <Grid size={{ xs: 12, md: 5, lg: 4 }}>
+          <Stack spacing={3}>
+            <AppointmentsCard />
+            <Card>
+              <CardHeader title="Cobros" action={<Button component={RouterLink} href={paths.dashboard.billing} size="small">Ver todo</Button>} />
+              <Box component="dl" sx={{ m: 0, p: 3, gap: 1.5, display: 'flex', flexDirection: 'column' }}>
+                {[['Cobrado este mes', incomeOfMonth(payments, today.slice(0, 7))], ['Pendiente', pending], ['Vencido', overdue]].map(([label, amount]) => (
+                  <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>
+                    <Typography component="dd" variant="subtitle2" sx={{ m: 0 }}>{fCurrency(Number(amount))}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Card>
+          </Stack>
         </Grid>
 
         <Grid size={12}>
@@ -192,6 +110,7 @@ export function DashboardView() {
             action={<Button component={RouterLink} href={paths.dashboard.clients} size="small" color="inherit" endIcon={<Iconify icon="eva:arrow-ios-forward-fill" width={18} sx={{ ml: -0.5 }} />}>Ver todos</Button>}
           />
         </Grid>
+        <Grid size={12}><LatestBadgesCard /></Grid>
       </Grid>
 
       <ClientFormDialog open={creating} onClose={() => setCreating(false)} onCreated={openClient} />

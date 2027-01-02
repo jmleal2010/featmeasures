@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 import Grid from '@mui/material/Grid';
 import Alert from '@mui/material/Alert';
@@ -35,7 +36,8 @@ import { MeasurementDialog } from '../common/measurement-dialog';
 export function ProgressView() {
   const { state, update, history } = useProgress();
   const { food } = useAccess();
-  const [dialog, setDialog] = useState(false);
+  // Desde «Para hoy» se llega con el formulario ya abierto
+  const [dialog, setDialog] = useState(useSearchParams().get('nueva') === '1');
   // Quitar un ajuste que suma también baja las calorías
   const kcal = useKcalNotice(state.profile, food && state.adjustment > 0 ? targetsWith(state, { weight: menuWeight(state), adjustment: 0 }) : null, { verb: 'Sin el ajuste quedaría en' });
 

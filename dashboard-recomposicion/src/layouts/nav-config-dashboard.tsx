@@ -82,11 +82,15 @@ const navData: NavSectionProps['data'] = [
     subheader: 'Negocio',
     items: [
       { title: 'Facturación', path: paths.dashboard.billing, icon: ICONS.invoice },
-      { title: 'Tarifas', path: paths.dashboard.plans, icon: ICONS.course },
-      { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
       { title: 'Archivos y copia', path: paths.dashboard.files, icon: ICONS.folder },
     ],
   },
+];
+
+/** Son pestañas de Facturación: no salen en el menú, pero el buscador las encuentra */
+const BILLING_PAGES = [
+  { title: 'Tarifas', path: paths.dashboard.plans, group: 'Negocio' },
+  { title: 'Suscripciones', path: paths.dashboard.subscriptions, group: 'Negocio' },
 ];
 
 /** El menú lateral: el general o, dentro de un cliente, solo sus secciones. */
@@ -101,7 +105,7 @@ export function useNavData(): NavSectionProps['data'] {
   const { role } = useAccess();
 
   return useMemo(() => {
-    if (!clientId || !name) return navData.map((group) => ({ ...group, items: group.items.filter((item) => canSee(role, item.path)) })); // solo lo que usa su perfil
+    if (!clientId || !name) return navData.map((group) => ({ ...group, items: group.items.filter((item) => canSee(role, item.path)).map((item) => (item.path === paths.dashboard.billing && BILLING_PAGES.some((p) => pathname.startsWith(p.path)) ? { ...item, active: true } : item)) })); // solo lo que usa su perfil
     const sections = clientSections(clientId, role);
     const { section } = openSection(sections, clientId, pathname);
     return [
@@ -123,6 +127,7 @@ export function useSearchItems(): SearchItem[] {
   return useMemo(
     () => [
       ...navData.flatMap(({ subheader = '', items }) => items.filter((item) => canSee(role, item.path)).map(({ title, path }) => ({ title, path, group: subheader }))),
+      ...BILLING_PAGES,
       ...state.clients.flatMap((c) =>
         clientSections(c.id, role)
           .slice(0, c.state ? undefined : 1)

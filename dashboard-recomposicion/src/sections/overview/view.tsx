@@ -1,16 +1,14 @@
 'use client';
 
-import type { Theme } from '@mui/material/styles';
-
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
+import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
-import Card, { cardClasses } from '@mui/material/Card';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -23,7 +21,6 @@ import { workingSets } from 'src/lib/progression';
 import { DashboardContent } from 'src/layouts/dashboard';
 import { useProgress } from 'src/store/progress-context';
 import { NO_PLAN, checkStatus, planProgress } from 'src/lib/coach';
-import { SeoIllustration, BookingIllustration, MotivationIllustration } from 'src/assets/illustrations';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
@@ -43,18 +40,8 @@ import { DecisionCard } from '../common/decision-card';
 import { GoalRadial, MacroDonut } from '../common/widgets';
 import { MeasurementDialog } from '../common/measurement-dialog';
 import { AppointmentsCard } from '../dashboard/appointments-card';
-import { RadialsWidget, SummaryWidget } from '../dashboard/widgets';
 
 // ----------------------------------------------------------------------
-
-/** En móvil, las tarjetas de arriba van sin dibujo para que quepan dos por fila */
-const COMPACT = (theme: Theme) => ({
-  [theme.breakpoints.down('md')]: {
-    [`& .${cardClasses.root}`]: { p: 2 },
-    [`& .${cardClasses.root} > :last-child`]: { display: 'none' },
-    [`& .${cardClasses.root} > :first-of-type > :nth-of-type(2)`]: { my: 0.5, typography: 'h5' },
-  },
-});
 
 /** Panel de un cliente: el mismo esquema que el panel general, con sus datos */
 export function OverviewView() {
@@ -87,25 +74,29 @@ export function OverviewView() {
       </Box>
 
       <Grid container spacing={{ xs: 2, md: 3 }}>
-        <Grid size={{ xs: 6, md: 4 }} sx={COMPACT}>
-          <SummaryWidget
-            title="Plan contratado"
-            value={client.plan?.name ?? NO_PLAN}
-            detail={!client.plan || !progress ? 'Asígnale uno en Tarifas' : progress.finished ? `Terminó el ${fDate(progress.end)}` : `Semana ${progress.week} de ${client.plan.weeks}`}
-            tone={progress?.finished ? 'warning' : undefined}
-            icon={<BookingIllustration />}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, md: 4 }} sx={COMPACT}>
-          <SummaryWidget title="Próxima medición" value={fDate(check.date)} detail={check.label} tone={check.days < 0 ? 'error' : check.days <= 3 ? 'warning' : 'success'} icon={<SeoIllustration hideBackground sx={{ width: 120, height: 120 }} />} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }} sx={COMPACT}>
-          <SummaryWidget
-            {...(food
-              ? { title: 'Comidas de hoy', value: started ? `${done.length} de ${meals.length}` : '—', detail: started ? `${num(macros.p)} g de proteína` : `Empieza el ${fDate(state.planStart)}` }
-              : { title: 'Entreno de hoy', value: session?.name ?? (trains ? 'Sin sesión' : 'Descanso'), detail: session ? `${session.exercises.length} ejercicios` : 'Nada programado' })}
-            icon={<MotivationIllustration hideBackground sx={{ width: 120, height: 120 }} />}
-          />
+        <Grid size={12}>
+          <Card component="dl" sx={{ m: 0, p: 3, gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)' } }}>
+            {[
+              {
+                title: 'Plan contratado',
+                value: client.plan?.name ?? NO_PLAN,
+                detail: !client.plan || !progress ? 'Asígnale uno en Tarifas' : progress.finished ? `Terminó el ${fDate(progress.end)}` : `Semana ${progress.week} de ${client.plan.weeks}`,
+                color: progress?.finished ? 'warning' as const : 'default' as const,
+              },
+              { title: 'Próxima medición', value: fDate(check.date), detail: check.label, color: check.color },
+              food
+                ? { title: 'Comidas de hoy', value: started ? `${done.length} de ${meals.length}` : '—', detail: started ? `${num(macros.p)} g de proteína` : `Empieza el ${fDate(state.planStart)}`, color: 'default' as const }
+                : { title: 'Entreno de hoy', value: session?.name ?? (trains ? 'Sin sesión' : 'Descanso'), detail: session ? `${session.exercises.length} ejercicios` : 'Nada programado', color: 'default' as const },
+            ].map((item) => (
+              <div key={item.title}>
+                <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>{item.title}</Typography>
+                <Box component="dd" sx={{ m: 0, mt: 0.5, gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <Typography component="span" variant="h6">{item.value}</Typography>
+                  <Label color={item.color}>{item.detail}</Label>
+                </Box>
+              </div>
+            ))}
+          </Card>
         </Grid>
 
         <Grid size={12}><BodyKpis /></Grid>
@@ -114,21 +105,13 @@ export function OverviewView() {
         <Grid size={{ xs: 12, md: 7, lg: 8 }}>
           <Stack spacing={{ xs: 2, md: 3 }}>
             <WeightChart />
-            <Fold title="Avance de hoy y del plan">
-            <RadialsWidget
-              data={[
-                ...(food ? [{ label: 'Comidas hechas hoy', value: started ? `${done.length} de ${meals.length}` : 'Sin empezar', percent: started ? (done.length / meals.length) * 100 : 0, color: 'primary' as const }] : []),
-                { label: 'Plan completado', value: progress && client.plan ? `${progress.week} de ${client.plan.weeks} semanas` : NO_PLAN, percent: progress?.percent ?? 0, color: 'warning' },
-              ]}
-            />
-            </Fold>
             {food && <Fold title={started ? 'Comidas de hoy' : `Primer día del menú: ${fDate(state.planStart)}`} detail={started ? `${done.length} de ${meals.length}` : undefined}><TodayMealsCard /></Fold>}
           </Stack>
         </Grid>
 
         <Grid size={{ xs: 12, md: 5, lg: 4 }}>
           <Stack spacing={{ xs: 2, md: 3 }}>
-            <Fold title="Objetivo de masa magra">
+            <Fold always title="Objetivo de masa magra">
             <GoalRadial
               lean={latest.lean ?? 0}
               goals={[goalLeanMin, goalLeanMax]}
@@ -136,9 +119,9 @@ export function OverviewView() {
             />
             </Fold>
             <HabitsCard />
-            <Fold title="Insignias"><BadgesCard /></Fold>
+            <Fold always title="Insignias"><BadgesCard /></Fold>
             <AppointmentsCard clientId={client.id} />
-            {food && <Fold title="Macros del día"><MacroDonut title="Macros del día" subheader={rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={macros} /></Fold>}
+            {food && <Fold always title="Macros del día"><MacroDonut title="Macros del día" subheader={rest ? 'Día de descanso' : 'Día de entrenamiento'} macros={macros} /></Fold>}
             {training && (
               <Fold title="Entrenamiento de hoy" detail={session ? undefined : trains ? 'Sin sesión' : 'Descanso'}>
               <Card>
@@ -172,14 +155,14 @@ export function OverviewView() {
         </Grid>
 
         <Grid size={{ xs: 12, md: 6 }}>
-          <Fold title="Historial">
+          <Fold always title="Historial">
           <Card>
             <CardHeader title="Historial" subheader="Lo último de su recorrido" action={<Button component={RouterLink} href={links.history} size="small">Ver todo</Button>} />
             <Box sx={{ p: 3 }}><ClientTimeline limit={6} /></Box>
           </Card>
           </Fold>
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}><Fold title="Fotos de progreso"><PhotosCard limit={6} /></Fold></Grid>
+        <Grid size={{ xs: 12, md: 6 }}><Fold always title="Fotos de progreso"><PhotosCard limit={6} /></Fold></Grid>
       </Grid>
       <MeasurementDialog open={open} onClose={() => setOpen(false)} />
     </DashboardContent>

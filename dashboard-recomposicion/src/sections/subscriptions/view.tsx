@@ -16,6 +16,7 @@ import { Label } from 'src/components/label';
 import { Page } from '../common/ui';
 import { AccentCard } from '../common/widgets';
 import { DataTable } from '../common/data-table';
+import { BillingTabs } from '../billing/billing-tabs';
 import { useClientPanel } from '../clients/client-panel';
 import { NextChargeLabel } from '../billing/next-charges';
 import { PlanLabel, ClientName, PaymentLabel, clickableRow } from '../clients/parts';
@@ -27,6 +28,7 @@ export function SubscriptionsView() {
   const list = state.clients.filter((c) => isActive(c) && c.plan).sort((a, b) => b.plan!.start.localeCompare(a.plan!.start));
   return (
     <Page title="Suscripciones" description="Qué clientes activos tienen cada plan, a qué precio y hasta cuándo. Es informativo: para venderlos o cambiarlos, ve a Tarifas. Los cobros se anotan en Facturación.">
+      <BillingTabs />
       <Stack spacing={3}>
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
           <AccentCard icon="solar:users-group-rounded-bold" color="primary" label="Suscripciones en total" value={num(list.length)} />
