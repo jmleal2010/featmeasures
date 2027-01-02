@@ -56,7 +56,7 @@ export function LargeBlock({
     <LargeBlockRoot sx={sx} {...other}>
       <LargeLabel>
         {canReset && (
-          <ButtonBase disableRipple onClick={onReset} sx={{ ml: -0.5, mr: 0.5 }}>
+          <ButtonBase disableRipple aria-label={`Restablecer ${title}`} onClick={onReset} sx={{ ml: -0.5, mr: 0.5 }}>
             <Iconify width={14} icon="solar:restart-bold" sx={{ opacity: 0.64 }} />
           </ButtonBase>
         )}
@@ -141,6 +141,7 @@ export function OptionButton({ selected, sx, children, ...other }: OptionButtonP
   return (
     <ButtonBase
       disableRipple
+      aria-pressed={selected}
       sx={[
         (theme) => ({
           width: 1,

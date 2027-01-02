@@ -49,7 +49,7 @@ export const primaryColorPresets: Record<ThemeColorPreset, PaletteColorNoChannel
     lighter: '#FEF4D4',
     light: '#FED680',
     main: '#fda92d',
-    dark: '#B66816',
+    dark: '#965510',
     darker: '#793908',
     contrastText: '#1C252E',
   },

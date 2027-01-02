@@ -1,6 +1,6 @@
-export * from './upload';
-
 export * from './upload-box';
+
+export * from './upload-lazy';
 
 export * from './upload-avatar';
 

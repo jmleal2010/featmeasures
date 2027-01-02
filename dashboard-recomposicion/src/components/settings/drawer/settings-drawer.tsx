@@ -184,18 +184,21 @@ export function SettingsDrawer({ sx, defaultSettings }: SettingsDrawerProps) {
             }}
             options={[
               {
+                label: 'A la izquierda',
                 value: 'vertical',
                 icon: (
                   <SvgIcon sx={{ width: 1, height: 'auto' }}>{settingIcons.navVertical}</SvgIcon>
                 ),
               },
               {
+                label: 'Arriba',
                 value: 'horizontal',
                 icon: (
                   <SvgIcon sx={{ width: 1, height: 'auto' }}>{settingIcons.navHorizontal}</SvgIcon>
                 ),
               },
               {
+                label: 'A la izquierda, encogido',
                 value: 'mini',
                 icon: <SvgIcon sx={{ width: 1, height: 'auto' }}>{settingIcons.navMini}</SvgIcon>,
               },

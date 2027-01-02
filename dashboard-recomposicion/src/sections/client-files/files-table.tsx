@@ -112,7 +112,7 @@ function FileRow({ file, onView, onFicha, onDelete }: RowProps) {
             {canView(file.name) && <MenuItem onClick={pick(onView)}><Iconify icon="solar:eye-bold" />Ver</MenuItem>}
             <MenuItem onClick={pick(() => downloadFile(file))}><Iconify icon="solar:download-bold" />Descargar</MenuItem>
             {file.kind !== 'ficha' && <MenuItem onClick={pick(onFicha)}><Iconify icon="solar:file-text-bold" />Usar como ficha</MenuItem>}
-            <MenuItem onClick={pick(onDelete)} sx={{ color: 'error.main' }}><Iconify icon="solar:trash-bin-trash-bold" />Borrar</MenuItem>
+            <MenuItem onClick={pick(onDelete)} sx={(theme) => theme.mixins.readableColor(theme, 'error')}><Iconify icon="solar:trash-bin-trash-bold" />Borrar</MenuItem>
           </MenuList>
         </CustomPopover>
       </TableCell>

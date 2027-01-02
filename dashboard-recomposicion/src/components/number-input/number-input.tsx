@@ -129,7 +129,7 @@ export function NumberInput({
             inputProps={{ inputMode: min < 0 ? 'text' : 'decimal', 'aria-label': label, 'aria-invalid': !!error }}
             {...slotProps?.input}
           />
-          {captionText && <CaptionText {...slotProps?.captionText}>{captionText}</CaptionText>}
+          {captionText && <CaptionText sx={error ? { color: 'text.primary' } : undefined} {...slotProps?.captionText}>{captionText}</CaptionText>}
         </InputContainer>
 
         <CounterButton

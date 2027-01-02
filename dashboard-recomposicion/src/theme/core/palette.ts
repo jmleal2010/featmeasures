@@ -96,9 +96,10 @@ export const grey = createPaletteChannel(themeConfig.palette.grey);
  * ➤ ➤ Text, background, action
  * ➤
  */
+// `disabled` se usa en textos que hay que leer (fechas, ayudas): cumple 4,5:1 también sobre fondo gris
 export const text = {
-  light: createPaletteChannel({ primary: grey[800], secondary: grey[600], disabled: grey[500] }),
-  dark: createPaletteChannel({ primary: '#FFFFFF', secondary: grey[500], disabled: grey[600] }),
+  light: createPaletteChannel({ primary: grey[800], secondary: grey[600], disabled: grey[600] }),
+  dark: createPaletteChannel({ primary: '#FFFFFF', secondary: grey[500], disabled: '#8D9AA7' }),
 };
 
 export const background = {

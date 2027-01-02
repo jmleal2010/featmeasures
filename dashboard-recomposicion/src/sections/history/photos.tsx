@@ -4,12 +4,14 @@ import type { ClientPhoto } from 'src/types/coach';
 
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import ButtonBase from '@mui/material/ButtonBase';
 import CardHeader from '@mui/material/CardHeader';
@@ -17,7 +19,6 @@ import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { fDate } from 'src/lib/format';
 import { newId, todayISO } from 'src/lib/coach';
@@ -30,6 +31,9 @@ import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
+
+// Solo hace falta al añadir una foto
+const DatePicker = dynamic(() => import('@mui/x-date-pickers/DatePicker').then((m) => m.DatePicker), { loading: () => <Skeleton variant="rounded" height={56} /> });
 
 export const POSES: Record<ClientPhoto['pose'], string> = { front: 'Frente', side: 'Perfil', back: 'Espalda', other: 'Otra' };
 

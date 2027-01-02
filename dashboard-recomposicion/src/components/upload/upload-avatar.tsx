@@ -129,10 +129,11 @@ export function UploadAvatar({
           ...(Array.isArray(sx) ? sx : [sx]),
         ]}
       >
-        <input {...getInputProps()} />
-
         {renderContent()}
       </Box>
+
+      {/* Fuera del botón: un control no puede ir dentro de otro */}
+      <input {...getInputProps({ 'aria-label': 'Elegir foto' })} />
 
       {helperText && helperText}
 
