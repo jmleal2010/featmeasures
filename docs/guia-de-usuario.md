@@ -143,6 +143,15 @@ Desde esta tabla encuentras a cualquier cliente, cambias su estado y abres su fi
 6. **Ficha.** Sube su ficha o cuestionario. Si ya la tiene, puedes verla o descargarla.
 7. **Estado.** Púlsalo para cambiarlo sin abrir la ficha.
 
+### Dietas
+
+La dieta de todos tus clientes en una lista. No la ve quien solo es entrenador.
+
+1. **Cliente.** Púlsalo para abrir su semana y cambiarla.
+2. **Objetivo y Su dieta.** Las kcal de media al día que le tocan y las que da su menú. Sale en amarillo si se separan más de 200.
+3. **Alergias.** Avisa si lleva algo que no debería comer o hay etiquetas sin comprobar. «Sin apuntar» significa que no has anotado nada, no que no tenga.
+4. **PDF.** Prepara su plan para mandárselo.
+
 ### Clientes: cambiar el estado
 
 El estado decide si el cliente cuenta en tus cifras.
@@ -378,7 +387,7 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 1. **Ficha rápida.** Abre el resumen lateral sobre cualquier pantalla del cliente.
 2. **Estado.** Pendiente, Activo o En pausa.
 3. **Secciones.** Cada una lleva a sus pantallas, que salen como pestañas bajo el nombre.
-4. **Nueva medición.** Apunta su control quincenal.
+4. **Accesos.** Cambiar dieta, ver rutina, PDF y «Nueva medición», para apuntar su control quincenal.
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
 
@@ -506,17 +515,18 @@ Están en tres grupos: Objetivos, Hábitos y Constancia. Muchas tienen niveles B
 
 ### Menú semanal
 
-El menú tiene cinco semanas que se repiten, con las cantidades calculadas para este cliente.
+El menú tiene cinco semanas que se repiten, con las cantidades calculadas para este cliente. Se abre con los siete días a la vista.
 
 *[Captura en el PDF: Menú semanal]*
 
 1. **Semanas.** Elige cuál ver.
-2. **Días.** Cada día indica si es de entreno o de descanso.
-3. **Añadir comida.** Suma una comida a ese día.
-4. **Copiar a otros días.** Repite el día donde quieras.
-5. **Lápiz.** Cambia una comida.
-6. **Lista de la compra.** Todo lo que necesita esa semana.
-7. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
+2. **Semana o Día.** La semana enseña qué come cada día; el día, las cantidades y los macros.
+3. **Comida.** Púlsala para cambiarla. En la vista de un día, usa el lápiz.
+4. **Nombre del día.** En la semana, púlsalo para abrir ese día.
+5. **Añadir.** Suma una comida a ese día.
+6. **Copiar a otros días.** Está en la vista de un día. Lo repite donde quieras.
+7. **Lista de la compra.** Todo lo que necesita esa semana.
+8. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
 «Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y bloques no se borran. Antes ves cuántas kcal daría.
 
@@ -903,7 +913,14 @@ Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
 ## Plantillas generales
 
-Las rutinas, bloques y alimentos del grupo Biblioteca son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. Las plantillas de menú se gestionan desde el Menú semanal de cualquier cliente.
+Las rutinas, bloques y alimentos del grupo Biblioteca son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. 
+### Plantillas de menú
+
+Menús de cinco semanas para usar con cualquier cliente. También se abren desde el menú de cada uno.
+
+1. **Nueva plantilla.** Se hace a partir del menú de un cliente, que no cambia.
+2. **Aplicar a un cliente.** Antes de sustituir su menú ves cuántas kcal le daría y si choca con sus alergias.
+3. **Lápiz y papelera.** Cambian el nombre o la borran. Quien ya la usa conserva su menú.
 
 ### Rutinas
 

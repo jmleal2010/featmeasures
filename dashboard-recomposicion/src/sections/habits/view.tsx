@@ -40,7 +40,7 @@ const METRIC_KEYS = Object.keys(METRICS) as Metric[];
 
 /** Registro diario del cliente. De aquí salen las insignias de hábitos. */
 export function HabitsView() {
-  const { client, state, diet, update } = useProgress();
+  const { state, diet, update } = useProgress();
   const { food } = useAccess();
   const [dialog, setDialog] = useState<'day' | 'goals' | null>(null);
   const [date, setDate] = useState<string>();
@@ -60,7 +60,7 @@ export function HabitsView() {
   return (
     <Page
       title="Hábitos"
-      description={`Lo que ${client.name} hace cada día frente a sus metas. Cada día cumplido suma para sus insignias.`}
+      description="Lo que hace cada día frente a sus metas."
       action={
         <Box sx={{ gap: 1.5, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:target-bold" />} onClick={() => setDialog('goals')}>Metas</Button>

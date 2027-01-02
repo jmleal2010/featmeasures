@@ -20,7 +20,7 @@ import { newId } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
 import { kcal, sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
-import { menuOf, applyMenu, menuFoods } from 'src/lib/menus';
+import { menuOf, putMenu, applyMenu, menuFoods } from 'src/lib/menus';
 import { dayDelta, trainsOn, createDiet, adaptedWeek } from 'src/lib/plan';
 
 import { toast } from 'src/components/snackbar';
@@ -55,38 +55,14 @@ function Menus({ onClose }: { onClose: () => void }) {
         isNew={!menus.some((m) => m.id === mode.menu.id)}
         onBack={back}
         onSave={(menu) => {
-          update((prev) => {
-            const list = prev.menus ?? [];
-            return { ...prev, menus: list.some((m) => m.id === menu.id) ? list.map((m) => (m.id === menu.id ? menu : m)) : [...list, menu] };
-          });
+          update((prev) => ({ ...prev, menus: putMenu(prev.menus, menu) }));
           toast.success('Plantilla guardada');
           back();
         }}
       />
     );
   }
-  if (mode?.kind === 'delete') {
-    return (
-      <>
-        <DialogTitle>Borrar plantilla</DialogTitle>
-        <DialogContent sx={{ typography: 'body2' }}>Se borrará «{mode.menu.name}». Los clientes que ya la usan conservan su menú.</DialogContent>
-        <DialogActions>
-          <Button variant="outlined" color="inherit" onClick={back}>Cancelar</Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={() => {
-              update((prev) => ({ ...prev, menus: prev.menus?.filter((m) => m.id !== mode.menu.id) }));
-              toast.success('Plantilla borrada');
-              back();
-            }}
-          >
-            Borrar
-          </Button>
-        </DialogActions>
-      </>
-    );
-  }
+  if (mode?.kind === 'delete') return <DeleteMenu menu={mode.menu} onBack={back} />;
   return (
     <>
       <DialogTitle>Plantillas de menú</DialogTitle>
@@ -115,9 +91,33 @@ function Menus({ onClose }: { onClose: () => void }) {
   );
 }
 
+export function DeleteMenu({ menu, onBack }: { menu: MenuTemplate; onBack: () => void }) {
+  const { update } = useCoach();
+  return (
+    <>
+      <DialogTitle>Borrar plantilla</DialogTitle>
+      <DialogContent sx={{ typography: 'body2' }}>Se borrará «{menu.name}». Los clientes que ya la usan conservan su menú.</DialogContent>
+      <DialogActions>
+        <Button variant="outlined" color="inherit" onClick={onBack}>Cancelar</Button>
+        <Button
+          variant="contained"
+          color="error"
+          onClick={() => {
+            update((prev) => ({ ...prev, menus: prev.menus?.filter((m) => m.id !== menu.id) }));
+            toast.success('Plantilla borrada');
+            onBack();
+          }}
+        >
+          Borrar
+        </Button>
+      </DialogActions>
+    </>
+  );
+}
+
 type FormProps = { menu: MenuTemplate; isNew: boolean; onSave: (menu: MenuTemplate) => void; onBack: () => void };
 
-function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
+export function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
   const [name, setName] = useState(menu.name);
   const [description, setDescription] = useState(menu.description ?? '');
   return (
@@ -138,7 +138,7 @@ function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
   );
 }
 
-function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBack: () => void; onClose: () => void }) {
+export function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBack: () => void; onClose: () => void }) {
   const { client, state, target, diet, updateDiet } = useProgress();
   const custom = useMemo(() => applyMenu(state.diet ?? {}, diet, createDiet(menu.diet), (day, asRest) => dayDelta(target, asRest, !trainsOn(state, day))), [state, target, diet, menu]);
   const next = useMemo(() => createDiet(custom), [custom]);

@@ -15,7 +15,9 @@ import Button from '@mui/material/Button';
 import CardHeader from '@mui/material/CardHeader';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
+import ToggleButton from '@mui/material/ToggleButton';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
@@ -33,6 +35,7 @@ import { Iconify } from 'src/components/iconify';
 
 import { MealDialog } from './meal-dialog';
 import { MacroLabels } from '../common/widgets';
+import { WeekCard, ShoppingCard } from './week';
 import { AvoidAlert } from '../foods/allergens';
 import { CopyDayDialog } from './copy-day-dialog';
 import { AdaptedNotice } from '../common/adapted-notice';
@@ -51,6 +54,11 @@ export function PlanView() {
   const current = elapsed >= 0 ? elapsed % 35 : 0;
   const [week, setWeek] = useState(Math.floor(current / 7));
   const [day, setDay] = useState(current % 7);
+  const [view, setView] = useState<'week' | 'day'>('week');
+  const openDay = (i: number) => {
+    setDay(i);
+    setView('day');
+  };
 
   const days = adaptedWeek(state, target, diet, week);
   const selected = days[day];
@@ -93,7 +101,7 @@ export function PlanView() {
   return (
     <Page
       title="Menú semanal"
-      description={`El menú de ${client.name}: cinco semanas que se repiten. Cambia cualquier comida con el lápiz. Arroz, pasta y avena se pesan en seco; carne y pescado, en crudo.`}
+      description="Pulsa una comida para cambiarla. Arroz, pasta y avena se pesan en seco; carne y pescado, en crudo."
       action={
         <Box sx={{ gap: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <DatePicker
@@ -111,13 +119,35 @@ export function PlanView() {
       <AvoidAlert
         sx={{ mb: 3 }}
         places={[
-          ...days.map((d, i) => ({ label: DAYS[i].toLowerCase(), foods: mealFoods(d.meals), onClick: () => setDay(i) })),
+          ...days.map((d, i) => ({ label: DAYS[i].toLowerCase(), foods: mealFoods(d.meals), onClick: () => openDay(i) })),
           ...diet.weeks.flatMap((_, w) => (w === week ? [] : { label: `semana ${w + 1}`, foods: adaptedWeek(state, target, diet, w).flatMap((d) => mealFoods(d.meals)), onClick: () => setWeek(w) })),
         ]}
       />
-      <Tabs value={week} onChange={(_, v) => setWeek(v)} variant="scrollable" aria-label="Semana" sx={{ mb: 2 }}>
-        {diet.weeks.map((_, i) => <Tab key={i} label={`Semana ${i + 1}`} />)}
-      </Tabs>
+      <Box sx={{ gap: 2, mb: 3, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Tabs value={week} onChange={(_, v) => setWeek(v)} variant="scrollable" aria-label="Semana" sx={{ minWidth: 0, flexGrow: 1 }}>
+          {diet.weeks.map((_, i) => <Tab key={i} label={`Semana ${i + 1}`} />)}
+        </Tabs>
+        <ToggleButtonGroup exclusive size="small" value={view} onChange={(_, v) => v && setView(v)} aria-label="Cómo verlo">
+          <ToggleButton value="week" sx={{ px: 2 }}>Semana</ToggleButton>
+          <ToggleButton value="day" sx={{ px: 2 }}>Día</ToggleButton>
+        </ToggleButtonGroup>
+      </Box>
+      {view === 'week' && (
+        <Stack spacing={3}>
+          <WeekCard
+            days={days}
+            start={addDays(state.planStart, cycle * 35 + week * 7)}
+            onDay={openDay}
+            onMeal={(d, meal) => {
+              setDay(d);
+              setEditing(meal);
+            }}
+          />
+          <ShoppingCard wide title={`Semana ${week + 1} completa, en Mercadona`} days={days} />
+        </Stack>
+      )}
+      {view === 'day' && (
+      <>
       <Tabs value={day} onChange={(_, v) => setDay(v)} variant="scrollable" aria-label="Día" sx={{ mb: 3 }}>
         {DAYS.map((d) => <Tab key={d} label={d} />)}
       </Tabs>
@@ -151,18 +181,10 @@ export function PlanView() {
             <GroupLegend />
           </Stack>
         </Card>
-        <Card>
-          <CardHeader title="Lista de la compra" subheader={`Semana ${week + 1} completa, en Mercadona`} />
-          <Stack component="ul" spacing={1} sx={{ p: 3, m: 0, listStyle: 'none' }}>
-            {diet.shoppingList(days.map((d) => d.meals)).map((item) => (
-              <Box component="li" key={item.key} sx={{ gap: 2, display: 'flex', typography: 'body2', justifyContent: 'space-between' }}>
-                <span>{item.name}</span>
-                <Box component="strong" sx={{ whiteSpace: 'nowrap' }}>{item.amount}</Box>
-              </Box>
-            ))}
-          </Stack>
-        </Card>
+        <ShoppingCard title={`Semana ${week + 1} completa, en Mercadona`} days={days} />
       </Box>
+      </>
+      )}
 
       <MealDialog
         open={editing !== null}
