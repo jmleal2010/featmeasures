@@ -31,7 +31,7 @@ export function FoodsView() {
   return (
     <Page
       title="Alimentos"
-      description={`Los alimentos con los que se montan los bloques y el menú de ${client.name}. Los valores son por 100 g.`}
+      description={`Los de ${client.name}, para sus bloques y su menú. Valores por 100 g.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setCopying(true)}>Traer de los generales</Button>

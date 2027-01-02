@@ -19,11 +19,6 @@ export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   // Media de la primera semana frente al objetivo: el menú base tiene un mínimo y un máximo
   const offered = average(diet.weeks[0].map((d, i) => kcal(sumMacros(diet.adaptMeals(d.meals, dayDelta(target, d.rest, !trainsOn(state, i)), d.delta).map(diet.mealMacros)))));
   const gap = offered - target.average;
-  const changes = [
-    `${signed(menuDelta.p, 0)} g de proteína`,
-    `${signed(menuDelta.c, 0)} g de carbohidratos`,
-    `${signed(menuDelta.f, 0)} g de grasas`,
-  ];
   if (Math.abs(gap) > 200) {
     return (
       <Alert severity="warning" sx={sx}>
@@ -34,7 +29,7 @@ export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   if ([menuDelta.p, menuDelta.c, menuDelta.f].every((v) => Math.abs(v) < 1)) return null;
   return (
     <Alert severity="info" sx={sx}>
-      Cantidades calculadas para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Frente al plan base, al día: {changes.join(', ')} ({signed(kcal(menuDelta), 0)} kcal).
+      Cantidades para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}: {signed(kcal(menuDelta), 0)} kcal al día frente al plan base.
     </Alert>
   );
 }
