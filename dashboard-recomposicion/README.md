@@ -33,7 +33,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar». `conflictOf` lo compara con `Client.avoid`; nulo no significa seguro.
 - `src/sections/diets` y `src/sections/menu-templates`: la dieta de todos los clientes en una lista, y las plantillas de menú.
 - `src/lib/swap.ts`: alimentos equivalentes y cómo se vuelve a montar una comida editada.
-- `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus comidas (`blocks`) y alimentos; las cantidades salen del objetivo del nuevo cliente.
+- `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus comidas (`blocks`) y alimentos; cada día se lleva al objetivo del nuevo cliente con `fitMeals`, sin depender de las kcal de la plantilla. `goals` es su objetivo, opcional; `scaleMenu` crea la variante con otras kcal.
 - `src/lib/test-alias.ts`: para probar módulos que importan con `src/`.
 - `src/store/food-search.ts`: buscador de productos en Open Food Facts (licencia ODbL: hay que citarla). Solo se le envía el texto buscado.
 - `src/lib/blocks.ts`: plantillas de comidas (`CoachState.blocks`). Aplicar una copia la comida y los alimentos que falten.

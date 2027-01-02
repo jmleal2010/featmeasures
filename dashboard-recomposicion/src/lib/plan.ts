@@ -4,7 +4,7 @@ import type { Meal, Block, PlanDay, PlanData, MealItem, GroupType, CustomDiet, F
 import data from 'src/data/plan.json';
 
 import { num } from './format';
-import { sumMacros } from './nutrition';
+import { kcal, sumMacros } from './nutrition';
 
 export const PLAN = data as unknown as PlanData;
 
@@ -228,6 +228,67 @@ export function createDiet(custom?: CustomDiet) {
         .filter((item) => item.foods.length > 0),
     }));
 
+  /** Todo por igual: se mantiene la proporción de macros y de alimentos */
+  const scaleMeals = (meals: Meal[], factor: number): Meal[] =>
+    meals.map((meal) => ({
+      ...meal,
+      items: meal.items.map((item) => ({
+        ...item,
+        foods: item.foods.map(([key, grams]): FoodPortion => [key, key === 'hue' ? Math.max(1, Math.round((grams * factor) / EGG_GRAMS)) * EGG_GRAMS : Math.max(key === 'ace' ? 1 : 5, round(key, grams * factor))]),
+      })),
+    }));
+
+  /** Los gramos de un alimento de la comida al multiplicar su proteína, sus hidratos y su grasa */
+  function fitPortion({ type, foods: portions }: MealItem, factor: Macros): FoodPortion[] {
+    if (type === 'V' || type === 'F') return portions;
+    if (type === 'G') return portions.map(([key, grams]) => [key, grams * factor.f]);
+    const macro = type === 'P' ? 'p' : 'c';
+    const isOil = (key: string) => type === 'P' && key === 'ace';
+    // Los huevos van por unidades y la legumbre no crece: el resto completa lo que falte
+    const isFixed = (key: string) => (type === 'P' ? key === 'hue' : isLegume(key));
+    const fixed = portionMacros(portions.filter(([key]) => isFixed(key)))[macro];
+    const movable = portionMacros(portions.filter(([key]) => !isFixed(key) && !isOil(key)))[macro];
+    const goal = (fixed + movable) * factor[macro];
+    const fixedScale = type === 'H' && fixed > goal ? goal / fixed : 1;
+    const scale = movable ? Math.max(0, goal - fixed) / movable : 0;
+    const next = portions.map(([key, grams]): FoodPortion => [key, grams * (isOil(key) ? factor.f : isFixed(key) ? fixedScale : scale)]);
+    // Una legumbre sola se completa con arroz
+    return type === 'H' && !movable && goal > fixed && foods.arr ? [...next, ['arr', ((goal - fixed) / foods.arr.c) * 100]] : next;
+  }
+
+  /**
+   * Lleva un día a otro objetivo, tuviera las kcal que tuviera. Cambian a la vez todas las comidas principales;
+   * la verdura, la fruta y los extras se quedan como están. Si el salto es muy grande, lo que pasa de ahí lo pone todo el día
+   * por igual: si no, quedarían extras enormes junto a un plato principal mínimo.
+   */
+  function fitMeals(source: Meal[], goal: Macros): Meal[] {
+    const ratio = kcal(goal) / (kcal(sumMacros(source.map(mealMacros))) || 1);
+    const excess = ratio / clamp(ratio, 0.75, 1.35);
+    const meals = excess === 1 ? source : scaleMeals(source, excess);
+    const isMain = meals.map((m) => blockFactors(m.block, NO_DELTA) !== null);
+    const all = !isMain.some(Boolean);
+    const at = (factor: Macros) =>
+      meals.map((meal, i) => (all || isMain[i] ? { ...meal, items: meal.items.map((item) => ({ ...item, foods: fitPortion(item, factor) })) } : meal));
+    const factor: Macros = { p: 1, c: 1, f: 1 };
+    // Cada alimento lleva algo de todo: se afina un macro tras otro hasta que cuadran los tres
+    for (let turn = 0; turn < 4; turn++) {
+      (['p', 'c', 'f'] as const).forEach((macro) => {
+        let [low, high] = [0.1, 5];
+        for (let step = 0; step < 14; step++) {
+          factor[macro] = (low + high) / 2;
+          if (sumMacros(at(factor).map(mealMacros))[macro] < goal[macro]) low = factor[macro];
+          else high = factor[macro];
+        }
+      });
+    }
+    return at(factor).map((meal, i) => (!all && !isMain[i] ? meal : {
+      ...meal,
+      items: meal.items
+        .map((item) => ({ ...item, foods: item.foods.map(([key, grams]): FoodPortion => [key, key === 'hue' ? grams : Math.max(key === 'ace' ? MIN_OIL : 0, round(key, grams))]).filter(([, grams]) => grams > 0) }))
+        .filter((item) => item.foods.length > 0),
+    }));
+  }
+
   /** Separa un plato en las opciones de su bloque. */
   function dishParts(block: Block, items: FoodPortion[]) {
     let left = items;
@@ -313,7 +374,7 @@ export function createDiet(custom?: CustomDiet) {
 
   return {
     foods, blocks, weeks, groupOf, blockName, portionMacros, mealMacros, portionLabel, itemLabel,
-    adaptPortion, adaptMeals, adaptDish, adaptBlock, exampleDish, shoppingList, usesFood, usesBlock,
+    adaptPortion, adaptMeals, fitMeals, scaleMeals, adaptDish, adaptBlock, exampleDish, shoppingList, usesFood, usesBlock,
   };
 }
 

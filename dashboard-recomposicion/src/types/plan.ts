@@ -78,4 +78,7 @@ export type CustomDiet = {
 };
 
 /** Menú de cinco semanas para copiar a otros clientes. `diet` lleva todos los días, con los bloques y alimentos que usan. */
-export type MenuTemplate = { id: string; name: string; description?: string; diet: CustomDiet };
+export type MenuTemplate = { id: string; name: string; description?: string; goals?: DayGoals; diet: CustomDiet };
+
+/** Lo que debería sumar un día, según se entrene o se descanse */
+export type DayGoals = { training: Macros; rest: Macros };

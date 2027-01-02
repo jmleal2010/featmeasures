@@ -1,11 +1,12 @@
 import type { Diet } from './plan';
 import type { Macros } from 'src/types/progress';
-import type { Food, Block, PlanDay, CustomDiet, FoodPortion, MenuTemplate, BlockTemplate } from 'src/types/plan';
+import type { Food, Block, PlanDay, DayGoals, CustomDiet, FoodPortion, MenuTemplate, BlockTemplate } from 'src/types/plan';
 
 import { newId } from './coach';
 import { blockFoods } from './blocks';
+import { kcal, sumMacros } from './nutrition';
 import { plain, allergensOf, nutrientsOf } from './food';
-import { PLAN, named, dayKey, NO_DELTA, isLegume, createDiet } from './plan';
+import { PLAN, dayKey, NO_DELTA, createDiet } from './plan';
 
 /** Plantillas de menú semanal (`CoachState.menus`). Como las demás: son copias, y cambiar una no toca a nadie. */
 
@@ -37,9 +38,10 @@ export function menuOf(diet: Diet): CustomDiet {
 
 /** Una plantilla abierta: lo suyo y, para poder cambiarla, las comidas y los alimentos generales */
 export function openMenu(custom: CustomDiet, general: { foods: Record<string, Food>; blocks: BlockTemplate[] }): Diet {
-  const own = createDiet(custom);
-  const others = general.blocks.filter((b) => !own.blocks.some((o) => o.id === b.id)).map(({ description, ...b }) => named(b));
-  return createDiet({ ...custom, foods: { ...general.foods, ...own.foods }, blocks: [...own.blocks, ...others] });
+  const own = custom.blocks ?? [];
+  const blocks = [...own, ...general.blocks.filter((b) => !own.some((o) => o.id === b.id)).map(({ description, ...b }) => b)];
+  // Sin ninguna comida, ni suya ni general, quedan las del plan base con sus alimentos
+  return createDiet({ ...custom, foods: { ...(!blocks.length && PLAN.foods), ...general.foods, ...custom.foods }, ...(blocks.length ? { blocks } : { blocks: undefined }) });
 }
 
 /** Una semana de la plantilla, con todos los días en las cantidades del plan base: así se pueden comparar */
@@ -53,6 +55,57 @@ export const setMenuDays = (custom: CustomDiet, diet: Diet, days: Record<string,
     days: { ...custom.days, ...Object.fromEntries(Object.entries(days).map(([key, day]) => [key, { ...day, delta: NO_DELTA }])) },
   }));
 
+type MenuDay = { rest: boolean; meals: PlanDay['meals'] };
+
+const everyDay = (fn: (week: number, day: number) => MenuDay) =>
+  Object.fromEntries(PLAN.weeks.flatMap((week, w) => week.map((_, d) => [dayKey(w, d), fn(w, d)])));
+
+/** Plantilla con el menú que se ve: cada día con las cantidades que tiene ahora */
+export const menuFrom = (diet: Diet, weeks: MenuDay[][]) => setMenuDays({}, diet, everyDay((w, d) => ({ rest: weeks[w][d].rest, meals: weeks[w][d].meals })));
+
+/** Para empezar de cero: los días están, pero sin comidas */
+export const emptyMenu = (): CustomDiet => ({ foods: {}, days: everyDay(() => ({ rest: false, meals: [] })) });
+
+/** Todos los días de la plantilla que tienen algo */
+export const filledDays = (diet: Diet) => diet.weeks.flatMap((_, week) => menuWeek(diet, week)).filter((d) => d.meals.length);
+
+export const meanMacros = (list: Macros[]): Macros => {
+  const total = sumMacros(list);
+  const count = list.length || 1;
+  return { p: total.p / count, c: total.c / count, f: total.f / count };
+};
+
+/** Lo que da de media: sirve de objetivo a una plantilla que sale de un menú hecho */
+export function menuGoals(diet: Diet): DayGoals | undefined {
+  const days = filledDays(diet);
+  const mean = (rest: boolean) => days.some((d) => d.rest === rest) && meanMacros(days.filter((d) => d.rest === rest).map((d) => sumMacros(d.meals.map(diet.mealMacros))));
+  const training = mean(false) || mean(true);
+  return training ? { training, rest: mean(true) || training } : undefined;
+}
+
+/** El objetivo de una plantilla. Las que ya estaban completas sin tenerlo usan lo que dan de media. */
+export const goalsOf = (menu: MenuTemplate, diet: Diet) => menu.goals ?? (filledDays(diet).length === diet.weeks.flat().length ? menuGoals(diet) : undefined);
+
+export const goalOn = (goals: DayGoals, rest: boolean) => (rest ? goals.rest : goals.training);
+
+export const scaleMacros = (m: Macros, factor: number): Macros => ({ p: m.p * factor, c: m.c * factor, f: m.f * factor });
+
+/** La misma plantilla con otras kcal de media */
+export function scaleMenu(menu: MenuTemplate, average: number): Pick<MenuTemplate, 'diet' | 'goals'> {
+  const diet = createDiet(menu.diet);
+  const mean = (days: MenuDay[]) => kcal(meanMacros(days.filter((d) => d.meals.length).map((d) => sumMacros(d.meals.map(diet.mealMacros)))));
+  const weeks = diet.weeks.map((_, week) => menuWeek(diet, week));
+  const at = (factor: number) => weeks.map((week) => week.map((d) => ({ ...d, meals: diet.scaleMeals(d.meals, factor) })));
+  const factor = average / mean(weeks.flat());
+  const first = at(factor);
+  // Los gramos van de 5 en 5: una segunda vuelta corrige lo que se pierde al redondear
+  const scaled = at((factor * average) / mean(first.flat()));
+  // El objetivo pasa a ser el que se pide, con el mismo reparto de macros y de descanso
+  const goals = menu.goals ?? menuGoals(diet)!;
+  const toGoal = average / kcal(meanMacros(weeks.flat().filter((d) => d.meals.length).map((d) => goalOn(goals, d.rest))));
+  return { diet: menuFrom(diet, scaled), goals: { training: scaleMacros(goals.training, toGoal), rest: scaleMacros(goals.rest, toGoal) } };
+}
+
 /** El mismo alimento, aunque se afinaran un poco sus datos: se usa el que ya tiene el cliente */
 const sameFood = (a: Food | undefined, b: Food) =>
   !!a && plain(a.name.trim()) === plain(b.name.trim()) && (['p', 'c', 'f'] as const).every((m) => Math.abs(a[m] - b[m]) <= 2);
@@ -65,23 +118,12 @@ const content = (b: Block) =>
   JSON.stringify([baseOf(b), !!b.fixed, b.delta && [b.delta.p, b.delta.c, b.delta.f], b.when, b.groups.map((g) => [g.type, g.pick, g.options]), b.dishes.map((d) => [d.name, d.items, d.tip])]);
 
 /**
- * La legumbre sola no crece: la completa el arroz, que desaparece en un cliente que come poco. Al pasar ese día a otro
- * que come más, el arroz vuelve con lo que falte y el día queda escrito para el nuevo objetivo.
- */
-function withRice(day: PlanDay, template: Diet, delta: Macros): PlanDay {
-  const alone = (item: PlanDay['meals'][number]['items'][number]) => item.type === 'H' && item.foods.every(([key]) => isLegume(key));
-  if (!day.delta || !template.foods.arr || !day.meals.some((m) => m.items.some(alone))) return day;
-  const meals = day.meals.map((m) => ({ ...m, items: m.items.map((i) => (alone(i) ? { ...i, foods: [...i.foods, ['arr', 1] as FoodPortion] } : i)) }));
-  const adapted = template.adaptMeals(meals, delta, day.delta);
-  return adapted.some((m) => m.items.some((i) => i.foods.some(([key, grams]) => key === 'arr' && grams === 1))) ? day : { ...day, delta, meals: adapted };
-}
-
-/**
  * Pone el menú de una plantilla en lugar del que tiene el cliente. Sus alimentos y bloques se quedan como están:
- * se usan si son los mismos y, si no, la copia entra con otra clave. Las cantidades se ajustan después, como siempre.
- * `deltaOn`: la diferencia con el plan base del nuevo cliente cada día (`dayDelta`).
+ * se usan si son los mismos y, si no, la copia entra con otra clave. Cada día se lleva al objetivo del cliente desde lo que
+ * suma de verdad en la plantilla. Donde la plantilla está vacía se queda el menú que ya tenía.
+ * `dayOn`: el objetivo del cliente ese día y su diferencia con el plan base (`dayDelta`).
  */
-export function applyMenu(custom: CustomDiet, diet: Diet, template: Diet, deltaOn: (weekday: number, writtenAsRest: boolean) => Macros): CustomDiet {
+export function applyMenu(custom: CustomDiet, diet: Diet, template: Diet, dayOn: (weekday: number, writtenAsRest: boolean) => { goal: Macros; delta: Macros }): CustomDiet {
   const foods: Record<string, Food> = {};
   const keys = new Map<string, string>();
   Object.entries(template.foods).forEach(([key, food]) => {
@@ -95,7 +137,7 @@ export function applyMenu(custom: CustomDiet, diet: Diet, template: Diet, deltaO
 
   const blocks: Block[] = [];
   const ids = new Map<string, string>();
-  template.blocks.forEach((source) => {
+  template.blocks.filter((b) => template.usesBlock(b.id)).forEach((source) => {
     const block: Block = {
       ...source,
       groups: source.groups.map((g) => ({ ...g, options: g.options.map(portions) })),
@@ -113,15 +155,17 @@ export function applyMenu(custom: CustomDiet, diet: Diet, template: Diet, deltaO
   });
 
   const days = template.weeks.flatMap((week, w) =>
-    week.map((source, d): [string, PlanDay] => {
-      const day = withRice(source, template, deltaOn(d, source.rest));
-      return [dayKey(w, d), { ...day, meals: day.meals.map((m) => ({ ...m, block: ids.get(m.block) ?? m.block, items: m.items.map((i) => ({ ...i, foods: portions(i.foods) })) })) }];
+    week.flatMap((source, d): [string, PlanDay][] => {
+      if (!source.meals.length) return [];
+      const { goal, delta } = dayOn(d, source.rest);
+      const meals = template.fitMeals(source.meals, goal);
+      return [[dayKey(w, d), { rest: source.rest, delta, meals: meals.map((m) => ({ ...m, block: ids.get(m.block) ?? m.block, items: m.items.map((i) => ({ ...i, foods: portions(i.foods) })) })) }]];
     })
   );
   return structuredClone({
     ...custom,
     ...(Object.keys(foods).length && { foods: { ...diet.foods, ...foods } }),
     ...(blocks.length && { blocks: [...diet.blocks, ...blocks] }),
-    days: Object.fromEntries(days),
+    days: { ...custom.days, ...Object.fromEntries(days) },
   });
 }

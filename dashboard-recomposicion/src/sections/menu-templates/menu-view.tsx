@@ -19,11 +19,12 @@ import { dayKey, NO_DELTA } from 'src/lib/plan';
 import { useCoach } from 'src/store/coach-context';
 import { WEEKDAYS, isTracked } from 'src/lib/coach';
 import { DietProvider } from 'src/store/progress-context';
-import { putMenu, menuWeek, openMenu, mealFoods, setMenuDays } from 'src/lib/menus';
+import { goalOn, goalsOf, putMenu, menuWeek, openMenu, mealFoods, filledDays, setMenuDays } from 'src/lib/menus';
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
+import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
 import { MealDialog } from '../plan/meal-dialog';
@@ -50,9 +51,14 @@ function MenuEditor({ menu, back }: { menu: MenuTemplate; back: React.ReactNode 
   const [view, setView] = useState<'week' | 'day'>('week');
   const [editing, setEditing] = useState<number | null>(null); // -1 es una comida nueva
   const [copying, setCopying] = useState(false);
+  const [repeating, setRepeating] = useState(false);
   const diet = useMemo(() => openMenu(menu.diet, state), [menu.diet, state]);
   const days = menuWeek(diet, week);
+  const hasMeals = filledDays(diet).length > 0;
   const selected = days[day];
+  const goals = goalsOf(menu, diet);
+  const goal = goals && goalOn(goals, selected.rest);
+  const others = diet.weeks.flatMap((_, w) => (w === week ? [] : w));
   const from = `${WEEKDAYS[day].toLowerCase()}, semana ${week + 1}`;
 
   const saveDays = (next: Record<string, Pick<PlanDay, 'rest' | 'meals'>>) =>
@@ -69,9 +75,10 @@ function MenuEditor({ menu, back }: { menu: MenuTemplate; back: React.ReactNode 
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           {back}
-          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:pen-bold" />} onClick={() => setMode({ kind: 'edit', menu })}>Cambiar nombre</Button>
+          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:pen-bold" />} onClick={() => setMode({ kind: 'edit', menu })}>Nombre y objetivo</Button>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={() => setMode({ kind: 'edit', menu: copyMenu(menu) })}>Duplicar</Button>
-          <Button variant="contained" disabled={!state.clients.some(isTracked)} startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
+          <Button variant="outlined" color="inherit" disabled={!hasMeals} startIcon={<Iconify icon="solar:restart-bold" />} onClick={() => setMode({ kind: 'scale', menu })}>Variante por kcal</Button>
+          <Button variant="contained" disabled={!hasMeals || !state.clients.some(isTracked)} startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
         </Box>
       }
     >
@@ -89,7 +96,9 @@ function MenuEditor({ menu, back }: { menu: MenuTemplate; back: React.ReactNode 
           <WeekCard
             days={days}
             title={`Semana ${week + 1}`}
-            note="Son cantidades de referencia: cada cliente recibe las de su objetivo."
+            subheader="Cada cliente recibe estas comidas con las cantidades de su objetivo."
+            goals={goals}
+            action={days.some((d) => d.meals.length) && <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={() => setRepeating(true)}>Repetir en las demás semanas</Button>}
             onDay={(d) => {
               setDay(d);
               setView('day');
@@ -107,22 +116,26 @@ function MenuEditor({ menu, back }: { menu: MenuTemplate; back: React.ReactNode 
             <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' } }}>
               <DayCard
                 title={`${WEEKDAYS[day]}, semana ${week + 1}`}
-                subheader={`${selected.rest ? 'Día de descanso' : 'Día de entreno'}. Cantidades de referencia`}
+                subheader={`${selected.rest ? 'Día de descanso' : 'Día de entreno'}. Cada cliente recibe las cantidades de su objetivo`}
                 meals={selected.meals}
+                goal={goal}
+                rest={selected.rest}
+                onRest={(rest) => saveDays({ [dayKey(week, day)]: { ...selected, rest } })}
                 onMeal={setEditing}
                 onCopy={() => setCopying(true)}
               />
-              <ShoppingCard title={`Semana ${week + 1}, con las cantidades de referencia`} days={days} />
+              <ShoppingCard title={`Semana ${week + 1}, con las cantidades de la plantilla`} days={days} />
             </Box>
           </>
         )}
         <MealDialog
           open={editing !== null}
           delta={NO_DELTA}
+          day={{ meals: selected.meals, goal }}
           meal={editing === null || editing < 0 ? undefined : selected.meals[editing]}
           onClose={() => setEditing(null)}
           onSave={(meal) => saveMeals(editing === -1 ? [...selected.meals, meal] : selected.meals.map((m, i) => (i === editing ? meal : m)))}
-          onDelete={editing !== null && editing >= 0 && selected.meals.length > 1 ? () => saveMeals(selected.meals.filter((_, i) => i !== editing)) : undefined}
+          onDelete={editing !== null && editing >= 0 ? () => saveMeals(selected.meals.filter((_, i) => i !== editing)) : undefined}
         />
         <CopyDayDialog
           open={copying}
@@ -136,6 +149,24 @@ function MenuEditor({ menu, back }: { menu: MenuTemplate; back: React.ReactNode 
           onClose={() => setCopying(false)}
         />
       </DietProvider>
+      <ConfirmDialog
+        open={repeating}
+        onClose={() => setRepeating(false)}
+        title={`Repetir la semana ${week + 1}`}
+        content={`Las otras ${others.length} semanas quedarán igual que esta. Lo que tengan ahora se sustituye.`}
+        action={
+          <Button
+            variant="contained"
+            onClick={() => {
+              saveDays(Object.fromEntries(others.flatMap((w) => days.map((d, i) => [dayKey(w, i), d]))));
+              setRepeating(false);
+              toast.success('Semana repetida');
+            }}
+          >
+            Repetir
+          </Button>
+        }
+      />
       <MenuTemplateDialog mode={mode} onMode={setMode} />
     </Page>
   );
