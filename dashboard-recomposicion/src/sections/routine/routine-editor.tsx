@@ -173,8 +173,6 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
             <TextField label="Descripción (opcional)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} sx={{ gridColumn: '1 / -1' }} slotProps={{ htmlInput: { maxLength: 300 } }} />
           </Box>
 
-          <RoutineExtras routine={draft} checked={checked} onChange={(change) => setDraft((prev) => ({ ...prev, ...change }))} />
-
           <Box>
             <Box sx={{ gap: 1, display: 'flex', alignItems: 'center' }}>
               <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile aria-label="Sesiones" sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -205,6 +203,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
               <Box key={e.id} sx={{ p: 2, gap: 2, display: 'flex', borderRadius: 1.5, flexDirection: 'column', bgcolor: 'background.neutral' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>Ejercicio {i + 1}{group && ` · ${group.name} ${group.tag}`}</Typography>
+                  {e.video === undefined && <Button size="small" color="inherit" aria-label={`Añadir vídeo a ${label}`} onClick={() => setExercise(e.id, { video: '' })}>Añadir vídeo</Button>}
                   {i > 0 && <Button size="small" color={joined ? 'primary' : 'inherit'} aria-pressed={joined} aria-label={`${joined ? 'Separar' : 'Unir'} ${label} ${joined ? 'del' : 'con el'} anterior`} onClick={() => setExercises((list) => toggleSuperset(list, i, crypto.randomUUID()))}>{joined ? 'Separar' : 'Unir al anterior'}</Button>}
                   <IconButton size="small" aria-label={`Subir ${label}`} disabled={i === 0} onClick={() => setExercises((list) => move(list, i, i - 1))}><Iconify icon="eva:arrow-ios-upward-fill" /></IconButton>
                   <IconButton size="small" aria-label={`Bajar ${label}`} disabled={i === session.exercises.length - 1} onClick={() => setExercises((list) => move(list, i, i + 1))}><Iconify icon="eva:arrow-ios-downward-fill" /></IconButton>
@@ -265,7 +264,9 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
                   />
                   <TextField label="Notas" placeholder="Técnica, peso…" value={e.notes ?? ''} onChange={(x) => setExercise(e.id, { notes: x.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
                 </Box>
-                <TextField size="small" type="url" label="Vídeo con la técnica (opcional)" placeholder="https://youtu.be/…" value={e.video ?? ''} error={checked && !videoOk(e.video)} helperText={checked && !videoOk(e.video) && 'Pega el enlace entero, con https://'} onChange={(x) => setExercise(e.id, { video: x.target.value || undefined })} slotProps={{ htmlInput: { maxLength: 300 } }} />
+                {e.video !== undefined && (
+                  <TextField type="url" label="Vídeo con la técnica (opcional)" placeholder="https://youtu.be/…" value={e.video ?? ''} error={checked && !videoOk(e.video)} helperText={checked && !videoOk(e.video) && 'Pega el enlace entero, con https://'} onChange={(x) => setExercise(e.id, { video: x.target.value })} slotProps={{ htmlInput: { maxLength: 300 } }} />
+                )}
                 {setsOk(e.sets) && (
                   <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, '& > *': { minWidth: 0 } }}>
                     {setTypesOf(e).map((type, n) => (
@@ -298,6 +299,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
             <Button variant="soft" color="primary" disabled={session.exercises.length >= MAX_EXERCISES} startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setExercises((list) => [...list, newExercise()])}>Añadir ejercicio</Button>
             <Box sx={{ mt: 2 }}><Credit /></Box>
           </div>
+          <RoutineExtras routine={draft} checked={checked} onChange={(change) => setDraft((prev) => ({ ...prev, ...change }))} />
         </Box>
       </DialogContent>
       <DialogActions>

@@ -23,7 +23,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/store/seed.ts`: datos iniciales. Los de la versión de un solo usuario pasan al cliente Juan.
 - `src/lib/coach.ts`: planes contratados (al contratar se anota el primer cobro), controles, historial y citas.
 - `src/lib/billing.ts`: cuentas del negocio y próximo cobro de los planes con recurrencia. Nunca se anota solo.
-- `src/lib/today.ts`: «Para hoy», la lista de a quién atender con la que se abre el panel.
+- `src/lib/today.ts`: «Para hoy», la franja del panel con a quién atender.
 - `src/lib/backup-reminder.ts` y `src/store/use-backup.ts`: recordatorio de copia y espacio usado. La fecha va en `fitmeasures:backup:<usuario>`, fuera de los datos del panel.
 - `src/sections/print`: el plan en PDF para el cliente. Lo genera el navegador al imprimir; nunca lleva notas privadas ni cobros. Sus textos y fechas, en `src/lib/print.ts`.
 - `src/lib/habits.ts`: registro diario (pasos, agua, sueño, entreno, menú) y metas con su historial.
