@@ -18,11 +18,10 @@ import { SET_TYPES, setTypesOf } from 'src/lib/progression';
 import { imageOf, mediaOf, supersetTags } from 'src/lib/exercises';
 import { GROUPS, adaptedWeek, trainingDaysOf } from 'src/lib/plan';
 import { capital, isClear, ALLERGENS, conflictOf, allergensOf } from 'src/lib/food';
-import { cycleWeek, restLabel, followsCycle, activeRoutine } from 'src/lib/routine';
+import { cycleWeek, restLabel, cycleTexts, cardioLabel, weekRoutine } from 'src/lib/routine';
 
 import { useSession } from 'src/auth/session';
 
-import { EFFORT } from '../routine/view';
 import { Credit } from '../routine/exercise-media';
 import { nextLabel } from '../routine/next-weight';
 
@@ -229,7 +228,8 @@ const WARMUP_HINT = 'con poco peso, para preparar el ejercicio';
 
 function RoutinePages() {
   const { state } = useProgress();
-  const routine = activeRoutine(state);
+  const routine = weekRoutine(state);
+  const cycle = cycleTexts(state);
   const days = trainingDaysOf(state);
   const types = [...new Set(routine.sessions.flatMap((s) => s.exercises.flatMap(setTypesOf)))].filter((t) => t !== 'normal');
   const tags = new Map(routine.sessions.flatMap((s) => [...supersetTags(s.exercises)]));
@@ -238,12 +238,12 @@ function RoutinePages() {
     <section data-page>
       <Heading>Rutina: {routine.name}</Heading>
       <Hint>El próximo peso es con el que empiezas la siguiente vez. Si está en blanco, apunta el que uses.</Hint>
-      {followsCycle(state) && (
+      {cycle.length > 0 && (
         <Box sx={{ mb: 2.5, ...WHOLE }}>
           <Typography variant="body2" sx={{ mb: 0.5 }}>
-            Va en ciclos de {EFFORT.length} semanas y ahora toca la {cycleWeek(state, toISO(new Date())) + 1}. «En reserva» son las repeticiones que aún podrías hacer al acabar la serie.
+            Va en ciclos de {cycle.length} {cycle.length === 1 ? 'semana' : 'semanas'} y ahora toca la {cycleWeek(state, toISO(new Date())) + 1}.{routine.weeks?.length ? ' Las series de las tablas son las de esta semana.' : ''} «En reserva» son las repeticiones que aún podrías hacer al acabar la serie.
           </Typography>
-          <List>{EFFORT.map((text, i) => <li key={i}><strong>Semana {i + 1}:</strong> {text.toLowerCase()}</li>)}</List>
+          <List>{cycle.map((text, i) => <li key={i}><strong>Semana {i + 1}:</strong> {text.toLowerCase()}</li>)}</List>
         </Box>
       )}
       {!!types.length && (
@@ -288,6 +288,7 @@ function RoutinePages() {
                             <strong>{group && `${group.tag} · `}{e.name}</strong>
                             {e.muscle && <Box sx={{ typography: 'caption' }}>{e.muscle}</Box>}
                             {e.notes && <Box sx={{ typography: 'caption' }}>{e.notes}</Box>}
+                            {e.video && <Box component="a" href={e.video} sx={{ typography: 'caption', color: 'inherit' }}>Ver el vídeo de la técnica</Box>}
                           </div>
                         </Box>
                       </td>
@@ -303,6 +304,12 @@ function RoutinePages() {
           </Box>
         </Box>
       ))}
+      {!!routine.cardio?.length && (
+        <Box sx={{ mb: 3, ...WHOLE }}>
+          <Typography variant="subtitle1" component="h4">Cardio</Typography>
+          <List>{routine.cardio.map((c) => <li key={c.id}><strong>{c.name}:</strong> {cardioLabel(c)}</li>)}</List>
+        </Box>
+      )}
       {drawn && <Credit />}
     </section>
   );

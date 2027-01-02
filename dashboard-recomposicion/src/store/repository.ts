@@ -8,7 +8,7 @@ import { EXTRAS } from 'src/lib/extra-measures';
 import { BLOCK_TEMPLATES } from 'src/lib/blocks';
 import { MAX_LOGO, LOGO_FORMAT } from 'src/lib/brand';
 import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
-import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
+import { MAX_REST, TEMPLATES, MAX_WEEKS, MAX_CARDIO, MAX_SESSIONS } from 'src/lib/routine';
 
 import { LOCAL_USER } from 'src/auth/session';
 
@@ -175,6 +175,7 @@ export const routineSchema = z.object({
               media: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
               superset: z.string().max(40).optional(),
               setTypes: z.array(setType).max(20).optional(),
+              video: z.url({ protocol: /^https?$/ }).max(300).optional(),
               progression: progressionSchema.optional(),
             })
           )
@@ -184,6 +185,9 @@ export const routineSchema = z.object({
     )
     .min(1)
     .max(MAX_SESSIONS),
+  weeks: z.array(z.object({ effort: z.string().trim().max(80), sets: z.number().int().min(-10).max(10).optional(), deload: z.boolean().optional() })).max(MAX_WEEKS).optional(),
+  cardio: z.array(z.object({ id: z.string(), name: z.string().trim().min(1).max(60), minutes: z.number().int().min(1).max(600), times: z.number().int().min(1).max(14), notes: z.string().trim().max(200).optional() })).max(MAX_CARDIO).optional(),
+  start: date.optional(),
   source: z.object({ id: z.string(), name: z.string() }).optional(),
 });
 
@@ -223,6 +227,7 @@ const stateSchema = z.object({
   activeRoutine: z.string().optional(),
   progression: progressionSchema.optional(),
   workouts: z.array(workoutSchema).optional(),
+  cardio: z.array(z.object({ id: z.string(), date, name: z.string().min(1).max(60), minutes: z.number().int().min(1).max(600) })).optional(),
   weightOverrides: z.array(z.object({ exerciseId: z.string(), name: z.string(), weight: z.number().min(0).max(1000), date })).optional(),
   diet: dietSchema.optional(),
   habits: z

@@ -3,6 +3,7 @@
 import type { Phase } from 'src/types/progress';
 import type { SetType, Routine, Exercise, RoutineSession } from 'src/types/routine';
 
+import { z } from 'zod';
 import { useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
@@ -33,6 +34,7 @@ import { Iconify } from 'src/components/iconify';
 import { NumberInput } from 'src/components/number-input';
 
 import { ALL_PHASES } from './parts';
+import { RoutineExtras } from './routine-extras';
 import { progressionOk, ProgressionFields } from './progression-fields';
 import { Credit, useExercises, ExerciseImage, ExercisePicker } from './exercise-media';
 
@@ -66,7 +68,7 @@ export function RoutineEditor({ routine, ...other }: Props) {
   );
 }
 
-type Known = Pick<Exercise, 'muscle' | 'media'>;
+type Known = Pick<Exercise, 'muscle' | 'media' | 'video'>;
 
 /** Ejercicios ya usados en cualquier rutina y, detrás, los que traen ilustración */
 function useCatalog() {
@@ -75,7 +77,11 @@ function useCatalog() {
   return useMemo(() => {
     const catalog = new Map<string, Known>();
     [...TEMPLATES, ...state.routines, ...state.clients.flatMap((c) => c.state?.routines ?? [])].forEach((r) =>
-      r.sessions.forEach((s) => s.exercises.forEach((e) => { if (!catalog.get(e.name)?.muscle) catalog.set(e.name, { muscle: e.muscle, media: mediaOf(e) }); }))
+      r.sessions.forEach((s) => s.exercises.forEach((e) => {
+        const known = catalog.get(e.name);
+        if (!known?.muscle) catalog.set(e.name, { muscle: e.muscle, media: mediaOf(e), video: e.video ?? known?.video });
+        else if (!known.video) known.video = e.video;
+      }))
     );
     const sorted = (list: Iterable<string>) => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
     const used = sorted(catalog.keys());
@@ -95,7 +101,8 @@ const cleanTypes = (e: Exercise) => (setTypesOf(e).some((t) => t !== 'normal') ?
 
 const setsOk = (sets: number | null) => sets !== null && Number.isInteger(sets) && sets >= 1 && sets <= 20;
 const restOk = (rest?: number) => rest === undefined || (Number.isInteger(rest) && rest >= 0 && rest <= MAX_REST);
-const exerciseOk = (e: Exercise) => !!e.name.trim() && setsOk(e.sets) && restOk(e.rest) && !!e.reps.trim() && progressionOk(e.progression);
+const videoOk = (video?: string) => !video?.trim() || z.url({ protocol: /^https?$/ }).safeParse(video.trim()).success;
+const exerciseOk = (e: Exercise) => videoOk(e.video) && !!e.name.trim() && setsOk(e.sets) && restOk(e.rest) && !!e.reps.trim() && progressionOk(e.progression);
 const sessionOk = (s: RoutineSession) => !!s.name.trim() && s.exercises.length > 0 && s.exercises.every(exerciseOk);
 
 function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'routine'> & { routine: Routine }) {
@@ -128,9 +135,9 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   const handleSave = () => {
     const clean = {
       ...draft,
-      sessions: draft.sessions.map((s) => ({ ...s, exercises: cleanSupersets(s.exercises).map((e) => ({ ...e, notes: e.notes?.trim() || undefined, setTypes: cleanTypes(e) })) })),
+      sessions: draft.sessions.map((s) => ({ ...s, exercises: cleanSupersets(s.exercises).map((e) => ({ ...e, notes: e.notes?.trim() || undefined, video: e.video?.trim() || undefined, setTypes: cleanTypes(e) })) })),
     };
-    const result = routineSchema.safeParse(clean);
+    const result = routineSchema.safeParse({ ...clean, cardio: draft.cardio?.map((c) => ({ ...c, notes: c.notes?.trim() || undefined })) });
     if (result.success) {
       onSave(result.data);
       return;
@@ -141,7 +148,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   };
 
   const required = (value: string) => checked && !value.trim();
-  const incomplete = checked && (!draft.name.trim() || !draft.sessions.every(sessionOk));
+  const incomplete = checked && (!draft.name.trim() || !draft.sessions.every(sessionOk) || draft.cardio?.some((c) => !c.name.trim()));
   const full = draft.sessions.length >= MAX_SESSIONS;
   const tags = supersetTags(session.exercises);
 
@@ -165,6 +172,8 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
             </TextField>
             <TextField label="Descripción (opcional)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} sx={{ gridColumn: '1 / -1' }} slotProps={{ htmlInput: { maxLength: 300 } }} />
           </Box>
+
+          <RoutineExtras routine={draft} checked={checked} onChange={(change) => setDraft((prev) => ({ ...prev, ...change }))} />
 
           <Box>
             <Box sx={{ gap: 1, display: 'flex', alignItems: 'center' }}>
@@ -212,8 +221,8 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
                       // Con `inputValue` no filtraría: coincide siempre con el valor y el campo cree que no se ha escrito nada
                       filterOptions={(options) => searchNames(options, e.name).slice(0, 50)}
                       // Al escribir otro nombre, la imagen elegida ya no tiene por qué ser la suya
-                      onInputChange={(_, name, reason) => setExercise(e.id, { name, ...(reason === 'input' && { media: undefined }) })}
-                      onChange={(_, name) => { if (name) setExercise(e.id, { name, media: catalog.get(name)?.media, muscle: catalog.get(name)?.muscle || e.muscle }); }}
+                      onInputChange={(_, name, reason) => setExercise(e.id, { name, ...(reason === 'input' && { media: undefined, video: undefined }) })}
+                      onChange={(_, name) => { if (name) setExercise(e.id, { name, media: catalog.get(name)?.media, video: catalog.get(name)?.video, muscle: catalog.get(name)?.muscle || e.muscle }); }}
                       renderOption={({ key, ...props }, name) => {
                         const media = catalog.get(name)?.media;
                         return <Box component="li" key={key} {...props} sx={{ gap: 1.5 }}>{media ? <ExerciseImage still media={media} sx={{ width: 40 }} /> : <Box sx={{ width: 40 }} />}{name}</Box>;
@@ -256,6 +265,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
                   />
                   <TextField label="Notas" placeholder="Técnica, peso…" value={e.notes ?? ''} onChange={(x) => setExercise(e.id, { notes: x.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
                 </Box>
+                <TextField size="small" type="url" label="Vídeo con la técnica (opcional)" placeholder="https://youtu.be/…" value={e.video ?? ''} error={checked && !videoOk(e.video)} helperText={checked && !videoOk(e.video) && 'Pega el enlace entero, con https://'} onChange={(x) => setExercise(e.id, { video: x.target.value || undefined })} slotProps={{ htmlInput: { maxLength: 300 } }} />
                 {setsOk(e.sets) && (
                   <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, '& > *': { minWidth: 0 } }}>
                     {setTypesOf(e).map((type, n) => (

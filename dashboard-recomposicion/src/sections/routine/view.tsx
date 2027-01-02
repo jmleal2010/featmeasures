@@ -30,13 +30,15 @@ import { toISO, daysBetween } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
 import {
   byPhase,
+  isDeload,
   fitsPhase,
   cycleWeek,
   newRoutine,
+  cycleTexts,
   baseRoutine,
   copyRoutine,
   saveRoutine,
-  followsCycle,
+  weekRoutine,
   chooseRoutine,
   chosenRoutine,
   removeRoutine,
@@ -51,6 +53,7 @@ import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
 import { Page } from '../common/ui';
+import { CardioCard } from './cardio-card';
 import { ImportDialog } from './import-dialog';
 import { WorkoutTable } from './workout-table';
 import { StrengthCard } from './strength-card';
@@ -62,9 +65,6 @@ import { ProgressionCard } from './progression-fields';
 import { PhaseLabel, SessionTable, sessionNames } from './parts';
 
 // ----------------------------------------------------------------------
-
-/** Una por semana del ciclo de la rutina base */
-export const EFFORT = ['3 repeticiones en reserva', '2 en reserva', '2 en reserva', '1–2 en reserva', '1–2 en reserva', 'Descarga: la mitad de series'];
 
 export function RoutineView() {
   const { client, state, update } = useProgress();
@@ -89,6 +89,9 @@ export function RoutineView() {
   const spare = routine.sessions.length - days.length;
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
   const week = cycleWeek(state, toISO(new Date()));
+  const cycle = cycleTexts(state);
+  // Las tablas enseñan las series de esta semana; al editar se cambia la rutina de partida
+  const { sessions } = weekRoutine(state);
 
   const use = (id: string | undefined, name: string) => {
     update((prev) => chooseRoutine(prev, id));
@@ -151,18 +154,19 @@ export function RoutineView() {
         )}
         <ProgressionCard />
 
-        {followsCycle(state) && (
-          <Alert severity="info">
-            <AlertTitle>{elapsed < 0 ? 'Empieza por la semana 1' : `Semana ${week + 1} de 6`}: {EFFORT[week]}</AlertTitle>
+        {cycle.length > 0 && (
+          <Alert severity="info" action={chosen?.weeks && week > 0 && <Button color="inherit" size="small" onClick={() => use(chosen.id, chosen.name)}>Volver a la semana 1</Button>}>
+            <AlertTitle>{elapsed < 0 && !chosen?.weeks ? 'Empieza por la semana 1' : `Semana ${week + 1} de ${cycle.length}`}: {cycle[week]}</AlertTitle>
             {progressionOf(state).method === 'double' && 'Al llegar al máximo de repeticiones en todas las series, toca subir el peso. '}
-            En definición, el objetivo es no perder fuerza.{week === 5 && ' Lo que registre esta semana no cambia sus pesos.'}
+            En definición, el objetivo es no perder fuerza.{isDeload(state, toISO(new Date())) && ' Lo que registre esta semana no cambia sus pesos.'}
           </Alert>
         )}
 
         <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, '& > *': { minWidth: 0 } }}>
-          {routine.sessions.map((s, i) => <SessionTable key={s.id} session={s} onLog={() => setLogging(s)} day={days[i] === undefined ? 'Sin día' : WEEKDAYS[days[i]]} />)}
+          {sessions.map((s, i) => <SessionTable key={s.id} session={s} onLog={() => setLogging(s)} day={days[i] === undefined ? 'Sin día' : WEEKDAYS[days[i]]} />)}
         </Box>
 
+        <CardioCard />
         <StrengthCard />
         <WorkoutTable />
 

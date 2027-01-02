@@ -6,6 +6,7 @@ import type { Routine, Exercise, RoutineSession } from 'src/types/routine';
 import { countBy } from 'es-toolkit';
 
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import Button from '@mui/material/Button';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
@@ -72,6 +73,7 @@ export function SessionTable({ session, day, onLog }: { session: RoutineSession;
                   {group && <Label color="info">{group.name} {group.tag}</Label>}
                   <Typography variant="subtitle2">{e.name}</Typography>
                   {e.notes && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{e.notes}</Typography>}
+                  {e.video && <Link href={e.video} target="_blank" rel="noopener noreferrer" variant="caption" aria-label={`Ver el vídeo de ${e.name}`} sx={{ display: 'block' }}>Ver vídeo</Link>}
                   {e.progression && <Typography variant="caption" component="p" sx={{ color: 'text.disabled' }}>{METHODS[e.progression.method].label}</Typography>}
                 </div>
               </Box>

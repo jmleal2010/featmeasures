@@ -31,9 +31,26 @@ export type Exercise = {
   superset?: string;
   /** Tipo de cada serie, en orden. Las que falten son normales. */
   setTypes?: SetType[];
+  /** Enlace a un vídeo con la técnica */
+  video?: string;
   /** Sin valor: progresa como diga el cliente */
   progression?: Progression;
 };
+
+/** Una semana del bloque: qué cambia respecto a la rutina */
+export type RoutineWeek = {
+  /** Lo cerca del fallo que trabaja, o cualquier otra indicación */
+  effort: string;
+  /** Series de trabajo de más o de menos en cada ejercicio */
+  sets?: number;
+  /** La mitad de series, y lo registrado no cambia sus próximos pesos */
+  deload?: boolean;
+};
+
+/** Va por veces a la semana, no en una sesión: se puede hacer también en días de descanso */
+export type Cardio = { id: string; name: string; minutes: number; times: number; notes?: string };
+
+export type CardioLog = { id: string; date: string; name: string; minutes: number };
 
 export type RoutineSession = { id: string; name: string; exercises: Exercise[] };
 
@@ -48,6 +65,11 @@ export type Routine = {
   /** Nulo: sirve para cualquier fase */
   phase: Phase | null;
   sessions: RoutineSession[];
+  /** Sin valor: todas las semanas iguales */
+  weeks?: RoutineWeek[];
+  cardio?: Cardio[];
+  /** Solo en rutinas de cliente con `weeks`: el día que empezó la primera */
+  start?: string;
   /** Solo en rutinas de cliente: plantilla de la que se copió. Es informativo, no las une. */
   source?: { id: string; name: string };
 };

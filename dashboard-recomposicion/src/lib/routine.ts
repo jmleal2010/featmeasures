@@ -1,14 +1,17 @@
 import type { Phase, AppState } from 'src/types/progress';
-import type { Routine, Exercise, RoutineSession } from 'src/types/routine';
+import type { Cardio, Routine, Exercise, RoutineWeek, RoutineSession } from 'src/types/routine';
 
-import { daysBetween } from './format';
-import { workingSets } from './progression';
+import { toISO, daysBetween } from './format';
+import { setTypesOf, workingSets } from './progression';
 import { PLAN, trainsOn, trainingDaysOf, routineDaysFor } from './plan';
 
 const newId = () => crypto.randomUUID();
 
 export const MAX_SESSIONS = 7;
 export const MAX_REST = 600; // segundos
+export const MAX_WEEKS = 16;
+export const MAX_CARDIO = 6;
+export const CARDIO_NAMES = 'Cinta, bici, caminar…';
 export const BASE_TEMPLATE_ID = 'base';
 
 // ----------------------------------------------------------------------
@@ -77,19 +80,82 @@ export const activeRoutine = (state: AppState) => chosenRoutine(state) ?? baseRo
 
 /** Sesión de un día de la semana (0 = lunes). Nulo si descansa o si la rutina no tiene tantas sesiones. */
 export const sessionOn = (state: AppState, weekday: number): RoutineSession | null =>
-  trainsOn(state, weekday) ? (activeRoutine(state).sessions[trainingDaysOf(state).indexOf(weekday)] ?? null) : null;
+  trainsOn(state, weekday) ? (weekRoutine(state).sessions[trainingDaysOf(state).indexOf(weekday)] ?? null) : null;
 
 /** Sin las de calentamiento */
 export const countSets = (session: RoutineSession) => session.exercises.reduce((sum, e) => sum + workingSets(e), 0);
 
-// La rutina base va en ciclos de 6 semanas y la última es de descarga. A las demás no se les supone.
-export const followsCycle = (state: AppState) => {
+// ----------------------------------------------------------------------
+// Semanas
+
+/** Las de la rutina base. Solo orientan: sus series no se tocan solas. */
+const BASE_EFFORT = ['3 repeticiones en reserva', '2 en reserva', '2 en reserva', '1–2 en reserva', '1–2 en reserva', 'Descarga: la mitad de series'];
+
+export const EXAMPLE_WEEKS: RoutineWeek[] = [
+  { effort: '3 repeticiones en reserva' },
+  { effort: '2 en reserva' },
+  { effort: '1 en reserva', sets: 1 },
+  { effort: '3 o 4 en reserva', deload: true },
+];
+
+const weekText = ({ effort, sets, deload }: RoutineWeek) =>
+  [effort.trim(), deload ? 'descarga, la mitad de series' : sets && `${Math.abs(sets)} ${Math.abs(sets) === 1 ? 'serie' : 'series'} ${sets > 0 ? 'más' : 'menos'} por ejercicio`].filter(Boolean).join(' · ') || 'como la rutina';
+
+/** Qué toca cada semana del ciclo. Vacío si todas son iguales: solo se le supone a la base. */
+export function cycleTexts(state: AppState): string[] {
   const routine = activeRoutine(state);
-  return (routine.source?.id ?? routine.id) === BASE_TEMPLATE_ID;
-};
-/** Semana del ciclo, de 0 a 5 */
-export const cycleWeek = (state: AppState, date: string) => Math.max(0, Math.floor(daysBetween(state.planStart, date) / 7)) % 6;
-export const isDeload = (state: AppState, date: string) => followsCycle(state) && cycleWeek(state, date) === 5;
+  if (routine.weeks?.length) return routine.weeks.map(weekText);
+  return (routine.source?.id ?? routine.id) === BASE_TEMPLATE_ID ? BASE_EFFORT : [];
+}
+
+/** Semana del ciclo, desde 0 */
+export function cycleWeek(state: AppState, date: string) {
+  const { weeks, start } = activeRoutine(state);
+  const from = weeks?.length ? (start ?? state.planStart) : state.planStart;
+  return Math.max(0, Math.floor(daysBetween(from, date) / 7)) % (weeks?.length || BASE_EFFORT.length);
+}
+
+export function isDeload(state: AppState, date: string) {
+  const { weeks } = activeRoutine(state);
+  const week = cycleWeek(state, date);
+  return weeks?.length ? !!weeks[week].deload : !!cycleTexts(state).length && week === BASE_EFFORT.length - 1;
+}
+
+/** El ejercicio con las series de esa semana. Los calentamientos no cambian. */
+function inWeek(exercise: Exercise, { sets = 0, deload }: RoutineWeek): Exercise {
+  const types = setTypesOf(exercise);
+  const work = workingSets(exercise);
+  if (!work || (!sets && !deload)) return exercise;
+  const wanted = deload ? Math.ceil(work / 2) : Math.min(Math.max(1, work + sets), 20 - (types.length - work));
+  for (let n = work; n > wanted; n--) types.splice(types.findLastIndex((t) => t !== 'warmup'), 1);
+  for (let n = work; n < wanted; n++) types.push('normal');
+  return { ...exercise, sets: types.length, setTypes: exercise.setTypes && types };
+}
+
+/** La rutina en uso tal como toca hacerla ese día. Para editarla o copiarla se usa `activeRoutine`. */
+export function weekRoutine(state: AppState, date = toISO(new Date())): Routine {
+  const routine = activeRoutine(state);
+  const week = routine.weeks?.[cycleWeek(state, date)];
+  return week ? { ...routine, sessions: routine.sessions.map((s) => ({ ...s, exercises: s.exercises.map((e) => inWeek(e, week)) })) } : routine;
+}
+
+/** Un bloque empieza por su primera semana el día que se pone */
+const started = ({ start: _, ...routine }: Routine): Routine => (routine.weeks?.length ? { ...routine, start: toISO(new Date()) } : routine);
+
+// ----------------------------------------------------------------------
+// Cardio
+
+export const cardioLabel = ({ minutes, times, notes }: Cardio) =>
+  [`${minutes} min`, `${times} ${times === 1 ? 'vez' : 'veces'} por semana`, notes].filter(Boolean).join(' · ');
+
+/** Cuántas veces lo ha hecho en la semana de ese día, de lunes a domingo */
+export function cardioThisWeek(state: AppState, name: string, today = toISO(new Date())) {
+  const day = (new Date(`${today}T12:00`).getDay() + 6) % 7;
+  const key = (text: string) => text.trim().toLowerCase();
+  return (state.cardio ?? []).filter((l) => key(l.name) === key(name) && daysBetween(l.date, today) <= day && l.date <= today).length;
+}
+
+// ----------------------------------------------------------------------
 
 /** 45 s, 2 min, 1 min 30 s */
 export const restLabel = (seconds: number) => {
@@ -118,7 +184,7 @@ export const newSession = (): RoutineSession => ({ id: newId(), name: '', exerci
 export const newRoutine = (phase: Phase | null = null): Routine => ({ id: newId(), name: '', description: '', phase, sessions: [newSession()] });
 
 /** Copia suelta, sin nada en común con la original: cambiar una no toca la otra. */
-export const copyRoutine = ({ source: _, ...routine }: Routine): Routine => ({
+export const copyRoutine = ({ source: _, start: __, ...routine }: Routine): Routine => ({
   ...routine,
   id: newId(),
   sessions: routine.sessions.map(copySession),
@@ -137,10 +203,11 @@ function fitDays(state: AppState): AppState {
 }
 
 /** `undefined` vuelve a la rutina base. */
-export const chooseRoutine = (state: AppState, id: string | undefined): AppState => fitDays({ ...state, activeRoutine: id });
+export const chooseRoutine = (state: AppState, id: string | undefined): AppState => fitDays({ ...state, activeRoutine: id, routines: state.routines?.map((r) => (r.id === id && r.weeks?.length ? started(r) : r)) });
 
 /** Añade la rutina o cambia la que ya había. */
-export function saveRoutine(state: AppState, routine: Routine, use = false): AppState {
+export function saveRoutine(state: AppState, saved: Routine, use = false): AppState {
+  const routine = !saved.weeks?.length === !saved.start && !use ? saved : started(saved);
   const list = state.routines ?? [];
   const before = list.find((r) => r.id === routine.id);
   const next: AppState = {

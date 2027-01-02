@@ -91,7 +91,7 @@ export function RoutineTemplatesView() {
                   </Box>
                 ))}
               </Box>
-              <Button fullWidth size="large" variant="contained" color="inherit" startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setImporting(r)}>Importar a un cliente</Button>
+              <Button fullWidth size="large" variant="contained" color="inherit" startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setImporting(r)}>Asignar a clientes</Button>
               <AccentShape color={r.phase ? PHASE_COLORS[r.phase] : 'primary'} />
             </Card>
           ))}
