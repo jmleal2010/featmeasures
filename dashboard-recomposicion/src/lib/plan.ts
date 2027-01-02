@@ -21,7 +21,7 @@ export const GROUPS: Record<GroupType, { label: string; color: string }> = {
 
 /** Macros de un día de entreno con los que se escribieron los bloques (108 kg, definición). */
 export const BASE_MACROS: Macros = { p: 216, c: 299.2, f: 78.84 };
-const NO_DELTA: Macros = { p: 0, c: 0, f: 0 };
+export const NO_DELTA: Macros = { p: 0, c: 0, f: 0 };
 
 /** Diferencia entre el objetivo del día de entreno y el plan base. */
 export const planDelta = (training: Macros): Macros => ({
@@ -146,12 +146,16 @@ const sameFoods = (option: FoodPortion[], items: FoodPortion[]) =>
 
 // ----------------------------------------------------------------------
 
+/** Las comidas se llamaban «Bloque 3». En lo ya guardado solo cambia cómo se lee; las que tienen nombre propio se quedan igual. */
+export const named = <T extends Block>(block: T): T =>
+  /^Bloque (\d|extra)( \(.+\))?$/.test(block.name) ? { ...block, name: block.name.replace('Bloque', 'Comida') } : block;
+
 export type Diet = ReturnType<typeof createDiet>;
 
 /** Comida de un cliente: el plan base con sus cambios encima. */
 export function createDiet(custom?: CustomDiet) {
   const foods = custom?.foods ?? PLAN.foods;
-  const blocks = custom?.blocks ?? PLAN.blocks;
+  const blocks = custom?.blocks?.map(named) ?? PLAN.blocks;
   const weeks: PlanDay[][] = PLAN.weeks.map((week, w) => week.map((day, d) => custom?.days?.[dayKey(w, d)] ?? day));
 
   const findBlock = (id: string): Block => blocks.find((b) => b.id === id) ?? blocks[0];

@@ -19,7 +19,7 @@ export const PLANS: Plan[] = [
   {
     id: 'pro', name: 'Pro', price: 249, recurrence: 0, weeks: 12, color: 'primary',
     description: 'Seguimiento completo, con ajustes frecuentes.',
-    features: ['Todo lo de Basic', 'Medición y ajuste cada 15 días', 'Menú y bloques a medida', 'Consultas por mensaje'],
+    features: ['Todo lo de Basic', 'Medición y ajuste cada 15 días', 'Menú y comidas a medida', 'Consultas por mensaje'],
   },
   {
     id: 'elite', name: 'Elite', price: 449, recurrence: 0, weeks: 24, color: 'warning',

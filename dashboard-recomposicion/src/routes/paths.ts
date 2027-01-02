@@ -19,6 +19,7 @@ export const paths = {
     billing: `${ROOT}/facturacion`,
     files: `${ROOT}/archivos`,
   },
+  menu: (id: string) => `${ROOT}/plantillas-menu/${id}`,
   client: (id: string) => {
     const base = `${ROOT}/clientes/${id}`;
     return {

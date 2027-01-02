@@ -31,7 +31,7 @@ export function FoodsView() {
   return (
     <Page
       title="Alimentos"
-      description={`Los de ${client.name}, para sus bloques y su menú. Valores por 100 g.`}
+      description={`Los de ${client.name}, para sus comidas y su menú. Valores por 100 g.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:import-bold" />} onClick={() => setCopying(true)}>Traer de los generales</Button>
@@ -57,7 +57,7 @@ export function FoodsView() {
         title="Borrar alimento"
         content={
           deleting && (inUse
-            ? `«${diet.foods[deleting]?.name}» aparece en los bloques o en el menú. Cámbialo allí antes de borrarlo.`
+            ? `«${diet.foods[deleting]?.name}» aparece en las comidas o en el menú. Cámbialo allí antes de borrarlo.`
             : `Se borrará «${diet.foods[deleting]?.name}» solo para ${client.name}.`)
         }
         action={

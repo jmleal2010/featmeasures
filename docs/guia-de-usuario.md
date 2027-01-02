@@ -305,7 +305,7 @@ La revisión compara lo que come ahora con lo que comería. Nada cambia hasta qu
 3. **Macros.** Lo de ahora, cómo quedaría y la diferencia. Más abajo está lo mismo por comidas.
 4. **Decidir luego.** Cierra y deja el aviso pendiente.
 5. **Dejar como está.** Cierra el aviso sin cambiar cantidades.
-6. **Aprobar cambios.** Actualiza su menú y sus bloques. En modo manual se llama «Guardar cambios».
+6. **Aprobar cambios.** Actualiza su menú y sus comidas. En modo manual se llama «Guardar cambios».
 
 Si las calorías quedan por debajo de 1.200 kcal de media (mujer) o 1.500 (hombre), sale un aviso arriba y tienes que marcar «Lo he valorado y quiero seguir» para aprobarlas. Son límites orientativos. La propuesta automática nunca baja de ahí. Lo mismo pasa en el alta, la calculadora y el cambio de fase.
 
@@ -369,7 +369,7 @@ Está ordenado en cinco secciones. En el ordenador salen en el menú de la izqui
 | Sección | Qué lleva |
 |---|---|
 | Resumen | Lo importante de un vistazo |
-| Dieta | Menú semanal, bloques y platos, alimentos, micronutrientes y calculadora |
+| Dieta | Menú semanal, comidas y platos, alimentos, micronutrientes y calculadora |
 | Entreno | Rutina |
 | Progreso | Mediciones, objetivo y fases, historial y fotos, hábitos e insignias |
 | Ficha | Datos personales, archivos y copia |
@@ -528,7 +528,7 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 7. **Lista de la compra.** Todo lo que necesita esa semana.
 8. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
-«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y bloques no se borran. Antes ves cuántas kcal daría.
+«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y comidas no se borran. Antes ves cuántas kcal daría.
 
 Si has apuntado sus alergias, arriba sale qué alimentos del menú no debería comer, con enlaces para ir a cambiarlos.
 
@@ -548,8 +548,8 @@ Puedes usar un plato ya hecho o elegir alimento por alimento.
 
 *[Captura en el PDF: Cambiar una comida]*
 
-1. **Bloque.** Qué tipo de comida es. Al lado está la hora.
-2. **Usar un plato.** Rellena la comida con una receta del bloque.
+1. **Tipo de comida.** Desayuno, comida, cena o extra, con su nombre. Al lado está la hora.
+2. **Usar un plato.** Rellena la comida con una receta de ese tipo de comida.
 3. **Añadir alimento.** Suma otro ingrediente. Las etiquetas muestran los macros al momento.
 4. **Alergias.** Enseña los alérgenos, lo que has apuntado y lo que dijo en su cuestionario. Si añades algo que choca, o falta mirar su etiqueta, tienes que confirmarlo.
 5. **Quitar del día.** Elimina esta comida.
@@ -574,25 +574,25 @@ La lista suma los ingredientes de la semana que estás viendo.
 
 1. **Lista.** Cambia sola cuando editas una comida.
 
-### Bloques y platos
+### Comidas y platos
 
-Un bloque es una comida que se monta eligiendo opciones: por ejemplo, una proteína, un carbohidrato y una grasa.
+Cada comida se monta eligiendo opciones: por ejemplo, una proteína, un carbohidrato y una grasa.
 
-*[Captura en el PDF: Bloques del cliente]*
+*[Captura en el PDF: Comidas del cliente]*
 
-1. **Desde cero.** Crea un bloque vacío para este cliente.
-2. **Añadir plantilla.** Copia uno de tus bloques generales.
-3. **Bloques.** Los que tiene el cliente.
-4. **Cambiar nombre.** Del bloque y de cuándo se come.
+1. **Desde cero.** Crea una comida vacía para este cliente.
+2. **Añadir plantilla.** Copia una de tus comidas generales.
+3. **Comidas.** Las que tiene el cliente.
+4. **Cambiar nombre.** De la comida y de cuándo se come.
 5. **Rueda.** Ajusta el grupo.
 6. **Más.** Añade una opción al grupo.
 7. **Lápiz.** Cambia una opción y sus gramos.
 
-Si cambiaste un bloque que venía con el plan, «Volver al original» recupera el de partida. Un bloque creado por ti se puede borrar si no está en el menú semanal.
+Si cambiaste una comida que venía con el plan, «Volver al original» recupera la de partida. Una comida creada por ti se puede borrar si no está en el menú semanal.
 
-### Bloques y platos: grupos y platos
+### Comidas y platos: grupos y platos
 
-Debajo de los grupos están las recetas del bloque.
+Debajo de los grupos están las recetas de la comida.
 
 *[Captura en el PDF: Grupos y platos]*
 
@@ -600,17 +600,17 @@ Debajo de los grupos están las recetas del bloque.
 2. **Nuevo plato.** Crea una receta.
 3. **Lápiz.** Edita una receta.
 
-### Bloques y platos: crear un bloque
+### Comidas y platos: crear una comida
 
-Un bloque nuevo empieza vacío y luego le añades grupos y opciones.
+Una comida nueva empieza vacía y luego le añades grupos y opciones.
 
-*[Captura en el PDF: Crear un bloque]*
+*[Captura en el PDF: Crear una comida]*
 
 1. **Nombre.** Debajo indicas cuándo se come.
 2. **Cantidades.** «Se ajustan a cada cliente» sirve para desayuno, comida o cena. «Cantidades fijas» sirve para extras que no cambian.
-3. **Guardar.** Crea el bloque.
+3. **Guardar.** Crea la comida.
 
-### Bloques y platos: editar una opción
+### Comidas y platos: editar una opción
 
 Una opción puede llevar uno o varios alimentos.
 
@@ -621,7 +621,7 @@ Una opción puede llevar uno o varios alimentos.
 3. **Guardar.** Actualiza la opción.
 4. **Borrar.** Quita la opción del grupo.
 
-### Bloques y platos: ajustar un grupo
+### Comidas y platos: ajustar un grupo
 
 Decide cuántas opciones se eligen del grupo en cada comida.
 
@@ -629,9 +629,9 @@ Decide cuántas opciones se eligen del grupo en cada comida.
 
 1. **Cuántas opciones se eligen.** Con dos, el cliente combina dos proteínas distintas, por ejemplo.
 
-«Quitar grupo» lo elimina del bloque.
+«Quitar grupo» lo elimina de la comida.
 
-### Bloques y platos: nuevo plato
+### Comidas y platos: nuevo plato
 
 Un plato es una combinación lista para usar en el menú.
 
@@ -640,18 +640,18 @@ Un plato es una combinación lista para usar en el menú.
 1. **Nombre.** Debajo añades alimentos y, si quieres, la preparación.
 2. **Guardar.** Se activa cuando tiene nombre y algún alimento.
 
-### Bloques y platos: añadir una plantilla
+### Comidas y platos: añadir una plantilla
 
 El cliente recibe su propia copia, con las cantidades de su objetivo.
 
 *[Captura en el PDF: Añadir una plantilla]*
 
-1. **Plantilla.** Elige uno de tus bloques generales. Debajo ves qué contiene y sus alérgenos.
+1. **Plantilla.** Elige una de tus comidas generales. Debajo ves qué contiene y sus alérgenos.
 2. **Añadir.** Copia también los alimentos que le falten. Si alguno choca con sus alergias, te pide confirmarlo.
 
 ### Alimentos del cliente
 
-Son los alimentos con los que se montan sus bloques y su menú.
+Son los alimentos con los que se montan sus comidas y su menú.
 
 *[Captura en el PDF: Alimentos del cliente]*
 
@@ -913,14 +913,19 @@ Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
 ## Plantillas generales
 
-Las rutinas, bloques y alimentos del grupo Biblioteca son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. 
+Las rutinas, comidas, alimentos y plantillas de menú del grupo Biblioteca son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene.
+
 ### Plantillas de menú
 
 Menús de cinco semanas para usar con cualquier cliente. También se abren desde el menú de cada uno.
 
-1. **Nueva plantilla.** Se hace a partir del menú de un cliente, que no cambia.
-2. **Aplicar a un cliente.** Antes de sustituir su menú ves cuántas kcal le daría y si choca con sus alergias.
-3. **Lápiz y papelera.** Cambian el nombre o la borran. Quien ya la usa conserva su menú.
+1. **Nueva plantilla.** Parte del menú base o del de un cliente, que no cambia.
+2. **Ver y cambiar.** La abre, con sus cinco semanas. Pulsa una comida para cambiarla, o un día para ver sus cantidades y copiarlo a otros.
+3. **Duplicar.** Crea una copia para hacer una variante.
+4. **Aplicar a un cliente.** Antes de sustituir su menú ves cuántas kcal le daría y si choca con sus alergias.
+5. **Papelera.** La borra. Quien ya la usa conserva su menú.
+
+Las cantidades son de referencia, las de un plan de unas 2.700 kcal: cada cliente recibe las de su objetivo. Lo que cambies en una plantilla no toca a quien ya la tiene.
 
 ### Rutinas
 
@@ -967,38 +972,38 @@ Elige quién la recibe y desde cuándo.
 2. **Usarla desde ahora.** Apagado, la guarda sin cambiar la que está en uso.
 3. **Importar.** Se activa al elegir cliente.
 
-### Bloques
+### Comidas
 
 Tus comidas tipo, con sus grupos, opciones y platos.
 
-*[Captura en el PDF: Plantillas de bloques]*
+*[Captura en el PDF: Plantillas de comidas]*
 
-1. **Nueva plantilla.** Crea un bloque.
-2. **Lápiz.** Lo edita.
+1. **Nueva plantilla.** Crea una comida.
+2. **Lápiz.** La edita.
 3. **Duplicar.** Crea una copia.
-4. **Papelera.** Lo borra. Los clientes conservan el suyo.
+4. **Papelera.** La borra. Los clientes conservan la suya.
 5. **Añadir a un cliente.** Le da una copia con sus cantidades.
 6. **Tipo de cantidades.** «Se ajusta al cliente» recalcula los gramos para cada persona. «Cantidades fijas» los deja como están.
 
-### Bloques: el editor
+### Comidas: el editor
 
 Las cantidades se escriben para un día de referencia de 2.770 kcal. Cada cliente recibe después las suyas.
 
-*[Captura en el PDF: Editor de bloques]*
+*[Captura en el PDF: Editor de comidas]*
 
 1. **Rueda.** Cuántas opciones se eligen del grupo, o quitarlo.
 2. **Más.** Añade una opción.
 3. **Lápiz.** Cambia una opción y sus gramos.
 
-Al bajar puedes añadir grupos y crear platos, igual que en el bloque de un cliente.
+Al bajar puedes añadir grupos y crear platos, igual que en la comida de un cliente.
 
-### Bloques: añadir a un cliente
+### Comidas: añadir a un cliente
 
 Los alimentos que le falten se copian también.
 
-*[Captura en el PDF: Añadir un bloque a un cliente]*
+*[Captura en el PDF: Añadir una comida a un cliente]*
 
-1. **Cliente.** Quién lo recibe.
+1. **Cliente.** Quién la recibe.
 2. **Añadir.** Se activa al elegir cliente.
 
 ### Alimentos
@@ -1021,7 +1026,7 @@ Copia los datos de la etiqueta o búscalos.
 *[Captura en el PDF: Nuevo alimento]*
 
 1. **Buscar un producto.** Rellena la ficha con datos de Open Food Facts.
-2. **Grupo.** Decide en qué parte de un bloque puede usarse.
+2. **Grupo.** Decide en qué parte de una comida puede usarse.
 3. **Valores por 100 g.** Proteína, carbohidratos y grasas.
 4. **Alérgenos.** Lo que contiene. Debajo, las trazas y una nota.
 5. **He comprobado la etiqueta.** Márcalo solo si la has leído.

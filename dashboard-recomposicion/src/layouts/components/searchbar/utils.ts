@@ -8,9 +8,12 @@ export type SearchItem = {
   onlyIfSearched?: boolean;
 };
 
-/** Cada palabra puede estar en el título o en el grupo: «damian dieta» lleva a la dieta de Damián */
+/** Cada palabra puede estar en el título, el grupo o el final de la ruta, que conserva los nombres de antes («planes», «bloques») */
 export function applyFilter(items: SearchItem[], query: string) {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return items.filter((i) => !i.onlyIfSearched);
-  return items.filter(({ title, group }) => words.every((word) => plain(`${title} ${group}`).includes(word)));
+  return items.filter(({ title, group, path }) => {
+    const text = plain(`${title} ${group} ${path.split('/').filter(Boolean).at(-1)}`);
+    return words.every((word) => text.includes(word));
+  });
 }

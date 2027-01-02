@@ -13,6 +13,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { MissingNote } from '../common/ui';
+
 type FieldsProps = { block: BlockTemplate; onChange: (block: BlockTemplate) => void; withKind?: boolean; withDescription?: boolean };
 
 export const blockNamed = (block: BlockTemplate) => !!block.name.trim() && !!block.when.trim();
@@ -57,7 +59,7 @@ function BlockForm({ block, title, withKind, onSave, onClose }: Props & { block:
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
-      <DialogContent><Box sx={{ pt: 1 }}><BlockFields block={draft} onChange={setDraft} withKind={withKind} /></Box></DialogContent>
+      <DialogContent><Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}><MissingNote text={!blockNamed(draft) && 'pon el nombre y cuándo se come'} /><BlockFields block={draft} onChange={setDraft} withKind={withKind} /></Box></DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
         <Button variant="contained" disabled={!blockNamed(draft)} onClick={() => { onSave({ ...draft, name: draft.name.trim(), when: draft.when.trim() }); onClose(); }}>Guardar</Button>

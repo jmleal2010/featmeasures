@@ -40,6 +40,11 @@ const MuiInputLabel: Components<Theme>['MuiInputLabel'] = {
           },
         },
         {
+          // En las ventanas el rótulo tapa la línea: si el navegador no repinta su hueco, no sale tachado
+          props: (props) => !!props.shrink && props.variant === 'outlined',
+          style: { '.MuiDialog-paper &': { backgroundColor: theme.vars.palette.background.paper } },
+        },
+        {
           props: (props) => !!props.shrink && props.variant === 'filled' && props.size === 'medium',
           style: {
             transform: 'translate(12px, 6px) scale(0.75)',

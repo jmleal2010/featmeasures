@@ -1,11 +1,11 @@
 import type { Diet } from './plan';
 import type { Macros } from 'src/types/progress';
-import type { Food, Block, PlanDay, CustomDiet, FoodPortion, MenuTemplate } from 'src/types/plan';
+import type { Food, Block, PlanDay, CustomDiet, FoodPortion, MenuTemplate, BlockTemplate } from 'src/types/plan';
 
 import { newId } from './coach';
 import { blockFoods } from './blocks';
-import { PLAN, dayKey, isLegume } from './plan';
 import { plain, allergensOf, nutrientsOf } from './food';
+import { PLAN, named, dayKey, NO_DELTA, isLegume, createDiet } from './plan';
 
 /** Plantillas de menú semanal (`CoachState.menus`). Como las demás: son copias, y cambiar una no toca a nadie. */
 
@@ -34,6 +34,24 @@ export function menuOf(diet: Diet): CustomDiet {
     days: Object.fromEntries(diet.weeks.flatMap((week, w) => week.map((day, d) => [dayKey(w, d), day]))),
   });
 }
+
+/** Una plantilla abierta: lo suyo y, para poder cambiarla, las comidas y los alimentos generales */
+export function openMenu(custom: CustomDiet, general: { foods: Record<string, Food>; blocks: BlockTemplate[] }): Diet {
+  const own = createDiet(custom);
+  const others = general.blocks.filter((b) => !own.blocks.some((o) => o.id === b.id)).map(({ description, ...b }) => named(b));
+  return createDiet({ ...custom, foods: { ...general.foods, ...own.foods }, blocks: [...own.blocks, ...others] });
+}
+
+/** Una semana de la plantilla, con todos los días en las cantidades del plan base: así se pueden comparar */
+export const menuWeek = (diet: Diet, week: number) => diet.weeks[week].map((d) => ({ rest: d.rest, meals: diet.adaptMeals(d.meals, NO_DELTA, d.delta) }));
+
+/** Cambia días de la plantilla (`menuWeek`) y guarda solo los alimentos y comidas que usa */
+export const setMenuDays = (custom: CustomDiet, diet: Diet, days: Record<string, { rest: boolean; meals: PlanDay['meals'] }>): CustomDiet =>
+  menuOf(createDiet({
+    foods: diet.foods,
+    blocks: diet.blocks,
+    days: { ...custom.days, ...Object.fromEntries(Object.entries(days).map(([key, day]) => [key, { ...day, delta: NO_DELTA }])) },
+  }));
 
 /** El mismo alimento, aunque se afinaran un poco sus datos: se usa el que ya tiene el cliente */
 const sameFood = (a: Food | undefined, b: Food) =>

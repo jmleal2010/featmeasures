@@ -3,6 +3,7 @@
 import type { GroupType, FoodPortion } from 'src/types/plan';
 
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
@@ -48,6 +49,9 @@ export function Page({ title, description, action, children }: PageProps) {
 }
 
 // ----------------------------------------------------------------------
+
+/** Arriba del diálogo: qué falta para poder guardar */
+export const MissingNote = ({ text }: { text: string | false }) => text && <Alert severity="info">Para guardar, {text}.</Alert>;
 
 export function GroupDot({ type }: { type: GroupType }) {
   return (

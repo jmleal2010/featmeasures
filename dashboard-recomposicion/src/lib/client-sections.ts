@@ -17,7 +17,7 @@ export function clientSections(id: string, role: Role | null) {
       icon: 'ic-menu-item',
       pages: [
         { title: 'Menú semanal', path: links.plan },
-        { title: 'Bloques y platos', path: links.blocks },
+        { title: 'Comidas y platos', path: links.blocks },
         { title: 'Alimentos', path: links.foods },
         { title: 'Micronutrientes', path: links.micros },
         { title: 'Calculadora', path: links.calculator },

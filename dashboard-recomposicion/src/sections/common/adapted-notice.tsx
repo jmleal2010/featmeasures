@@ -27,9 +27,10 @@ export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
     );
   }
   if ([menuDelta.p, menuDelta.c, menuDelta.f].every((v) => Math.abs(v) < 1)) return null;
+  const changes = `${signed(menuDelta.p, 0)} g de proteína, ${signed(menuDelta.c, 0)} g de carbohidratos y ${signed(menuDelta.f, 0)} g de grasas`;
   return (
     <Alert severity="info" sx={sx}>
-      Cantidades para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}: {signed(kcal(menuDelta), 0)} kcal al día frente al plan base.
+      Cantidades para {num(menuWeight(state), 1)} kg en {PHASE_NAMES[state.phase].toLowerCase()}. Al día, frente al plan base: {changes} ({signed(kcal(menuDelta), 0)} kcal).
     </Alert>
   );
 }
