@@ -101,7 +101,7 @@ export function PlanView() {
   return (
     <Page
       title="Menú semanal"
-      description={`El menú de ${client.name}: cinco semanas que se repiten. Pulsa una comida para cambiarla. Arroz, pasta y avena se pesan en seco; carne y pescado, en crudo.`}
+      description="Pulsa una comida para cambiarla. Arroz, pasta y avena se pesan en seco; carne y pescado, en crudo."
       action={
         <Box sx={{ gap: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <DatePicker

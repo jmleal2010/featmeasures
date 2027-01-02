@@ -49,7 +49,7 @@ export function BlocksView() {
   return (
     <Page
       title="Bloques y platos"
-      description={`Cada bloque es una combinación: se eligen opciones de cada grupo. Lo que cambies aquí es solo para ${client.name} y las cantidades cambian cuando apruebas una revisión.`}
+      description={`De cada grupo se eligen opciones. Lo que cambies aquí es solo para ${client.name}.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing(newBlock(menuDelta))}>Desde cero</Button>

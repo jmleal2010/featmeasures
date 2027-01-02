@@ -111,7 +111,7 @@ export function RoutineView() {
   return (
     <Page
       title="Rutina"
-      description={`Las rutinas de ${client.name}. Importa una plantilla o crea una desde cero: todo lo que cambies aquí es solo suyo.`}
+      description={`Lo que cambies aquí es solo para ${client.name}.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" component={RouterLink} href={`${paths.client(client.id).print}?rutina`} startIcon={<Iconify icon="solar:download-bold" />}>Descargar PDF</Button>

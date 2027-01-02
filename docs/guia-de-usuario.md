@@ -387,7 +387,7 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 1. **Ficha rápida.** Abre el resumen lateral sobre cualquier pantalla del cliente.
 2. **Estado.** Pendiente, Activo o En pausa.
 3. **Secciones.** Cada una lleva a sus pantallas, que salen como pestañas bajo el nombre.
-4. **Nueva medición.** Apunta su control quincenal.
+4. **Accesos.** Cambiar dieta, ver rutina, PDF y «Nueva medición», para apuntar su control quincenal.
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
 

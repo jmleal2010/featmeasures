@@ -72,12 +72,18 @@ export function OverviewView() {
     <DashboardContent maxWidth="xl">
       <Box sx={{ gap: 2, mb: { xs: 3, md: 5 }, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
         <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h4" component="h1">Panel de {client.name}</Typography>
+          <Typography variant="h4" component="h1">Resumen</Typography>
           <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
             En {PHASE_NAMES[state.phase].toLowerCase()}{food && `, con ${num(target.average)} kcal de media`}. Hoy toca {training && session ? session.name : trains ? 'entrenar' : 'descanso'}.
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>Nueva medición</Button>
+        {/* Lo que más se hace, sin buscarlo */}
+        <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
+          {food && <Button variant="outlined" color="inherit" component={RouterLink} href={links.plan} startIcon={<Iconify icon="solar:pen-bold" />}>Cambiar dieta</Button>}
+          {training && <Button variant="outlined" color="inherit" component={RouterLink} href={links.routine} startIcon={<Iconify icon="solar:dumbbell-large-minimalistic-bold" />}>Ver rutina</Button>}
+          <Button variant="outlined" color="inherit" component={RouterLink} href={food ? links.print : `${links.print}?rutina=1`} startIcon={<Iconify icon="solar:download-bold" />}>PDF</Button>
+          <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setOpen(true)}>Nueva medición</Button>
+        </Box>
       </Box>
 
       <Grid container spacing={{ xs: 2, md: 3 }}>

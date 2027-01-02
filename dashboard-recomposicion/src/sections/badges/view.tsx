@@ -33,7 +33,7 @@ export function BadgesView() {
   return (
     <Page
       title="Insignias"
-      description={`Premios que ${client.name} gana al cumplir sus metas. Salen solos de sus mediciones, sus fotos y su registro diario.`}
+      description="Salen solas de sus mediciones, sus fotos y su registro diario."
       action={<Button variant="contained" startIcon={<Iconify icon="solar:target-bold" />} onClick={() => setOpen(true)}>Metas</Button>}
     >
       <Stack spacing={5}>
