@@ -5,6 +5,8 @@
   "description": "Next Starter & TypeScript",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/exercises.mjs",
+    "exercises": "node scripts/exercises.mjs",
     "dev": "next dev -p 8083 --turbopack",
     "start": "next start -p 8083",
     "build": "next build",

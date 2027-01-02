@@ -26,6 +26,7 @@ import { useCoach } from 'src/store/coach-context';
 import { routineSchema } from 'src/store/repository';
 import { PHASES, PHASE_NAMES } from 'src/lib/projection';
 import { SET_TYPES, setTypesOf } from 'src/lib/progression';
+import { mediaOf, searchNames, supersetTags, cleanSupersets, toggleSuperset } from 'src/lib/exercises';
 import { MAX_REST, TEMPLATES, restLabel, newSession, copySession, newExercise, MAX_SESSIONS } from 'src/lib/routine';
 
 import { Iconify } from 'src/components/iconify';
@@ -33,6 +34,7 @@ import { NumberInput } from 'src/components/number-input';
 
 import { ALL_PHASES } from './parts';
 import { progressionOk, ProgressionFields } from './progression-fields';
+import { Credit, useExercises, ExerciseImage, ExercisePicker } from './exercise-media';
 
 // ----------------------------------------------------------------------
 
@@ -64,17 +66,22 @@ export function RoutineEditor({ routine, ...other }: Props) {
   );
 }
 
-/** Ejercicios ya usados en cualquier rutina, con su músculo */
+type Known = Pick<Exercise, 'muscle' | 'media'>;
+
+/** Ejercicios ya usados en cualquier rutina y, detrás, los que traen ilustración */
 function useCatalog() {
   const { state } = useCoach();
+  const library = useExercises();
   return useMemo(() => {
-    const catalog = new Map<string, string>();
+    const catalog = new Map<string, Known>();
     [...TEMPLATES, ...state.routines, ...state.clients.flatMap((c) => c.state?.routines ?? [])].forEach((r) =>
-      r.sessions.forEach((s) => s.exercises.forEach((e) => { if (!catalog.get(e.name)) catalog.set(e.name, e.muscle); }))
+      r.sessions.forEach((s) => s.exercises.forEach((e) => { if (!catalog.get(e.name)?.muscle) catalog.set(e.name, { muscle: e.muscle, media: mediaOf(e) }); }))
     );
     const sorted = (list: Iterable<string>) => [...new Set(list)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
-    return { catalog, names: sorted(catalog.keys()), muscles: sorted(catalog.values()) };
-  }, [state.routines, state.clients]);
+    const used = sorted(catalog.keys());
+    library.forEach((e) => { if (!catalog.has(e.name)) catalog.set(e.name, { muscle: e.muscle, media: e.id }); });
+    return { catalog, names: [...used, ...library.map((e) => e.name).filter((name) => !used.includes(name))], muscles: sorted([...catalog.values()].map((e) => e.muscle)) };
+  }, [state.routines, state.clients, library]);
 }
 
 const move = <T,>(list: T[], from: number, to: number) => {
@@ -121,7 +128,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   const handleSave = () => {
     const clean = {
       ...draft,
-      sessions: draft.sessions.map((s) => ({ ...s, exercises: s.exercises.map((e) => ({ ...e, notes: e.notes?.trim() || undefined, setTypes: cleanTypes(e) })) })),
+      sessions: draft.sessions.map((s) => ({ ...s, exercises: cleanSupersets(s.exercises).map((e) => ({ ...e, notes: e.notes?.trim() || undefined, setTypes: cleanTypes(e) })) })),
     };
     const result = routineSchema.safeParse(clean);
     if (result.success) {
@@ -136,6 +143,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
   const required = (value: string) => checked && !value.trim();
   const incomplete = checked && (!draft.name.trim() || !draft.sessions.every(sessionOk));
   const full = draft.sessions.length >= MAX_SESSIONS;
+  const tags = supersetTags(session.exercises);
 
   return (
     <>
@@ -182,34 +190,45 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
 
           {session.exercises.map((e, i) => {
             const label = e.name.trim() || `ejercicio ${i + 1}`;
+            const group = tags.get(e.id);
+            const joined = !!group && !group.first;
             return (
               <Box key={e.id} sx={{ p: 2, gap: 2, display: 'flex', borderRadius: 1.5, flexDirection: 'column', bgcolor: 'background.neutral' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>Ejercicio {i + 1}</Typography>
+                  <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>Ejercicio {i + 1}{group && ` · ${group.name} ${group.tag}`}</Typography>
+                  {i > 0 && <Button size="small" color={joined ? 'primary' : 'inherit'} aria-pressed={joined} aria-label={`${joined ? 'Separar' : 'Unir'} ${label} ${joined ? 'del' : 'con el'} anterior`} onClick={() => setExercises((list) => toggleSuperset(list, i, crypto.randomUUID()))}>{joined ? 'Separar' : 'Unir al anterior'}</Button>}
                   <IconButton size="small" aria-label={`Subir ${label}`} disabled={i === 0} onClick={() => setExercises((list) => move(list, i, i - 1))}><Iconify icon="eva:arrow-ios-upward-fill" /></IconButton>
                   <IconButton size="small" aria-label={`Bajar ${label}`} disabled={i === session.exercises.length - 1} onClick={() => setExercises((list) => move(list, i, i + 1))}><Iconify icon="eva:arrow-ios-downward-fill" /></IconButton>
                   <IconButton size="small" color="error" aria-label={`Quitar ${label}`} onClick={() => setExercises((list) => list.filter((x) => x.id !== e.id))}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton>
                 </Box>
-                <Box sx={{ gap: 2, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr' }, '& > *': { minWidth: 0 } }}>
-                  <Autocomplete
-                    freeSolo
-                    options={names}
-                    value={e.name}
-                    inputValue={e.name}
-                    onInputChange={(_, name) => setExercise(e.id, { name })}
-                    onChange={(_, name) => { if (name) setExercise(e.id, { name, muscle: catalog.get(name) || e.muscle }); }}
-                    renderInput={(params) => <TextField {...params} label="Ejercicio" error={required(e.name)} helperText={required(e.name) && 'Elige o escribe uno'} slotProps={{ htmlInput: { ...params.inputProps, maxLength: 80 } }} />}
-                    sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
-                  />
-                  <Autocomplete
-                    freeSolo
-                    options={muscles}
-                    value={e.muscle}
-                    inputValue={e.muscle}
-                    onInputChange={(_, muscle) => setExercise(e.id, { muscle })}
-                    renderInput={(params) => <TextField {...params} label="Músculo" slotProps={{ htmlInput: { ...params.inputProps, maxLength: 40 } }} />}
-                    sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
-                  />
+                <Box sx={{ gap: 2, display: 'flex', alignItems: 'flex-start' }}>
+                  <ExercisePicker name={label} media={mediaOf(e)} onPick={(info) => setExercise(e.id, { media: info.id, ...(!e.name.trim() && { name: info.name }), ...(!e.muscle.trim() && { muscle: info.muscle }) })} />
+                  <Box sx={{ gap: 2, flexGrow: 1, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', sm: '2fr 1fr' }, '& > *': { minWidth: 0 } }}>
+                    <Autocomplete
+                      freeSolo
+                      options={names}
+                      value={e.name}
+                      inputValue={e.name}
+                      // Con `inputValue` no filtraría: coincide siempre con el valor y el campo cree que no se ha escrito nada
+                      filterOptions={(options) => searchNames(options, e.name).slice(0, 50)}
+                      // Al escribir otro nombre, la imagen elegida ya no tiene por qué ser la suya
+                      onInputChange={(_, name, reason) => setExercise(e.id, { name, ...(reason === 'input' && { media: undefined }) })}
+                      onChange={(_, name) => { if (name) setExercise(e.id, { name, media: catalog.get(name)?.media, muscle: catalog.get(name)?.muscle || e.muscle }); }}
+                      renderOption={({ key, ...props }, name) => {
+                        const media = catalog.get(name)?.media;
+                        return <Box component="li" key={key} {...props} sx={{ gap: 1.5 }}>{media ? <ExerciseImage still media={media} sx={{ width: 40 }} /> : <Box sx={{ width: 40 }} />}{name}</Box>;
+                      }}
+                      renderInput={(params) => <TextField {...params} label="Ejercicio" error={required(e.name)} helperText={required(e.name) && 'Elige o escribe uno'} slotProps={{ htmlInput: { ...params.inputProps, maxLength: 80 } }} />}
+                    />
+                    <Autocomplete
+                      freeSolo
+                      options={muscles}
+                      value={e.muscle}
+                      inputValue={e.muscle}
+                      onInputChange={(_, muscle) => setExercise(e.id, { muscle })}
+                      renderInput={(params) => <TextField {...params} label="Músculo" slotProps={{ htmlInput: { ...params.inputProps, maxLength: 40 } }} />}
+                    />
+                  </Box>
                 </Box>
                 <Box sx={{ gap: 2, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr 1fr', sm: '136px 136px 136px 1fr' }, '& > *': { minWidth: 0 }, ...sameSize }}>
                   <NumberInput
@@ -232,7 +251,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
                     step={15}
                     value={e.rest ?? null}
                     error={checked && !restOk(e.rest)}
-                    helperText={checked && !restOk(e.rest) ? `De 0 a ${MAX_REST}` : e.rest !== undefined && e.rest >= 60 && restOk(e.rest) ? restLabel(e.rest) : 'Segundos'}
+                    helperText={checked && !restOk(e.rest) ? `De 0 a ${MAX_REST}` : e.rest !== undefined && e.rest >= 60 && restOk(e.rest) ? restLabel(e.rest) : group && !group.last ? 'Al acabar la ronda' : 'Segundos'}
                     onChange={(_, rest) => setExercise(e.id, { rest: rest ?? undefined })}
                   />
                   <TextField label="Notas" placeholder="Técnica, peso…" value={e.notes ?? ''} onChange={(x) => setExercise(e.id, { notes: x.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} />
@@ -267,6 +286,7 @@ function EditorForm({ routine, title, note, onSave, onClose }: Omit<Props, 'rout
           })}
           <div>
             <Button variant="soft" color="primary" disabled={session.exercises.length >= MAX_EXERCISES} startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setExercises((list) => [...list, newExercise()])}>Añadir ejercicio</Button>
+            <Box sx={{ mt: 2 }}><Credit /></Box>
           </div>
         </Box>
       </DialogContent>

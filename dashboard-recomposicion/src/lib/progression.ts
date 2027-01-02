@@ -41,7 +41,7 @@ export function parseReps(text: string): { min: number; max: number } | null {
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }
 
-const MAX_REPS_1RM = 12; // con más, la fórmula deja de ser fiable
+export const MAX_REPS_1RM = 12; // con más, la fórmula deja de ser fiable
 
 /** Fórmula de Epley. Las repeticiones en reserva cuentan como hechas. */
 export function oneRepMax({ weight = 0, reps, rir = 0 }: Pick<LoggedSet, 'weight' | 'reps' | 'rir'>) {

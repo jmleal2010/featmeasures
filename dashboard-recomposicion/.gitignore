@@ -35,3 +35,7 @@ build
 .vscode
 tsconfig.tsbuildinfo
 .ncurc.js
+
+# ejercicios de RepDB: se descargan al instalar (scripts/exercises.mjs)
+/public/exercises
+/src/data/exercises.json

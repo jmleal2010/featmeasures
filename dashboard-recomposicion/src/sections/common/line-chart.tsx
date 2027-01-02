@@ -17,6 +17,7 @@ export type LineSeries = { name: string; data: { x: number; y: number }[] };
 type Props = {
   title: string;
   subheader?: string;
+  action?: React.ReactNode;
   unit: string;
   series: LineSeries[];
   dashed?: boolean[];
@@ -29,6 +30,7 @@ type Props = {
 export function LineChart({
   title,
   subheader,
+  action,
   unit,
   series,
   dashed = [],
@@ -74,7 +76,7 @@ export function LineChart({
 
   return (
     <Card sx={{ height: 1 }}>
-      <CardHeader title={title} subheader={subheader} />
+      <CardHeader title={title} subheader={subheader} action={action} />
       <Chart type="area" series={series} options={options} slotProps={{ loading: { p: 2.5 } }} sx={{ pl: 1, py: 2, pr: 2.5, height }} />
     </Card>
   );

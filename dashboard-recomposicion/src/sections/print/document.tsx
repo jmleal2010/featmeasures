@@ -13,12 +13,14 @@ import { fDate, toISO, addDays } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
 import { SET_TYPES, setTypesOf } from 'src/lib/progression';
 import { capital, ALLERGENS, allergensOf } from 'src/lib/food';
+import { imageOf, mediaOf, supersetTags } from 'src/lib/exercises';
 import { GROUPS, adaptedWeek, trainingDaysOf } from 'src/lib/plan';
 import { cycleWeek, restLabel, followsCycle, activeRoutine } from 'src/lib/routine';
 
 import { useSession } from 'src/auth/session';
 
 import { EFFORT } from '../routine/view';
+import { Credit } from '../routine/exercise-media';
 import { nextLabel } from '../routine/next-weight';
 
 // ----------------------------------------------------------------------
@@ -202,6 +204,8 @@ function RoutinePages() {
   const routine = activeRoutine(state);
   const days = trainingDaysOf(state);
   const types = [...new Set(routine.sessions.flatMap((s) => s.exercises.flatMap(setTypesOf)))].filter((t) => t !== 'normal');
+  const tags = new Map(routine.sessions.flatMap((s) => [...supersetTags(s.exercises)]));
+  const drawn = routine.sessions.some((s) => s.exercises.some(mediaOf));
   return (
     <section data-page>
       <Heading>Rutina: {routine.name}</Heading>
@@ -220,6 +224,7 @@ function RoutinePages() {
           <List>{types.map((t) => <li key={t}><strong>{SET_TYPES[t].label}:</strong> {t === 'warmup' ? WARMUP_HINT : SET_TYPES[t].hint}</li>)}</List>
         </Box>
       )}
+      {tags.size > 0 && <Hint>Los ejercicios con la misma letra (A1, A2…) se hacen seguidos, sin descanso. Al acabar la ronda descansas y vuelves a empezar.</Hint>}
       {routine.sessions.map((session, i) => (
         <Box key={session.id} sx={{ mb: 3, ...WHOLE }}>
           <Typography variant="subtitle1" component="h4" sx={{ mb: 0.5, breakAfter: 'avoid' }}>{days[i] === undefined ? 'Sin día fijo' : DAYS[days[i]]}: {session.name}</Typography>
@@ -236,31 +241,41 @@ function RoutinePages() {
               <thead>
                 <tr>
                   <th scope="col">Ejercicio</th>
-                  <Box component="th" scope="col" sx={{ width: '22%' }}>Series</Box>
-                  <Box component="th" scope="col" sx={{ width: '17%' }}>Repeticiones</Box>
-                  <Box component="th" scope="col" sx={{ width: '15%' }}>Descanso</Box>
-                  <Box component="th" scope="col" sx={{ width: '17%' }}>Próximo peso</Box>
+                  <Box component="th" scope="col" sx={{ width: '17%' }}>Series</Box>
+                  <Box component="th" scope="col" sx={{ width: '14%' }}>Repeticiones</Box>
+                  <Box component="th" scope="col" sx={{ width: '14%' }}>Descanso</Box>
+                  <Box component="th" scope="col" sx={{ width: '15%' }}>Próximo peso</Box>
                 </tr>
               </thead>
               <tbody>
-                {session.exercises.map((e) => (
-                  <tr key={e.id}>
-                    <td>
-                      <strong>{e.name}</strong>
-                      {e.muscle && <Box sx={{ typography: 'caption' }}>{e.muscle}</Box>}
-                      {e.notes && <Box sx={{ typography: 'caption' }}>{e.notes}</Box>}
-                    </td>
-                    <td>{e.sets}<Box sx={{ typography: 'caption' }}>{setsInOrder(e)}</Box></td>
-                    <td>{e.reps}</td>
-                    <td>{e.rest === undefined ? '—' : restLabel(e.rest)}</td>
-                    <td><strong>{nextLabel(nextWeight(state, e))}</strong></td>
-                  </tr>
-                ))}
+                {session.exercises.map((e) => {
+                  const media = mediaOf(e);
+                  const group = tags.get(e.id);
+                  return (
+                    <tr key={e.id}>
+                      <td>
+                        <Box sx={{ gap: 1, display: 'flex' }}>
+                          {media && ([1, 2] as const).map((pose) => <Box key={pose} component="img" alt="" src={imageOf(media, pose)} sx={{ width: 44, height: 44, flexShrink: 0, borderRadius: 0.5, '& + &': { ml: -0.5 } }} />)}
+                          <div>
+                            <strong>{group && `${group.tag} · `}{e.name}</strong>
+                            {e.muscle && <Box sx={{ typography: 'caption' }}>{e.muscle}</Box>}
+                            {e.notes && <Box sx={{ typography: 'caption' }}>{e.notes}</Box>}
+                          </div>
+                        </Box>
+                      </td>
+                      <td>{e.sets}<Box sx={{ typography: 'caption' }}>{setsInOrder(e)}</Box></td>
+                      <td>{e.reps}</td>
+                      <td>{group && !group.last ? 'Sin descanso' : e.rest === undefined ? '—' : restLabel(e.rest)}</td>
+                      <td><strong>{nextLabel(nextWeight(state, e))}</strong></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Box>
           </Box>
         </Box>
       ))}
+      {drawn && <Credit />}
     </section>
   );
 }

@@ -168,6 +168,8 @@ export const routineSchema = z.object({
               reps: z.string().trim().min(1).max(20),
               rest: z.number().int().min(0).max(MAX_REST).optional(),
               notes: z.string().trim().max(200).optional(),
+              media: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
+              superset: z.string().max(40).optional(),
               setTypes: z.array(setType).max(20).optional(),
               progression: progressionSchema.optional(),
             })
