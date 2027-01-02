@@ -32,9 +32,11 @@ import { ClientDocument } from './document';
 
 const BrandDialog = dynamic(() => import('./brand-dialog').then((m) => m.BrandDialog));
 
+const FOOT = "font: 8pt 'Source Sans 3 Variable', Arial, sans-serif; color: #566068;";
+
 /** Al imprimir solo queda el documento, que cuelga de `body`: así ni el menú ni la cabecera estorban a los saltos de página */
-const PRINT_CSS = `
-@page { size: A4; margin: 14mm 14mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt sans-serif; color: #637381; } }
+const printCss = (title: string) => `
+@page { size: A4; margin: 12mm 13mm 14mm; @bottom-left { content: "${title}"; ${FOOT} } @bottom-right { content: "Página " counter(page) " de " counter(pages); ${FOOT} } }
 .client-document { display: none; }
 @media print {
   html, body { display: block; height: auto; min-height: 0; background: #fff !important; color-scheme: light; }
@@ -46,6 +48,7 @@ const ALL = 'all';
 
 const FOOD_PARTS: { key: keyof DocumentParts; label: string }[] = [
   { key: 'menu', label: 'Menú' },
+  { key: 'macros', label: 'Calorías y macros del menú' },
   { key: 'shopping', label: 'Lista de la compra' },
   { key: 'options', label: 'Opciones para cambiar una comida' },
 ];
@@ -57,7 +60,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
   const { food, training } = useAccess();
   const [branding, setBranding] = useState(false);
   const [weeks, setWeeks] = useState(diet.weeks[week - 1] ? String(week - 1) : '0');
-  const [picked, setPicked] = useState<DocumentParts>({ menu: !fromRoutine, shopping: !fromRoutine, options: false, routine: fromRoutine });
+  const [picked, setPicked] = useState<DocumentParts>({ menu: !fromRoutine, shopping: !fromRoutine, options: false, routine: fromRoutine, macros: true });
 
   // Cada perfil entrega solo lo suyo
   const parts: DocumentParts = {
@@ -65,6 +68,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
     shopping: food && picked.shopping,
     options: food && picked.options,
     routine: training && (picked.routine || !food),
+    macros: food && picked.menu && picked.macros,
   };
   const withFood = parts.menu || parts.shopping || parts.options;
   const choices = [...(food ? FOOD_PARTS : []), ...(food && training ? [ROUTINE_PART] : [])];
@@ -95,7 +99,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
 
   return (
     <Page title="Plan en PDF" description={`Lo que le mandas a ${client.name}. Repásalo antes: sale tal como lo ves aquí${food ? ', con las cantidades aprobadas' : ''}.`} action={<Button variant="outlined" color="inherit" onClick={() => setBranding(true)}>Tu marca</Button>}>
-      <style>{PRINT_CSS}</style>
+      <style>{printCss(fileTitle(kind, client.name, ''))}</style>
       <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '300px 1fr' }, '& > *': { minWidth: 0 } }}>
         <Card sx={{ p: 3 }}>
           <Stack spacing={2.5}>
@@ -104,7 +108,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
                 <Typography variant="subtitle2" component="h2" sx={{ mb: 1 }}>Qué incluir</Typography>
                 <FormGroup>
                   {choices.map(({ key, label }) => (
-                    <FormControlLabel key={key} label={label} control={<Checkbox checked={picked[key]} onChange={(_, checked) => setPicked({ ...picked, [key]: checked })} />} />
+                    <FormControlLabel key={key} label={label} control={<Checkbox checked={picked[key] && (key !== 'macros' || picked.menu)} disabled={key === 'macros' && !picked.menu} onChange={(_, checked) => setPicked({ ...picked, [key]: checked })} />} />
                   ))}
                 </FormGroup>
               </div>

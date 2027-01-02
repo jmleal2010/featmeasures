@@ -20,7 +20,7 @@ import { useCoach } from 'src/store/coach-context';
 
 import { toast } from 'src/components/snackbar';
 
-import { DocumentHeader } from './document';
+import { DEFAULT_COLOR, DocumentHeader } from './document';
 
 // ----------------------------------------------------------------------
 
@@ -90,17 +90,17 @@ export function BrandDialog({ title, onClose }: { title: string; onClose: () => 
           <div>
             <Box sx={{ gap: 1, display: 'flex', alignItems: 'center' }}>
               {/* El selector del navegador siempre enseña un color, aunque no haya ninguno elegido */}
-              <TextField type="color" label="Color" value={color ?? '#1c252e'} onChange={(e) => set({ color: e.target.value })} sx={{ width: 120 }} slotProps={{ inputLabel: { shrink: true } }} />
-              {color ? <Button color="error" onClick={() => set({ color: undefined })}>Quitar color</Button> : <Typography variant="body2" sx={{ color: 'text.secondary' }}>Sin color</Typography>}
+              <TextField type="color" label="Color" value={color ?? DEFAULT_COLOR} onChange={(e) => set({ color: e.target.value })} sx={{ width: 120 }} slotProps={{ inputLabel: { shrink: true } }} />
+              {color ? <Button color="error" onClick={() => set({ color: undefined })}>Quitar color</Button> : <Typography variant="body2" sx={{ color: 'text.secondary' }}>El de serie</Typography>}
             </Box>
             <Typography variant="caption" sx={{ mt: 1, display: 'block', color: 'text.secondary' }}>
-              {color && readableColor(color) !== color ? 'Es un color claro: los títulos saldrán algo más oscuros para que se lean bien.' : 'Se usa en los títulos y en la línea de la cabecera.'}
+              {color && readableColor(color) !== color ? 'Es un color claro: los títulos saldrán algo más oscuros para que se lean bien.' : 'Se usa en los títulos y en las líneas.'}
             </Typography>
           </div>
           <div>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>Así quedará</Typography>
             <Box data-color-scheme="light" sx={{ p: 2, borderRadius: 1, color: 'text.primary', bgcolor: 'common.white', overflowWrap: 'anywhere', border: (theme) => `1px solid ${theme.vars.palette.divider}` }}>
-              <DocumentHeader title={title} brand={brand} sx={{ mb: 0 }} />
+              <DocumentHeader title={title} brand={brand} />
             </Box>
           </div>
         </Box>

@@ -48,6 +48,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/exercises.ts`: ilustración de cada ejercicio (la elegida o la de su nombre) y superseries (ejercicios seguidos con el mismo `superset`). [Exercise data by RepDB (repdb.co)](https://repdb.co): la cita es obligatoria y sale también en la app y en el PDF.
 - `src/lib/extra-measures.ts`: medidas opcionales de cada medición (`Measurement.extra`). Ningún cálculo ni aviso las usa.
 - `src/lib/brand.ts`: límites del logo y color legible de la marca del profesional (`CoachState.brand`), que solo sale en el PDF.
+- `src/lib/print.ts` y `src/sections/print/document.tsx`: el PDF del cliente. Una sola letra (Source Sans 3), medidas en puntos y el color de la marca; una semana del menú cabe en una página.
 - `src/lib/ciqual.ts`: buscador de la tabla CIQUAL 2025 (Anses, CC BY 4.0). `scripts/ciqual.py` genera sus datos y las equivalencias del plan base.
 - `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
