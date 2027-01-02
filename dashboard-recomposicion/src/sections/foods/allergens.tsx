@@ -63,7 +63,8 @@ export function AvoidLabels({ foods, unchecked = true }: { foods: string[]; unch
 
 const nameList = (diet: Diet, keys: string[]) => keys.map((key) => diet.foods[key].name).join(', ');
 
-function sortConflicts(diet: Diet, foods: string[], avoid?: Avoid) {
+/** Lo que choca con lo apuntado y las etiquetas sin comprobar, por separado */
+export function sortConflicts(diet: Diet, foods: string[], avoid?: Avoid) {
   const all = [...new Set(foods)].flatMap((key) => {
     const conflict = diet.foods[key] && conflictOf(key, diet.foods[key], avoid);
     return conflict ? [{ key, name: diet.foods[key].name, conflict }] : [];

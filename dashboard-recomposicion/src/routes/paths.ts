@@ -7,6 +7,8 @@ export const paths = {
   dashboard: {
     root: ROOT,
     clients: `${ROOT}/clientes`,
+    diets: `${ROOT}/dietas`,
+    menus: `${ROOT}/plantillas-menu`,
     calendar: `${ROOT}/calendario`,
     plans: `${ROOT}/planes`,
     reviews: `${ROOT}/avisos`,

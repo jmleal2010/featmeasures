@@ -31,6 +31,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
 - `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
 - `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar». `conflictOf` lo compara con `Client.avoid`; nulo no significa seguro.
+- `src/sections/diets` y `src/sections/menu-templates`: la dieta de todos los clientes en una lista, y las plantillas de menú.
 - `src/lib/swap.ts`: alimentos equivalentes y cómo se vuelve a montar una comida editada.
 - `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus bloques y alimentos; las cantidades salen del objetivo del nuevo cliente.
 - `src/lib/test-alias.ts`: para probar módulos que importan con `src/`.

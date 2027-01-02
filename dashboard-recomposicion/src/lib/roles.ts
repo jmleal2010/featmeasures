@@ -16,7 +16,7 @@ export const accessOf = (role: Role | null) => ({
   training: role === 'trainer' || role === 'both',
 });
 
-const FOOD = ['bloques', 'alimentos', 'plan', 'micronutrientes', 'calculadora'];
+const FOOD = ['dietas', 'plantillas-menu', 'bloques', 'alimentos', 'plan', 'micronutrientes', 'calculadora'];
 const TRAINING = ['rutinas', 'rutina'];
 
 /** Si una pantalla del panel es de este perfil. Las comunes, siempre. */

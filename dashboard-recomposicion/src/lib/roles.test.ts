@@ -9,6 +9,7 @@ const seen = (path: string) => (['trainer', 'nutritionist', 'both'] as const).ma
 test('cada perfil ve lo suyo', () => {
   assert.deepEqual(seen('/dashboard/rutinas'), [true, false, true]);
   assert.deepEqual(seen('/dashboard/alimentos/'), [false, true, true]);
+  assert.deepEqual(seen('/dashboard/dietas'), [false, true, true]);
   assert.deepEqual(seen('/dashboard/clientes/damian/rutina'), [true, false, true]);
   assert.deepEqual(seen('/dashboard/clientes/damian/plan/'), [false, true, true]);
 });

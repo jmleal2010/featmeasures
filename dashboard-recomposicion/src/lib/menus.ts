@@ -1,6 +1,6 @@
 import type { Diet } from './plan';
 import type { Macros } from 'src/types/progress';
-import type { Food, Block, PlanDay, CustomDiet, FoodPortion } from 'src/types/plan';
+import type { Food, Block, PlanDay, CustomDiet, FoodPortion, MenuTemplate } from 'src/types/plan';
 
 import { newId } from './coach';
 import { blockFoods } from './blocks';
@@ -16,6 +16,10 @@ export function menuFoods(diet: Diet) {
   const meals = diet.weeks.flat().flatMap((d) => d.meals);
   return [...new Set([...mealFoods(meals), ...diet.blocks.filter((b) => meals.some((m) => m.block === b.id)).flatMap(blockFoods)])];
 }
+
+/** La cambia o, si es nueva, la añade al final */
+export const putMenu = (menus: MenuTemplate[] = [], menu: MenuTemplate) =>
+  menus.some((m) => m.id === menu.id) ? menus.map((m) => (m.id === menu.id ? menu : m)) : [...menus, menu];
 
 /** Nada personal: una nota escrita a mano podría serlo. Sin ella, la etiqueta vuelve a estar sin comprobar. */
 const anonymous = (food: Food): Food =>
