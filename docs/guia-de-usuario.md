@@ -392,7 +392,7 @@ Aquí se ve si el cliente avanza al ritmo previsto.
 
 1. **Indicadores.** Peso, masa magra, grasa y cintura, con el cambio desde el primer día.
 2. **Decisión.** El resultado de la última quincena. Si se aleja de lo previsto, aquí sale el botón «Revisar».
-3. **Gráficas.** Peso real y previsto. Debajo están la masa magra y la cintura.
+3. **Gráficas.** Peso real y previsto. Debajo están la masa magra y la cintura. Si apuntas más medidas, sale otra gráfica para ver cada una.
 4. **Nueva medición.** Añade un control.
 
 ### Progreso: apuntar una medición
@@ -405,7 +405,8 @@ Mide siempre en las mismas condiciones: en ayunas, con la media de peso de tres 
 2. **Medidas.** Peso medio, cintura y cuello.
 3. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación: si pierde fuerza pero gana más de la cuenta, no se propone subir calorías.
 4. **Marcas.** Opcional: press banca, sentadilla y remo.
-5. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
+5. **Más medidas.** Opcional: pecho, brazo y muslo en cm, y seis pliegues en mm. Solo sirven para seguir su evolución: no cambian el % de grasa, los demás cálculos ni los avisos. La suma de pliegues sale cuando están los seis.
+6. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
 
 ### Progreso: corregir mediciones
 
@@ -509,6 +510,8 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué incluir y qué semanas, repasa la vista previa y pulsa «Descargar PDF». En la ventana de imprimir, elige «Guardar como PDF».
 
 Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo.
+
+Con «Tu marca» pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
 
 ### Menú semanal: cambiar una comida
 
@@ -763,6 +766,10 @@ El historial ordena todo lo ocurrido desde el primer día: mediciones, planes, i
 3. **Añadir foto.** Sube una foto de progreso.
 
 Pulsa una foto para verla en grande. Desde ahí también puedes borrarla.
+
+### Historial y fotos: comparar
+
+«Comparar» pone dos fotos de la misma postura lado a lado, con el peso y la cintura de la medición más cercana, de una semana como mucho. Aparece cuando hay dos fotos de una postura.
 
 ### Historial y fotos: añadir una foto
 
@@ -1086,7 +1093,7 @@ Tus datos viven solo en este navegador. Descarga una copia a menudo y guárdala 
 *[Captura en el PDF: Archivos y copia]*
 
 1. **Última copia y espacio usado.** Cuándo hiciste la última copia completa y cuánto sitio has gastado. Avisa a partir del 80 %.
-2. **Descargar copia.** Un archivo con clientes, comidas, rutinas, fotos, archivos, planes, citas y cobros.
+2. **Descargar copia.** Un archivo con clientes, comidas, rutinas, fotos, archivos, planes, citas, cobros y tu marca.
 3. **Restaurar una copia.** Suelta aquí el archivo para recuperar todo. También admite la copia de un solo cliente, que no toca a los demás.
 
 Restaurar la copia completa sustituye todo lo que haya en el panel. Descarga antes una copia de lo actual. Para llevar los datos a otro ordenador, descarga la copia en uno y restáurala en el otro.

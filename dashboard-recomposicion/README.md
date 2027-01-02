@@ -40,6 +40,8 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/auth/session.ts`: cuentas de este navegador, con el perfil que eligen en `/bienvenida`. Cada una guarda sus datos aparte (`repositoryOf`) y empieza con un cliente de ejemplo que se puede borrar (`createNew`).
 - `src/lib/micros.ts`: micronutrientes del menú frente a los valores de la EFSA. Un dato que falta no es un cero: sin datos de casi todo el menú no se habla de carencia. Solo lo ve quien lleva la comida.
 - `src/lib/exercises.ts`: ilustración de cada ejercicio (la elegida o la de su nombre) y superseries (ejercicios seguidos con el mismo `superset`). [Exercise data by RepDB (repdb.co)](https://repdb.co): la cita es obligatoria y sale también en la app y en el PDF.
+- `src/lib/extra-measures.ts`: medidas opcionales de cada medición (`Measurement.extra`). Ningún cálculo ni aviso las usa.
+- `src/lib/brand.ts`: límites del logo y color legible de la marca del profesional (`CoachState.brand`), que solo sale en el PDF.
 - `src/lib/ciqual.ts`: buscador de la tabla CIQUAL 2025 (Anses, CC BY 4.0). `scripts/ciqual.py` genera sus datos y las equivalencias del plan base.
 - `src/lib/progression.ts`: próximo peso según el método (doble progresión, lineal, % del 1RM o RIR) y tipos de serie. No depende del panel, para que la app del cliente pueda usarlo. Se prueba con `npm test`.
 - `src/lib/workouts.ts`: entrenos registrados (`AppState.workouts`) y pesos puestos a mano. El próximo peso no se guarda: se calcula con el último registro. Las semanas de descarga no cuentan.
