@@ -7,7 +7,7 @@ import type { Macros, AppState } from 'src/types/progress';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { menuOf, menuWeek, openMenu, applyMenu, setMenuDays } = await import('./menus.ts');
+const { menuOf, menuFrom, menuWeek, openMenu, applyMenu, emptyMenu, menuGoals, scaleMenu, filledDays, setMenuDays } = await import('./menus.ts');
 const { conflictOf, allergensOf } = await import('./food.ts');
 const { PLAN, named, dayKey, dayDelta, trainsOn, createDiet, planDelta, adaptedWeek } = await import('./plan.ts');
 const { targets, sumMacros, kcal } = await import('./nutrition.ts');
@@ -19,7 +19,10 @@ const person = (weight: number, sex: 'h' | 'm', phase: AppState['phase'], routin
 const big = person(105, 'h', 'surplus');
 const small = person(62, 'm', 'deficit', [0, 2, 4]);
 
-const deltaOn = ({ state, target }: typeof big) => (day: number, asRest: boolean) => dayDelta(target, asRest, !trainsOn(state, day));
+const dayOn = ({ state, target }: typeof big) => (day: number, asRest: boolean) => {
+  const rest = !trainsOn(state, day);
+  return { goal: rest ? target.rest : target.training, delta: dayDelta(target, asRest, rest) };
+};
 
 /** Diferencia media con el objetivo de cada día, en kcal y en gramos de proteína */
 const gap = ({ state, target }: typeof big, custom?: CustomDiet) => {
@@ -45,7 +48,7 @@ test('las cantidades salen para el objetivo del nuevo cliente, tan cerca como co
   [[big, small], [small, big]].forEach(([from, to]) => {
     const [baseKcal, baseProtein] = gap(to);
     [undefined, edited(from)].forEach((custom) => {
-      const [dayKcal, protein] = gap(to, applyMenu({}, createDiet(), createDiet(menuOf(createDiet(custom))), deltaOn(to)));
+      const [dayKcal, protein] = gap(to, applyMenu({}, createDiet(), createDiet(menuOf(createDiet(custom))), dayOn(to)));
       assert.ok(dayKcal < baseKcal + 60, `${dayKcal} kcal frente a ${baseKcal}`);
       assert.ok(protein < baseProtein + 8, `${protein} g frente a ${baseProtein}`);
     });
@@ -64,7 +67,7 @@ test('no toca lo que el cliente ya tenía y no pisa una clave con otro alimento'
   assert.equal(template.foods?.yog.allergens?.checked, false); // sin su nota, hay que volver a mirarla
 
   const own: CustomDiet = { foods: { ...PLAN.foods, hue: food('tofu'), mio: food('mío') }, blocks: [...PLAN.blocks, { ...PLAN.blocks[0], id: 'propio', name: 'Propio', when: 'Merienda' }] };
-  const next = applyMenu(own, createDiet(own), createDiet(template), deltaOn(small));
+  const next = applyMenu(own, createDiet(own), createDiet(template), dayOn(small));
   Object.entries(own.foods!).forEach(([key, value]) => assert.deepEqual(next.foods?.[key], value));
   assert.deepEqual(next.blocks?.slice(0, own.blocks!.length), own.blocks);
 
@@ -76,12 +79,12 @@ test('no toca lo que el cliente ya tenía y no pisa una clave con otro alimento'
   assert.deepEqual(allergensOf(egg, next.foods?.[egg]).contains, ['eggs']);
 
   // Repetirla no duplica nada
-  const again = applyMenu(next, createDiet(next), createDiet(template), deltaOn(small));
+  const again = applyMenu(next, createDiet(next), createDiet(template), dayOn(small));
   assert.deepEqual(again, next);
 });
 
 test('sin cambios propios, al aplicarla solo se guardan los días', () => {
-  assert.deepEqual(Object.keys(applyMenu({}, createDiet(), createDiet(menuOf(createDiet())), deltaOn(small))), ['days']);
+  assert.deepEqual(Object.keys(applyMenu({}, createDiet(), createDiet(menuOf(createDiet())), dayOn(small))), ['days']);
 });
 
 test('una alergia señala lo que contiene, las trazas y lo que está sin comprobar', () => {
@@ -115,4 +118,52 @@ test('cambiar un día de una plantilla no toca los demás y solo guarda lo que u
 test('las comidas guardadas con el nombre de antes se leen con el nuevo, y las que tienen nombre propio no cambian', () => {
   const rename = (name: string) => named({ ...PLAN.blocks[0], name }).name;
   assert.deepEqual(['Bloque 1', 'Bloque extra', 'Bloque 3 (copia)', 'Bloque de Ana', 'Bloque 12'].map(rename), ['Comida 1', 'Comida extra', 'Comida 3 (copia)', 'Bloque de Ana', 'Bloque 12']);
+});
+
+/** Una plantilla con todo multiplicado, como si se hubiera escrito a mano para otras kcal */
+const written = (factor: number) => {
+  const diet = createDiet();
+  return createDiet(menuFrom(diet, diet.weeks.map((week) => week.map((d) => ({ rest: d.rest, meals: diet.scaleMeals(d.meals, factor) })))));
+};
+
+test('el cliente recibe sus kcal tenga las que tenga la plantilla', () => {
+  [0.6, 0.8, 1, 1.3, 1.6].forEach((factor) =>
+    [big, small].forEach((who) => {
+      const [dayKcal, protein] = gap(who, applyMenu({}, createDiet(), written(factor), dayOn(who)));
+      assert.ok(dayKcal < 60, `x${factor}: se separa ${dayKcal} kcal al día`);
+      assert.ok(protein < 8, `x${factor}: se separa ${protein} g de proteína`);
+    })
+  );
+});
+
+test('desde cero: los días vacíos no tocan el menú del cliente', () => {
+  const empty = emptyMenu();
+  assert.equal(menuGoals(createDiet(empty)), undefined);
+  const general = { foods: PLAN.foods, blocks: PLAN.blocks };
+  const open = openMenu(empty, general);
+  const meals = PLAN.weeks[0][0].meals.slice(0, 2); // solo dos comidas
+  const template = createDiet(setMenuDays(empty, open, { '0-0': { rest: false, meals } }));
+  assert.equal(filledDays(template).length, 1);
+  const own: CustomDiet = { days: { '1-1': PLAN.weeks[2][2] } };
+  const next = applyMenu(own, createDiet(own), template, dayOn(small));
+  assert.deepEqual(Object.keys(next.days!).sort(), ['0-0', '1-1']);
+  assert.deepEqual(next.days!['1-1'], own.days!['1-1']);
+  assert.equal(next.blocks, undefined); // no arrastra comidas que no usa
+  const day = adaptedWeek(small.state, small.target, createDiet(next), 0)[0];
+  const given = kcal(sumMacros(day.meals.map(createDiet(next).mealMacros)));
+  assert.ok(Math.abs(given - kcal(small.target.training)) < 60, `${given} kcal`);
+  assert.doesNotThrow(() => openMenu(empty, { foods: {}, blocks: [] }).blocks[0].id);
+});
+
+test('otra con más o menos kcal mantiene la proporción de los macros', () => {
+  const diet = written(1);
+  const menu = { id: 'x', name: 'x', diet: menuFrom(diet, diet.weeks.map((_, w) => menuWeek(diet, w))), goals: menuGoals(diet) };
+  const share = (m: Macros) => [m.p * 4, m.c * 4, m.f * 9].map((v) => v / kcal(m));
+  const mean = (custom: CustomDiet) => { const d = createDiet(custom); const g = filledDays(d).map((x) => sumMacros(x.meals.map(d.mealMacros))); const t = sumMacros(g); return { p: t.p / g.length, c: t.c / g.length, f: t.f / g.length }; };
+  [1800, 2200, 3200].forEach((goal) => {
+    const next = scaleMenu(menu, goal);
+    assert.ok(Math.abs(kcal(mean(next.diet)) - goal) < 25, `${kcal(mean(next.diet))} en vez de ${goal}`);
+    share(mean(next.diet)).forEach((v, i) => assert.ok(Math.abs(v - share(mean(menu.diet))[i]) < 0.02));
+    assert.ok(Math.abs((6 * kcal(next.goals!.training) + kcal(next.goals!.rest)) / 7 - goal) < 1); // descansa los domingos
+  });
 });

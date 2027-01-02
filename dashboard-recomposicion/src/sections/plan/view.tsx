@@ -18,11 +18,11 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import { mealFoods } from 'src/lib/menus';
 import { sessionOn } from 'src/lib/routine';
+import { goalOn, mealFoods } from 'src/lib/menus';
 import { useProgress } from 'src/store/progress-context';
 import { PLAN, dayKey, adaptedWeek } from 'src/lib/plan';
-import { num, fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
+import { fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
@@ -131,7 +131,7 @@ export function PlanView() {
           <WeekCard
             days={days}
             title={`Del ${fDate(monday)} al ${fDate(addDays(monday, 6))}`}
-            note={`Su objetivo son ${num(target.average)}.`}
+            goals={target}
             onDay={openDay}
             onMeal={(d, meal) => {
               setDay(d);
@@ -152,6 +152,7 @@ export function PlanView() {
           title={`${DAYS[day]}, ${fDate(date)}`}
           subheader={selected.rest ? 'Día de descanso' : `Día de entrenamiento${session ? `: ${session.name}` : ''}`}
           meals={selected.meals}
+          goal={goalOn(target, selected.rest)}
           onMeal={setEditing}
           onCopy={() => setCopying(true)}
           onReset={custom ? resetDay : undefined}
@@ -163,6 +164,7 @@ export function PlanView() {
 
       <MealDialog
         delta={menuDelta}
+        day={{ meals: selected.meals, goal: goalOn(target, selected.rest) }}
         open={editing !== null}
         meal={editing === null || editing < 0 ? undefined : selected.meals[editing]}
         onClose={() => setEditing(null)}

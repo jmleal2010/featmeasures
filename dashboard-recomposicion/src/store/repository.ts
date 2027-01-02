@@ -329,7 +329,7 @@ const coachSchema = z
     routines: z.array(routineSchema).default(TEMPLATES),
     foods: foodsSchema.default(PLAN.foods),
     blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
-    menus: z.array(z.object({ id: text, name: text.min(1), description: text.optional(), diet: dietSchema })).optional(),
+    menus: z.array(z.object({ id: text, name: text.min(1), description: text.optional(), goals: z.object({ training: macros, rest: macros }).optional(), diet: dietSchema })).optional(),
     autoMenu: z.boolean().default(true),
     notices: z
       .array(

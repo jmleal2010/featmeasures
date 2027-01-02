@@ -15,18 +15,19 @@ import Typography from '@mui/material/Typography';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
-import { num } from 'src/lib/format';
 import { capital } from 'src/lib/food';
-import { menuWeek } from 'src/lib/menus';
-import { isTracked } from 'src/lib/coach';
 import { createDiet } from 'src/lib/plan';
+import { sumMacros } from 'src/lib/nutrition';
 import { useCoach } from 'src/store/coach-context';
-import { kcal, sumMacros } from 'src/lib/nutrition';
+import { WEEKDAYS, isTracked } from 'src/lib/coach';
+import { menuWeek, meanMacros } from 'src/lib/menus';
 
+import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 
 import { Page } from '../common/ui';
+import { MacroSummary } from '../common/macro-summary';
 import { copyMenu, MenuTemplateDialog } from './dialogs';
 
 // ----------------------------------------------------------------------
@@ -49,7 +50,7 @@ export function MenuTemplatesView() {
           {menus.map((menu) => <MenuCard key={menu.id} menu={menu} onMode={setMode} canApply={state.clients.some(isTracked)} />)}
         </Box>
       ) : (
-        <EmptyContent filled title="No hay plantillas" description="Crea la primera a partir del menú base o del de un cliente." action={<Box sx={{ mt: 3 }}>{create}</Box>} sx={{ py: 8 }} />
+        <EmptyContent filled title="No hay plantillas" description="Crea la primera desde cero, o a partir del menú base o del de un cliente." action={<Box sx={{ mt: 3 }}>{create}</Box>} sx={{ py: 8 }} />
       )}
       <MenuTemplateDialog mode={mode} onMode={setMode} />
     </Page>
@@ -57,11 +58,13 @@ export function MenuTemplatesView() {
 }
 
 function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mode: Mode) => void; canApply: boolean }) {
-  const { diet, monday, average } = useMemo(() => {
+  const { diet, sample, macros, empty } = useMemo(() => {
     const own = createDiet(menu.diet);
     const days = own.weeks.flatMap((_, week) => menuWeek(own, week));
-    return { diet: own, monday: days[0], average: days.reduce((total, d) => total + kcal(sumMacros(d.meals.map(own.mealMacros))), 0) / days.length };
+    const filled = days.filter((d) => d.meals.length);
+    return { diet: own, sample: days.findIndex((d) => d.meals.length), macros: meanMacros(filled.map((d) => sumMacros(d.meals.map(own.mealMacros)))), empty: days.length - filled.length };
   }, [menu]);
+  const meals = sample < 0 ? [] : menuWeek(diet, Math.floor(sample / 7))[sample % 7].meals;
 
   return (
     <Card sx={{ p: 3, gap: 2, display: 'flex', flexDirection: 'column' }}>
@@ -71,17 +74,18 @@ function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mod
         <Tooltip title="Borrar"><IconButton color="error" aria-label={`Borrar ${menu.name}`} onClick={() => onMode({ kind: 'delete', menu })}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton></Tooltip>
       </Box>
       {menu.description && <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>{menu.description}</Typography>}
-      <Typography variant="subtitle2">{num(average)} kcal de referencia al día</Typography>
+      <MacroSummary macros={macros} />
+      {empty > 0 && <div><Label color="warning">{empty === 35 ? 'Sin comidas todavía' : `${empty} de 35 días sin comidas`}</Label></div>}
       <Box sx={{ flexGrow: 1 }}>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>El primer lunes</Typography>
+        {!!meals.length && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{WEEKDAYS[sample % 7]} de la semana {Math.floor(sample / 7) + 1}</Typography>}
         <Box component="ul" sx={{ p: 0, m: 0, mt: 0.5, gap: 0.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
-          {monday.meals.map((meal, i) => (
+          {meals.map((meal, i) => (
             <Typography key={i} component="li" variant="body2" noWrap><strong>{meal.time}</strong> {capital(meal.items.map((item) => item.label ?? item.foods.map(([key]) => diet.foods[key].name).join(' y ')).join(', '))}</Typography>
           ))}
         </Box>
       </Box>
       <Button fullWidth size="large" variant="contained" color="inherit" component={RouterLink} href={paths.menu(menu.id)} aria-label={`Ver y cambiar ${menu.name}`}>Ver y cambiar</Button>
-      <Button fullWidth size="large" variant="outlined" color="inherit" disabled={!canApply} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => onMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
+      <Button fullWidth size="large" variant="outlined" color="inherit" disabled={!canApply || empty === 35} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => onMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
     </Card>
   );
 }

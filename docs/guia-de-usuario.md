@@ -528,7 +528,9 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 7. **Lista de la compra.** Todo lo que necesita esa semana.
 8. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
-«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y comidas no se borran. Antes ves cuántas kcal daría.
+Arriba ves las kcal y los macros que da la semana y los que le tocan. Cada día lleva su barra: se pone amarilla y dice cuántas kcal faltan o sobran si se separa más de un 10 % de su objetivo. Al cambiar una comida, los números del día se mueven según escribes. Son avisos: siempre puedes guardar.
+
+«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y comidas no se borran. Antes ves qué kcal y macros daría.
 
 Si has apuntado sus alergias, arriba sale qué alimentos del menú no debería comer, con enlaces para ir a cambiarlos.
 
@@ -919,13 +921,18 @@ Las rutinas, comidas, alimentos y plantillas de menú del grupo Biblioteca son t
 
 Menús de cinco semanas para usar con cualquier cliente. También se abren desde el menú de cada uno.
 
-1. **Nueva plantilla.** Parte del menú base o del de un cliente, que no cambia.
+1. **Nueva plantilla.** Empieza vacía, desde cero, o parte del menú base o del de un cliente, que no cambia.
 2. **Ver y cambiar.** La abre, con sus cinco semanas. Pulsa una comida para cambiarla, o un día para ver sus cantidades y copiarlo a otros.
-3. **Duplicar.** Crea una copia para hacer una variante.
-4. **Aplicar a un cliente.** Antes de sustituir su menú ves cuántas kcal le daría y si choca con sus alergias.
-5. **Papelera.** La borra. Quien ya la usa conserva su menú.
+3. **Nombre y objetivo.** Las kcal de un día de entreno y de uno de descanso, y el reparto de macros. Es opcional: sirve para avisarte si un día se pasa o se queda corto, sin impedirte guardar.
+4. **Repetir en las demás semanas.** Copia la semana que ves en las otras cuatro.
+5. **Variante por kcal.** Crea otra con las kcal que le digas, las mismas comidas y la misma proporción de macros. Si el cambio pasa del 30 %, te avisa para que revises las raciones.
+6. **Duplicar.** Crea una copia igual.
+7. **Aplicar a un cliente.** Antes de sustituir su menú ves las kcal y los macros que le daría y si choca con sus alergias.
+8. **Papelera.** La borra. Quien ya la usa conserva su menú.
 
-Las cantidades son de referencia, las de un plan de unas 2.700 kcal: cada cliente recibe las de su objetivo. Lo que cambies en una plantilla no toca a quien ya la tiene.
+Cada cliente recibe las cantidades de su objetivo, tenga las kcal que tenga la plantilla. Si hay días sin comidas, en esos conserva lo que ya tenía. Una plantilla completa sin objetivo usa como objetivo lo que da de media.
+
+Lo que cambies en una plantilla no toca a quien ya la tiene.
 
 ### Rutinas
 
