@@ -2,7 +2,7 @@
 
 import type { BlockTemplate } from 'src/types/plan';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
@@ -23,7 +23,7 @@ import { DietProvider, ProgressProvider } from 'src/store/progress-context';
 
 import { toast } from 'src/components/snackbar';
 
-import { AllergyNote } from '../foods/allergens';
+import { AllergyNote, useAvoidCheck } from '../foods/allergens';
 
 type Props = { open: boolean; clientId?: string; template?: BlockTemplate; onApplied?: (blockId: string) => void; onClose: () => void };
 
@@ -46,6 +46,10 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
   const template = state.blocks.find((b) => b.id === templateId);
   const repeated = !!template && taken(template);
 
+  // Con los alimentos que tendrá: los suyos mandan sobre los generales
+  const merged = useMemo(() => createDiet({ foods: { ...state.foods, ...diet?.foods } }), [state.foods, diet?.foods]);
+  const { blocked, notice } = useAvoidCheck({ diet: merged, avoid: client?.avoid, foods: template && !repeated ? blockFoods(template) : [] });
+
   const handleApply = () => {
     if (!client || !template || !diet) return;
     const custom = applyBlock(client.state.diet ?? {}, diet, template, state.foods);
@@ -60,6 +64,7 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
       <DialogTitle>Añadir bloque</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          {notice}
           {!fixedClient && (
             <TextField select label="Cliente" value={clientId} onChange={(e) => setClientId(e.target.value)}>
               {state.clients.filter(isTracked).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
@@ -82,7 +87,7 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
           ) : (
             <>
               <ProgressProvider client={client}>
-                <DietProvider value={createDiet({ foods: { ...state.foods, ...diet!.foods } })}><AllergyNote foods={blockFoods(template)} /></DietProvider>
+                <DietProvider value={merged}><AllergyNote foods={blockFoods(template)} /></DietProvider>
               </ProgressProvider>
               <Alert severity="info">
                 Es una copia: lo que cambies en ella no toca la plantilla. {template.fixed ? 'Sus cantidades son siempre las mismas.' : 'Las cantidades se ajustan a su objetivo.'}
@@ -93,7 +98,7 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
-        <Button variant="contained" disabled={!client || !template || repeated} onClick={handleApply}>Añadir</Button>
+        <Button variant="contained" disabled={!client || !template || repeated || blocked} onClick={handleApply}>Añadir</Button>
       </DialogActions>
     </>
   );

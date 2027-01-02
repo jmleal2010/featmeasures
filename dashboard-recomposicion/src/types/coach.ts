@@ -1,7 +1,7 @@
 import type { Routine } from './routine';
 import type { AppState } from './progress';
-import type { Food, BlockTemplate } from './plan';
 import type { PaletteColorKey } from 'src/theme/core';
+import type { Food, Avoid, MenuTemplate, BlockTemplate } from './plan';
 
 /** 0 = pago único; el resto, cada cuántos meses se renueva. Los cobros siguientes no se anotan solos. */
 export type Recurrence = 0 | 1 | 3 | 6 | 12;
@@ -55,6 +55,8 @@ export type Client = {
   photos: ClientPhoto[];
   files: ClientFile[];
   intake?: Intake;
+  /** Alergias y alimentos que evita. Sin valor: no se ha apuntado nada. */
+  avoid?: Avoid;
   log: LogEntry[];
   /** Un pendiente puede no tenerlo: sus medidas se piden al activarlo */
   state: AppState | null;
@@ -112,6 +114,8 @@ export type CoachState = {
   /** Alimentos y bloques generales: también se copian */
   foods: Record<string, Food>;
   blocks: BlockTemplate[];
+  /** Plantillas de menú semanal (`src/lib/menus`) */
+  menus?: MenuTemplate[];
   /** Preparar los cambios de cantidades tras cada medición. Siempre los aprueba el profesional. */
   autoMenu: boolean;
   /** Del más reciente al más antiguo (`src/lib/notices`) */

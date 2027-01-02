@@ -15,6 +15,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { Page } from '../common/ui';
 import { FoodTable } from './food-table';
 import { FoodDialog } from './food-form';
+import { AllergyNote } from './allergens';
 import { CopyFoodsDialog } from './copy-foods-dialog';
 
 // ----------------------------------------------------------------------
@@ -38,6 +39,7 @@ export function FoodsView() {
         </Box>
       }
     >
+      <AllergyNote foods={[]} sx={{ mb: 3 }} />
       <FoodTable diet={diet} onEdit={setEditing} onDelete={setDeleting} />
 
       <CopyFoodsDialog open={copying} onClose={() => setCopying(false)} />

@@ -16,6 +16,8 @@ import { useDiet, useCurrentClient } from 'src/store/progress-context';
 import { Iconify } from 'src/components/iconify';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
+import { AvoidLabels } from '../foods/allergens';
+
 // ----------------------------------------------------------------------
 
 type PageProps = {
@@ -90,6 +92,7 @@ export function FoodRow({ type, foods, label, onEdit }: FoodRowProps) {
       {type && <GroupDot type={type} />}
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
         {text}
+        <Box component="span" sx={{ ml: 1, gap: 0.5, display: 'inline-flex', flexWrap: 'wrap', verticalAlign: 'middle' }}><AvoidLabels foods={foods.map(([key]) => key)} /></Box>
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
         {num(diet.portionMacros(foods).p)} g P

@@ -58,12 +58,12 @@ export const dayKey = (week: number, day: number) => `${week}-${day}`;
 const MAIN_MEALS = 3; // los extras no cambian: todo se reparte entre las 3 comidas
 const MIN_OIL = 5;
 export const EGG_GRAMS = 55;
-const isLegume = (key: string) => key === 'len' || key === 'gar';
+export const isLegume = (key: string) => key === 'len' || key === 'gar';
 const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 // Para la grasa: panes y avena subirían mucho la media
 const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const round = (key: string, grams: number) => {
+export const round = (key: string, grams: number) => {
   const step = key === 'ace' ? 1 : 5;
   return Math.round(grams / step) * step;
 };

@@ -1,0 +1,178 @@
+'use client';
+
+import type { MenuTemplate } from 'src/types/plan';
+
+import { useMemo, useState } from 'react';
+
+import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import TextField from '@mui/material/TextField';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+
+import { num } from 'src/lib/format';
+import { newId } from 'src/lib/coach';
+import { useCoach } from 'src/store/coach-context';
+import { kcal, sumMacros } from 'src/lib/nutrition';
+import { useProgress } from 'src/store/progress-context';
+import { menuOf, applyMenu, menuFoods } from 'src/lib/menus';
+import { dayDelta, trainsOn, createDiet, adaptedWeek } from 'src/lib/plan';
+
+import { toast } from 'src/components/snackbar';
+import { Iconify } from 'src/components/iconify';
+
+import { AllergyNote, useAvoidCheck } from '../foods/allergens';
+
+type Props = { open: boolean; onClose: () => void };
+type Mode = { kind: 'edit' | 'apply' | 'delete'; menu: MenuTemplate } | null;
+
+/** Plantillas de menú semanal: guardar el de este cliente, ponerle otro o gestionarlas */
+export function MenusDialog({ open, onClose }: Props) {
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      {open && <Menus onClose={onClose} />}
+    </Dialog>
+  );
+}
+
+function Menus({ onClose }: { onClose: () => void }) {
+  const { state, update } = useCoach();
+  const { client, diet } = useProgress();
+  const [mode, setMode] = useState<Mode>(null);
+  const menus = state.menus ?? [];
+  const back = () => setMode(null);
+
+  if (mode?.kind === 'apply') return <ApplyMenu menu={mode.menu} onBack={back} onClose={onClose} />;
+  if (mode?.kind === 'edit') {
+    return (
+      <MenuForm
+        menu={mode.menu}
+        isNew={!menus.some((m) => m.id === mode.menu.id)}
+        onBack={back}
+        onSave={(menu) => {
+          update((prev) => {
+            const list = prev.menus ?? [];
+            return { ...prev, menus: list.some((m) => m.id === menu.id) ? list.map((m) => (m.id === menu.id ? menu : m)) : [...list, menu] };
+          });
+          toast.success('Plantilla guardada');
+          back();
+        }}
+      />
+    );
+  }
+  if (mode?.kind === 'delete') {
+    return (
+      <>
+        <DialogTitle>Borrar plantilla</DialogTitle>
+        <DialogContent sx={{ typography: 'body2' }}>Se borrará «{mode.menu.name}». Los clientes que ya la usan conservan su menú.</DialogContent>
+        <DialogActions>
+          <Button variant="outlined" color="inherit" onClick={back}>Cancelar</Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => {
+              update((prev) => ({ ...prev, menus: prev.menus?.filter((m) => m.id !== mode.menu.id) }));
+              toast.success('Plantilla borrada');
+              back();
+            }}
+          >
+            Borrar
+          </Button>
+        </DialogActions>
+      </>
+    );
+  }
+  return (
+    <>
+      <DialogTitle>Plantillas de menú</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>Menús de cinco semanas para usar con cualquier cliente. Cada uno recibe su copia, con las cantidades de su objetivo.</Typography>
+        <Box component="ul" sx={{ p: 0, m: 0, gap: 1.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
+          {menus.map((menu) => (
+            <Box component="li" key={menu.id} sx={{ p: 2, gap: 1, display: 'flex', flexWrap: 'wrap', borderRadius: 1.5, alignItems: 'center', bgcolor: 'background.neutral' }}>
+              <Box sx={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
+                <Typography variant="subtitle2">{menu.name}</Typography>
+                {menu.description && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{menu.description}</Typography>}
+              </Box>
+              <Button size="small" variant="contained" aria-label={`Aplicar ${menu.name}`} onClick={() => setMode({ kind: 'apply', menu })}>Aplicar</Button>
+              <IconButton aria-label={`Editar ${menu.name}`} onClick={() => setMode({ kind: 'edit', menu })}><Iconify icon="solar:pen-bold" /></IconButton>
+              <IconButton color="error" aria-label={`Borrar ${menu.name}`} onClick={() => setMode({ kind: 'delete', menu })}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton>
+            </Box>
+          ))}
+          {!menus.length && <Alert component="li" severity="info">Aún no tienes ninguna. Guarda el menú de {client.name} como la primera.</Alert>}
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setMode({ kind: 'edit', menu: { id: newId(), name: '', diet: menuOf(diet) } })}>Guardar el menú actual</Button>
+        <Button variant="outlined" color="inherit" onClick={onClose}>Cerrar</Button>
+      </DialogActions>
+    </>
+  );
+}
+
+type FormProps = { menu: MenuTemplate; isNew: boolean; onSave: (menu: MenuTemplate) => void; onBack: () => void };
+
+function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
+  const [name, setName] = useState(menu.name);
+  const [description, setDescription] = useState(menu.description ?? '');
+  return (
+    <>
+      <DialogTitle>{isNew ? 'Guardar como plantilla' : 'Editar plantilla'}</DialogTitle>
+      <DialogContent>
+        <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          {isNew && <Alert severity="info">Se guardan las cinco semanas, con sus bloques y alimentos. No lleva el nombre del cliente, sus notas ni sus alergias, pero revisa que no estén escritos en el nombre de un bloque o un plato.</Alert>}
+          <TextField autoFocus label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
+          <TextField label="Descripción (opcional)" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button variant="outlined" color="inherit" onClick={onBack}>Volver</Button>
+        <Button variant="contained" disabled={!name.trim()} onClick={() => onSave({ ...menu, name: name.trim(), description: description.trim() || undefined })}>Guardar</Button>
+      </DialogActions>
+    </>
+  );
+}
+
+function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBack: () => void; onClose: () => void }) {
+  const { client, state, target, diet, updateDiet } = useProgress();
+  const custom = useMemo(() => applyMenu(state.diet ?? {}, diet, createDiet(menu.diet), (day, asRest) => dayDelta(target, asRest, !trainsOn(state, day))), [state, target, diet, menu]);
+  const next = useMemo(() => createDiet(custom), [custom]);
+  const { blocked, notice } = useAvoidCheck({ diet: next, avoid: client.avoid, foods: menuFoods(next) });
+  const days = next.weeks.flatMap((_, week) => adaptedWeek(state, target, next, week));
+  const offered = days.reduce((total, d) => total + kcal(sumMacros(d.meals.map(next.mealMacros))), 0) / days.length;
+
+  return (
+    <>
+      <DialogTitle>Aplicar «{menu.name}»</DialogTitle>
+      <DialogContent>
+        <Box sx={{ gap: 2, display: 'flex', flexDirection: 'column' }}>
+          {notice}
+          <Alert severity="warning">
+            Sustituye las cinco semanas del menú de {client.name}. Si quieres conservar el que tiene, guárdalo antes como plantilla. Sus alimentos y bloques no se borran.
+          </Alert>
+          <Typography variant="body2">Con las cantidades de {client.name}, da unas {num(offered)} kcal de media al día. Su objetivo son {num(target.average)}.</Typography>
+          {!client.avoid && <AllergyNote foods={[]} />}
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button variant="outlined" color="inherit" onClick={onBack}>Volver</Button>
+        <Button
+          variant="contained"
+          disabled={blocked}
+          onClick={() => {
+            updateDiet(() => custom);
+            toast.success('Menú sustituido');
+            onClose();
+          }}
+        >
+          Sustituir menú
+        </Button>
+      </DialogActions>
+    </>
+  );
+}

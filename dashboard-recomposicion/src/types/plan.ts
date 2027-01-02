@@ -63,6 +63,12 @@ export type PlanData = {
   routine: RoutineDay[];
 };
 
+/**
+ * Lo que un cliente no debe o no quiere comer. Lo apunta el profesional, nunca sale solo del cuestionario.
+ * Cada alimento lleva su nombre: así se reconoce con otra clave, o si se borra y vuelve.
+ */
+export type Avoid = { allergens: Allergen[]; foods: { key: string; name: string }[] };
+
 /** Lo que el profesional ha cambiado para un cliente. Lo que falta sale del plan base. */
 export type CustomDiet = {
   foods?: Record<string, Food>;
@@ -70,3 +76,6 @@ export type CustomDiet = {
   /** Días cambiados del menú, por `semana-día` */
   days?: Record<string, PlanDay>;
 };
+
+/** Menú de cinco semanas para copiar a otros clientes. `diet` lleva todos los días, con los bloques y alimentos que usan. */
+export type MenuTemplate = { id: string; name: string; description?: string; diet: CustomDiet };

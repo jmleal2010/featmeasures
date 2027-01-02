@@ -19,14 +19,15 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
 import { GROUPS } from 'src/lib/plan';
-import { useDiet } from 'src/store/progress-context';
+import { useDiet, useCurrentClient } from 'src/store/progress-context';
 
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
 import { FoodRow } from '../common/ui';
+import { useAvoidCheck } from '../foods/allergens';
 import { AccentShape, MacroLabels } from '../common/widgets';
-import { newRow, toRows, rowsReady, toPortions, PortionEditor } from '../foods/portion-editor';
+import { newRow, toRows, rowsReady, addedFoods, toPortions, PortionEditor } from '../foods/portion-editor';
 
 // ----------------------------------------------------------------------
 
@@ -192,12 +193,14 @@ function FoodsForm({ title, dish, foods, onSave, onDelete, onClose, ...initial }
   const [name, setName] = useState(initial.name ?? '');
   const [tip, setTip] = useState(initial.tip ?? '');
   const [rows, setRows] = useState(foods.length ? toRows(foods) : [newRow()]);
-  const ready = rowsReady(rows) && (!dish || !!name.trim());
+  const { blocked, notice } = useAvoidCheck({ diet: useDiet(), avoid: useCurrentClient()?.avoid, foods: addedFoods(rows, foods.map(([key]) => key)) });
+  const ready = !blocked && rowsReady(rows) && (!dish || !!name.trim());
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          {notice}
           {dish && <TextField label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />}
           <PortionEditor rows={rows} onChange={setRows} />
           {dish && <TextField label="Preparación (opcional)" multiline minRows={2} value={tip} onChange={(e) => setTip(e.target.value)} slotProps={{ htmlInput: { maxLength: 400 } }} />}

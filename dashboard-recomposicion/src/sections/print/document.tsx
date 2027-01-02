@@ -15,9 +15,9 @@ import { weekStart, setsInOrder } from 'src/lib/print';
 import { fDate, toISO, addDays } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
 import { SET_TYPES, setTypesOf } from 'src/lib/progression';
-import { capital, ALLERGENS, allergensOf } from 'src/lib/food';
 import { imageOf, mediaOf, supersetTags } from 'src/lib/exercises';
 import { GROUPS, adaptedWeek, trainingDaysOf } from 'src/lib/plan';
+import { capital, isClear, ALLERGENS, conflictOf, allergensOf } from 'src/lib/food';
 import { cycleWeek, restLabel, followsCycle, activeRoutine } from 'src/lib/routine';
 
 import { useSession } from 'src/auth/session';
@@ -184,6 +184,15 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
 function Allergies({ foods }: { foods: string[] }) {
   const { client, diet } = useProgress();
   const answer = client.intake?.answers.dislikes?.trim();
+  const { avoid } = client;
+  const noted = avoid && [
+    avoid.allergens.length && `alergia o intolerancia a: ${joined(avoid.allergens.map((a) => ALLERGENS[a]))}`,
+    avoid.foods.length && `otros alimentos que evitas: ${joined(avoid.foods.map((f) => f.name))}`,
+  ].filter(Boolean).join('; ');
+  const clear = foods.filter((key) => {
+    const conflict = conflictOf(key, diet.foods[key], avoid);
+    return conflict && isClear(conflict);
+  });
   const rows = foods.map((key) => {
     const { contains, traces, note, checked } = allergensOf(key, diet.foods[key]);
     const text = [
@@ -199,8 +208,13 @@ function Allergies({ foods }: { foods: string[] }) {
     <Box component="section" sx={{ p: 2, border: '1px solid currentColor', borderRadius: 1 }}>
       <Typography variant="subtitle1" component="h3">Alergias e intolerancias</Typography>
       <Typography variant="body2" sx={{ mb: 1 }}>
-        {answer ? <>En tu cuestionario pusiste: «{answer}». Si ha cambiado algo, avisa antes de empezar.</> : 'No consta si tienes alguna. Si es así, avisa antes de empezar.'}
+        {noted && <>Tenemos apuntado: {noted}. </>}
+        {answer && <>En tu cuestionario pusiste: «{answer}». </>}
+        {noted || answer ? 'Si falta algo o ha cambiado, avisa antes de empezar.' : 'No consta si tienes alguna. Si es así, avisa antes de empezar.'}
       </Typography>
+      {!!clear.length && (
+        <Typography variant="body2" sx={{ mb: 1 }}><strong>Ojo:</strong> en estas páginas aparecen alimentos que chocan con lo que tienes apuntado: {clear.map((key) => diet.foods[key].name).join(', ')}. No los tomes sin consultarlo antes.</Typography>
+      )}
       {!!known.length && <List>{known.map((r) => <li key={r.key}><strong>{capital(r.name)}</strong>: {r.text}.</li>)}</List>}
       {!!unchecked.length && (
         <Typography variant="body2" sx={{ mt: 1 }}><strong>Etiqueta sin comprobar:</strong> {unchecked.map((r) => r.name).join(', ')}. Pueden llevar otros alérgenos: mira el envase.</Typography>

@@ -1,0 +1,100 @@
+// npm test
+import './test-alias.ts';
+
+import type { Food, CustomDiet } from 'src/types/plan';
+import type { Macros, AppState } from 'src/types/progress';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const { menuOf, applyMenu } = await import('./menus.ts');
+const { conflictOf, allergensOf } = await import('./food.ts');
+const { PLAN, dayKey, dayDelta, trainsOn, createDiet, planDelta, adaptedWeek } = await import('./plan.ts');
+const { targets, sumMacros, kcal } = await import('./nutrition.ts');
+
+const person = (weight: number, sex: 'h' | 'm', phase: AppState['phase'], routineDays?: number[]) => {
+  const profile = { sex, height: sex === 'h' ? 185 : 163, age: 33, activity: 1.5, trainingDays: routineDays?.length ?? 6, deficit: 0.15, surplus: 250, proteinPerKg: 2, targetBodyFat: 18, goalLeanMin: 60, goalLeanMax: 65, leanGainPerYear: 1 };
+  return { state: { profile, routineDays } as unknown as AppState, target: targets(profile, weight, phase) };
+};
+const big = person(105, 'h', 'surplus');
+const small = person(62, 'm', 'deficit', [0, 2, 4]);
+
+const deltaOn = ({ state, target }: typeof big) => (day: number, asRest: boolean) => dayDelta(target, asRest, !trainsOn(state, day));
+
+/** Diferencia media con el objetivo de cada día, en kcal y en gramos de proteína */
+const gap = ({ state, target }: typeof big, custom?: CustomDiet) => {
+  const diet = createDiet(custom);
+  const days = diet.weeks.flatMap((_, w) => adaptedWeek(state, target, diet, w)).map((d) => {
+    const given = sumMacros(d.meals.map(diet.mealMacros));
+    const goal: Macros = d.rest ? target.rest : target.training;
+    return [Math.abs(kcal(given) - kcal(goal)), Math.abs(given.p - goal.p)];
+  });
+  return [0, 1].map((i) => days.reduce((total, d) => total + d[i], 0) / days.length);
+};
+
+/** Como al editar en el panel: se guardan las cantidades que se ven, con su objetivo */
+function edited({ state, target }: typeof big): CustomDiet {
+  const diet = createDiet();
+  const days = Object.fromEntries(
+    diet.weeks.flatMap((_, w) => adaptedWeek(state, target, diet, w).map((d, i) => [dayKey(w, i), { rest: d.writtenAsRest, delta: d.delta, meals: d.meals }]))
+  );
+  return { days, blocks: diet.blocks.map((b) => (b.id === 'B3' ? { ...diet.adaptBlock(b, planDelta(target.training)), name: 'Comida de Ana' } : b)) };
+}
+
+test('las cantidades salen para el objetivo del nuevo cliente, tan cerca como con el menú base', () => {
+  [[big, small], [small, big]].forEach(([from, to]) => {
+    const [baseKcal, baseProtein] = gap(to);
+    [undefined, edited(from)].forEach((custom) => {
+      const [dayKcal, protein] = gap(to, applyMenu({}, createDiet(), createDiet(menuOf(createDiet(custom))), deltaOn(to)));
+      assert.ok(dayKcal < baseKcal + 60, `${dayKcal} kcal frente a ${baseKcal}`);
+      assert.ok(protein < baseProtein + 8, `${protein} g frente a ${baseProtein}`);
+    });
+  });
+});
+
+const food = (name: string, change?: Partial<Food>): Food => ({ name, p: 10, c: 10, f: 10, source: 'Añadido a mano', ...change });
+
+test('no toca lo que el cliente ya tenía y no pisa una clave con otro alimento', () => {
+  const from = createDiet({
+    foods: { ...PLAN.foods, yog: { ...PLAN.foods.yog, allergens: { contains: ['milk'], traces: [], note: 'A Ana le sienta mal', checked: true } } },
+    days: { '0-0': { rest: false, meals: [{ block: 'B1', time: '08:00', items: [{ type: 'P', foods: [['yog', 200], ['hue', 110]] }] }] } },
+  });
+  const template = menuOf(from);
+  assert.ok(!JSON.stringify(template).includes('Ana'));
+  assert.equal(template.foods?.yog.allergens?.checked, false); // sin su nota, hay que volver a mirarla
+
+  const own: CustomDiet = { foods: { ...PLAN.foods, hue: food('tofu'), mio: food('mío') }, blocks: [...PLAN.blocks, { ...PLAN.blocks[0], id: 'propio', name: 'Propio', when: 'Merienda' }] };
+  const next = applyMenu(own, createDiet(own), createDiet(template), deltaOn(small));
+  Object.entries(own.foods!).forEach(([key, value]) => assert.deepEqual(next.foods?.[key], value));
+  assert.deepEqual(next.blocks?.slice(0, own.blocks!.length), own.blocks);
+
+  const [[yog], [egg]] = next.days!['0-0'].meals[0].items[0].foods;
+  assert.equal(yog, 'yog');
+  assert.notEqual(egg, 'hue');
+  assert.equal(next.foods?.[egg].name, 'huevo');
+  // Con otra clave sigue sabiéndose que lleva huevo
+  assert.deepEqual(allergensOf(egg, next.foods?.[egg]).contains, ['eggs']);
+
+  // Repetirla no duplica nada
+  const again = applyMenu(next, createDiet(next), createDiet(template), deltaOn(small));
+  assert.deepEqual(again, next);
+});
+
+test('sin cambios propios, al aplicarla solo se guardan los días', () => {
+  assert.deepEqual(Object.keys(applyMenu({}, createDiet(), createDiet(menuOf(createDiet())), deltaOn(small))), ['days']);
+});
+
+test('una alergia señala lo que contiene, las trazas y lo que está sin comprobar', () => {
+  const avoid = { allergens: ['milk' as const], foods: [{ key: 'k1', name: 'Atún al natural' }] };
+  const label = (contains: 'milk'[], traces: 'milk'[], checked: boolean) => food('x', { allergens: { contains, traces, note: '', checked } });
+  assert.equal(conflictOf('x', label([], [], true)), null); // nada apuntado
+  assert.equal(conflictOf('x', label([], [], true), avoid), null);
+  assert.deepEqual(conflictOf('x', label([], [], false), avoid), { contains: [], traces: [], listed: false, unchecked: true });
+  assert.deepEqual(conflictOf('x', label([], ['milk'], true), avoid), { contains: [], traces: ['milk'], listed: false, unchecked: false });
+  assert.deepEqual(conflictOf('x', label(['milk'], [], true), avoid)?.contains, ['milk']);
+  // El mismo alimento con otra clave, o con la misma y otro nombre
+  assert.ok(conflictOf('atu', PLAN.foods.atu, avoid)?.listed);
+  assert.ok(conflictOf('k1', food('atún rojo'), avoid)?.listed);
+  // Una preferencia no obliga a mirar etiquetas
+  assert.equal(conflictOf('x', label([], [], false), { ...avoid, allergens: [] }), null);
+});
