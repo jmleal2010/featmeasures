@@ -5,8 +5,8 @@ import { useMemo, useState } from 'react';
 import Button from '@mui/material/Button';
 
 import { newId } from 'src/lib/coach';
-import { createDiet } from 'src/lib/plan';
 import { blockFoods } from 'src/lib/blocks';
+import { named , createDiet } from 'src/lib/plan';
 import { useCoach } from 'src/store/coach-context';
 
 import { toast } from 'src/components/snackbar';
@@ -23,7 +23,7 @@ export function FoodTemplatesView() {
   const [editing, setEditing] = useState<string | null>(null); // '' es uno nuevo
   const [deleting, setDeleting] = useState<string | null>(null);
   const diet = useMemo(() => createDiet({ foods: state.foods }), [state.foods]);
-  const usedIn = deleting ? state.blocks.filter((b) => blockFoods(b).includes(deleting)).map((b) => b.name) : [];
+  const usedIn = deleting ? state.blocks.filter((b) => blockFoods(b).includes(deleting)).map((b) => named(b).name) : [];
 
   return (
     <Page
@@ -50,7 +50,7 @@ export function FoodTemplatesView() {
         title="Borrar alimento"
         content={
           deleting && (usedIn.length
-            ? `«${state.foods[deleting]?.name}» se usa en: ${usedIn.join(', ')}. Cámbialo en esos bloques antes de borrarlo.`
+            ? `«${state.foods[deleting]?.name}» se usa en: ${usedIn.join(', ')}. Cámbialo en esas comidas antes de borrarlo.`
             : `Se borrará «${state.foods[deleting]?.name}» de tu lista. Los clientes que ya lo tienen lo conservan.`)
         }
         action={

@@ -48,8 +48,8 @@ export function BlocksView() {
 
   return (
     <Page
-      title="Bloques y platos"
-      description={`De cada grupo se eligen opciones. Lo que cambies aquí es solo para ${client.name}.`}
+      title="Comidas y platos"
+      description={`Cada comida se monta eligiendo opciones de cada grupo. Lo que cambies aquí es solo para ${client.name}, y las cantidades cambian cuando apruebas una revisión.`}
       action={
         <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap' }}>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing(newBlock(menuDelta))}>Desde cero</Button>
@@ -59,7 +59,7 @@ export function BlocksView() {
     >
       <AdaptedNotice sx={{ mb: 3 }} />
       <AvoidAlert sx={{ mb: 3 }} places={diet.blocks.map((b) => ({ label: b.name, foods: blockFoods(b), onClick: () => setSelected(b.id) }))} />
-      <Tabs value={source.id} onChange={(_, v) => setSelected(v)} variant="scrollable" aria-label="Bloque" sx={{ mb: 3 }}>
+      <Tabs value={source.id} onChange={(_, v) => setSelected(v)} variant="scrollable" aria-label="Comida" sx={{ mb: 3 }}>
         {diet.blocks.map((b) => <Tab key={b.id} value={b.id} label={b.name} />)}
       </Tabs>
       <Box sx={{ gap: 1, mb: 3, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -69,7 +69,7 @@ export function BlocksView() {
           <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:restart-bold" />} onClick={() => setDeleting(true)}>Volver al original</Button>
         )}
         {!original && (
-          <Button size="small" color="error" startIcon={<Iconify icon="solar:trash-bin-trash-bold" />} onClick={() => setDeleting(true)}>Borrar bloque</Button>
+          <Button size="small" color="error" startIcon={<Iconify icon="solar:trash-bin-trash-bold" />} onClick={() => setDeleting(true)}>Borrar comida</Button>
         )}
       </Box>
       <BlockEditor block={block} onSave={save} />
@@ -77,7 +77,7 @@ export function BlocksView() {
       <ApplyBlockDialog open={adding} clientId={client.id} onApplied={setSelected} onClose={() => setAdding(false)} />
       <BlockDialog
         block={editing}
-        title={editing?.id === block.id ? 'Editar bloque' : 'Nuevo bloque'}
+        title={editing?.id === block.id ? 'Editar comida' : 'Nueva comida'}
         withKind={!!editing && !isPlanBlock(editing)}
         onSave={(next) => {
           if (diet.blocks.some((b) => b.id === next.id)) save(next);
@@ -89,7 +89,7 @@ export function BlocksView() {
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
-        title={original ? 'Volver al original' : 'Borrar bloque'}
+        title={original ? 'Volver al original' : 'Borrar comida'}
         content={
           original
             ? `Se perderán los cambios que has hecho en ${block.name} para ${client.name}.`
@@ -110,7 +110,7 @@ export function BlocksView() {
                 updateDiet((d) => ({ ...d, foods: { ...diet.foods, ...missing }, blocks: diet.blocks.map((b) => (b.id === original.id ? original : b)) }));
               } else updateDiet((d) => ({ ...d, blocks: diet.blocks.filter((b) => b.id !== source.id) }));
               setDeleting(false);
-              toast.success(original ? 'Bloque restablecido' : 'Bloque borrado');
+              toast.success(original ? 'Comida restablecida' : 'Comida borrada');
             }}
           >
             {original ? 'Restablecer' : 'Borrar'}

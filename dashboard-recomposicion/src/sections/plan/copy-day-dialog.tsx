@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Checkbox from '@mui/material/Checkbox';
@@ -44,6 +45,7 @@ function CopyForm({ from, weeks: count, foods, onCopy, onClose }: Omit<Props, 'o
       <DialogTitle>Copiar {from}</DialogTitle>
       <DialogContent>
         {notice && <Box sx={{ mb: 2 }}>{notice}</Box>}
+        {!(weeks.length && days.length) && <Alert severity="info" sx={{ mb: 2 }}>Elige al menos una semana y un día.</Alert>}
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
           {groups.map((g) => (
             <div key={g.title}>

@@ -73,9 +73,9 @@ const navData: NavSectionProps['data'] = [
     subheader: 'Biblioteca',
     items: [
       { title: 'Rutinas', path: paths.dashboard.routines, icon: ICONS.job },
-      { title: 'Bloques', path: paths.dashboard.blocks, icon: ICONS.kanban },
+      { title: 'Comidas', path: paths.dashboard.blocks, icon: ICONS.kanban },
       { title: 'Alimentos', path: paths.dashboard.foods, icon: ICONS.ecommerce },
-      { title: 'Plantillas de menú', path: paths.dashboard.menus, icon: ICONS.blog },
+      { title: 'Plantillas de menú', path: paths.dashboard.menus, icon: ICONS.blog, deepMatch: true },
     ],
   },
   {

@@ -8,13 +8,9 @@ import dynamic from 'next/dynamic';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
-import Card from '@mui/material/Card';
 import Tabs from '@mui/material/Tabs';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import CardHeader from '@mui/material/CardHeader';
-import IconButton from '@mui/material/IconButton';
-import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -24,22 +20,19 @@ import { RouterLink } from 'src/routes/components';
 
 import { mealFoods } from 'src/lib/menus';
 import { sessionOn } from 'src/lib/routine';
-import { sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
 import { PLAN, dayKey, adaptedWeek } from 'src/lib/plan';
-import { fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
+import { num, fDate, toISO, addDays, parseISO, daysBetween } from 'src/lib/format';
 
-import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
+import { Page } from '../common/ui';
 import { MealDialog } from './meal-dialog';
-import { MacroLabels } from '../common/widgets';
-import { WeekCard, ShoppingCard } from './week';
 import { AvoidAlert } from '../foods/allergens';
 import { CopyDayDialog } from './copy-day-dialog';
+import { DayCard, WeekCard, ShoppingCard } from './week';
 import { AdaptedNotice } from '../common/adapted-notice';
-import { Page, FoodRow, GroupLegend } from '../common/ui';
 
 // ----------------------------------------------------------------------
 
@@ -48,7 +41,7 @@ const MenusDialog = dynamic(() => import('./menus-dialog').then((m) => m.MenusDi
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 export function PlanView() {
-  const { client, state, update, target, diet, updateDiet } = useProgress();
+  const { client, state, update, target, diet, updateDiet, menuDelta } = useProgress();
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
   const cycle = Math.max(0, Math.floor(elapsed / 35));
   const current = elapsed >= 0 ? elapsed % 35 : 0;
@@ -63,7 +56,8 @@ export function PlanView() {
   const days = adaptedWeek(state, target, diet, week);
   const selected = days[day];
   const session = sessionOn(state, day);
-  const date = addDays(state.planStart, cycle * 35 + week * 7 + day);
+  const monday = addDays(state.planStart, cycle * 35 + week * 7);
+  const date = addDays(monday, day);
 
   const [editing, setEditing] = useState<number | null>(null); // -1 es una comida nueva
   const [copying, setCopying] = useState(false);
@@ -94,8 +88,8 @@ export function PlanView() {
 
   const setStart = (value: string) => {
     if (!value || Number.isNaN(parseISO(value).getTime())) return;
-    const monday = addDays(value, -((parseISO(value).getDay() + 6) % 7));
-    update((p) => ({ ...p, planStart: monday }));
+    const first = addDays(value, -((parseISO(value).getDay() + 6) % 7));
+    update((p) => ({ ...p, planStart: first }));
   };
 
   return (
@@ -136,7 +130,8 @@ export function PlanView() {
         <Stack spacing={3}>
           <WeekCard
             days={days}
-            start={addDays(state.planStart, cycle * 35 + week * 7)}
+            title={`Del ${fDate(monday)} al ${fDate(addDays(monday, 6))}`}
+            note={`Su objetivo son ${num(target.average)}.`}
             onDay={openDay}
             onMeal={(d, meal) => {
               setDay(d);
@@ -153,40 +148,21 @@ export function PlanView() {
       </Tabs>
 
       <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' } }}>
-        <Card>
-          <CardHeader
-            title={`${DAYS[day]}, ${fDate(date)}`}
-            subheader={selected.rest ? 'Día de descanso' : `Día de entrenamiento${session ? `: ${session.name}` : ''}`}
-          />
-          <Box sx={{ px: 3, pt: 2, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
-            <Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing(-1)}>Añadir comida</Button>
-            <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={() => setCopying(true)}>Copiar a otros días</Button>
-            {custom && <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:restart-bold" />} onClick={resetDay}>Volver al original</Button>}
-          </Box>
-          <Box sx={{ px: 3, pt: 2 }}><MacroLabels macros={sumMacros(selected.meals.map(diet.mealMacros))} /></Box>
-          <Stack spacing={2} sx={{ p: 3 }}>
-            {selected.meals.map((meal, i) => (
-              <Box key={i} sx={{ p: 2.5, borderRadius: 1.5, bgcolor: 'background.neutral' }}>
-                <Box sx={{ gap: 1, mb: 1, display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="subtitle1" sx={{ flexGrow: 1 }}>{diet.blockName(meal.block)}</Typography>
-                  <Label startIcon={<Iconify icon="solar:clock-circle-bold" />}>{meal.time}</Label>
-                  <IconButton size="small" aria-label={`Cambiar ${diet.blockName(meal.block)}, ${meal.time}`} onClick={() => setEditing(i)}><Iconify icon="solar:pen-bold" /></IconButton>
-                </Box>
-                <MacroLabels macros={diet.mealMacros(meal)} />
-                <Stack component="ul" spacing={0.75} sx={{ p: 0, m: 0, mt: 2, listStyle: 'none' }}>
-                  {meal.items.map((item, j) => <FoodRow key={j} type={item.type} foods={item.foods} label={diet.itemLabel(item)} />)}
-                </Stack>
-              </Box>
-            ))}
-            <GroupLegend />
-          </Stack>
-        </Card>
+        <DayCard
+          title={`${DAYS[day]}, ${fDate(date)}`}
+          subheader={selected.rest ? 'Día de descanso' : `Día de entrenamiento${session ? `: ${session.name}` : ''}`}
+          meals={selected.meals}
+          onMeal={setEditing}
+          onCopy={() => setCopying(true)}
+          onReset={custom ? resetDay : undefined}
+        />
         <ShoppingCard title={`Semana ${week + 1} completa, en Mercadona`} days={days} />
       </Box>
       </>
       )}
 
       <MealDialog
+        delta={menuDelta}
         open={editing !== null}
         meal={editing === null || editing < 0 ? undefined : selected.meals[editing]}
         onClose={() => setEditing(null)}

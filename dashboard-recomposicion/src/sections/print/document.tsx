@@ -153,7 +153,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
       {parts.options && (
         <section data-page>
           <Heading>Opciones para cambiar una comida</Heading>
-          <Hint>Busca el bloque de la comida, con su letra si la lleva, y elige en cada grupo lo que más te apetezca. Si una cantidad no coincide con la de tu menú, sigue la del menú.</Hint>
+          <Hint>Busca la comida por su nombre, con su letra si la lleva, y elige en cada grupo lo que más te apetezca. Si una cantidad no coincide con la de tu menú, sigue la del menú.</Hint>
           {blocks.map((block) => (
             <Box key={block.name + block.id} sx={{ mb: 3 }}>
               <Typography variant="subtitle1" component="h4" sx={{ breakAfter: 'avoid' }}>{block.name}: {block.when}</Typography>

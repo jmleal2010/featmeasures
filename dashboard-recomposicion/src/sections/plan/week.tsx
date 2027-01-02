@@ -1,34 +1,39 @@
 'use client';
 
-import type { MealItem } from 'src/types/plan';
 import type { adaptedWeek } from 'src/lib/plan';
+import type { Meal, MealItem } from 'src/types/plan';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import CardHeader from '@mui/material/CardHeader';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 
+import { num } from 'src/lib/format';
 import { capital } from 'src/lib/food';
 import { WEEKDAYS } from 'src/lib/coach';
 import { mealFoods } from 'src/lib/menus';
 import { kcal, sumMacros } from 'src/lib/nutrition';
-import { num, fDate, addDays } from 'src/lib/format';
-import { useProgress } from 'src/store/progress-context';
+import { useDiet } from 'src/store/progress-context';
 
+import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
+import { MacroLabels } from '../common/widgets';
 import { AvoidLabels } from '../foods/allergens';
+import { FoodRow, GroupLegend } from '../common/ui';
 
 // ----------------------------------------------------------------------
 
-type Days = ReturnType<typeof adaptedWeek>;
-type Props = { days: Days; start: string; onDay: (day: number) => void; onMeal: (day: number, meal: number) => void };
+type Days = Pick<ReturnType<typeof adaptedWeek>[number], 'rest' | 'meals'>[];
+type Props = { days: Days; title: string; /** Detrás de las kcal de media */ note: string; onDay: (day: number) => void; onMeal: (day: number, meal: number) => void };
 
 /** Los siete días a la vista, sin cantidades: para verlas, el día o la comida. En el móvil, uno debajo de otro. */
-export function WeekCard({ days, start, onDay, onMeal }: Props) {
-  const { diet, target } = useProgress();
+export function WeekCard({ days, title, note, onDay, onMeal }: Props) {
+  const diet = useDiet();
   const totals = days.map((d) => kcal(sumMacros(d.meals.map(diet.mealMacros))));
   const rows = Math.max(...days.map((d) => d.meals.length)) + 2; // el día y «Añadir»
   const names = (item: MealItem) => item.label ?? item.foods.map(([key]) => diet.foods[key].name).join(' y ');
@@ -36,8 +41,8 @@ export function WeekCard({ days, start, onDay, onMeal }: Props) {
   return (
     <Card>
       <CardHeader
-        title={`Del ${fDate(start)} al ${fDate(addDays(start, 6))}`}
-        subheader={`Da ${num(totals.reduce((a, b) => a + b, 0) / 7)} kcal de media al día. Su objetivo son ${num(target.average)}.`}
+        title={title}
+        subheader={`Da ${num(totals.reduce((a, b) => a + b, 0) / 7)} kcal de media al día. ${note}`}
       />
       <Box sx={{ overflowX: 'auto' }}>
         {/* Cada comida va a la misma altura en todos los días */}
@@ -53,7 +58,7 @@ export function WeekCard({ days, start, onDay, onMeal }: Props) {
           }}
         >
           {days.map((d, i) => [
-            <ButtonBase key={i} onClick={() => onDay(i)} aria-label={`Ver ${WEEKDAYS[i].toLowerCase()}`} sx={{ p: 1, mt: { xs: i ? 2 : 0, md: 0 }, borderRadius: 1, display: 'block', textAlign: 'left' }}>
+            <ButtonBase key={i} onClick={() => onDay(i)} aria-label={`Ver ${WEEKDAYS[i].toLowerCase()}`} sx={{ p: 1, mt: { xs: i ? 2 : 0, md: 0 }, borderRadius: 1, display: 'block', alignSelf: 'start', textAlign: 'left' }}>
               <Typography variant="subtitle2" component="span" sx={{ display: 'block' }}>{WEEKDAYS[i]}</Typography>
               <Typography variant="caption" component="span" sx={{ display: 'block', color: 'text.secondary' }}>{num(totals[i])} kcal · {d.rest ? 'descanso' : 'entreno'}</Typography>
             </ButtonBase>,
@@ -77,8 +82,42 @@ export function WeekCard({ days, start, onDay, onMeal }: Props) {
   );
 }
 
+type DayProps = { title: string; subheader: string; meals: Meal[]; onMeal: (meal: number) => void; onCopy: () => void; onReset?: () => void };
+
+/** Un día con sus cantidades. `onMeal(-1)` añade una comida. */
+export function DayCard({ title, subheader, meals, onMeal, onCopy, onReset }: DayProps) {
+  const diet = useDiet();
+  return (
+    <Card>
+      <CardHeader title={title} subheader={subheader} />
+      <Box sx={{ px: 3, pt: 2, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
+        <Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => onMeal(-1)}>Añadir comida</Button>
+        <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={onCopy}>Copiar a otros días</Button>
+        {onReset && <Button size="small" variant="outlined" color="inherit" startIcon={<Iconify icon="solar:restart-bold" />} onClick={onReset}>Volver al original</Button>}
+      </Box>
+      <Box sx={{ px: 3, pt: 2 }}><MacroLabels macros={sumMacros(meals.map(diet.mealMacros))} /></Box>
+      <Stack spacing={2} sx={{ p: 3 }}>
+        {meals.map((meal, i) => (
+          <Box key={i} sx={{ p: 2.5, borderRadius: 1.5, bgcolor: 'background.neutral' }}>
+            <Box sx={{ gap: 1, mb: 1, display: 'flex', alignItems: 'center' }}>
+              <Typography variant="subtitle1" sx={{ flexGrow: 1 }}>{diet.blockName(meal.block)}</Typography>
+              <Label startIcon={<Iconify icon="solar:clock-circle-bold" />}>{meal.time}</Label>
+              <IconButton size="small" aria-label={`Cambiar ${diet.blockName(meal.block)}, ${meal.time}`} onClick={() => onMeal(i)}><Iconify icon="solar:pen-bold" /></IconButton>
+            </Box>
+            <MacroLabels macros={diet.mealMacros(meal)} />
+            <Stack component="ul" spacing={0.75} sx={{ p: 0, m: 0, mt: 2, listStyle: 'none' }}>
+              {meal.items.map((item, j) => <FoodRow key={j} type={item.type} foods={item.foods} label={diet.itemLabel(item)} />)}
+            </Stack>
+          </Box>
+        ))}
+        <GroupLegend />
+      </Stack>
+    </Card>
+  );
+}
+
 export function ShoppingCard({ title, days, wide }: { title: string; days: Days; wide?: boolean }) {
-  const { diet } = useProgress();
+  const diet = useDiet();
   return (
     <Card>
       <CardHeader title="Lista de la compra" subheader={title} />

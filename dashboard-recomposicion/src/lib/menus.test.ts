@@ -7,9 +7,9 @@ import type { Macros, AppState } from 'src/types/progress';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { menuOf, applyMenu } = await import('./menus.ts');
+const { menuOf, menuWeek, openMenu, applyMenu, setMenuDays } = await import('./menus.ts');
 const { conflictOf, allergensOf } = await import('./food.ts');
-const { PLAN, dayKey, dayDelta, trainsOn, createDiet, planDelta, adaptedWeek } = await import('./plan.ts');
+const { PLAN, named, dayKey, dayDelta, trainsOn, createDiet, planDelta, adaptedWeek } = await import('./plan.ts');
 const { targets, sumMacros, kcal } = await import('./nutrition.ts');
 
 const person = (weight: number, sex: 'h' | 'm', phase: AppState['phase'], routineDays?: number[]) => {
@@ -97,4 +97,22 @@ test('una alergia señala lo que contiene, las trazas y lo que está sin comprob
   assert.ok(conflictOf('k1', food('atún rojo'), avoid)?.listed);
   // Una preferencia no obliga a mirar etiquetas
   assert.equal(conflictOf('x', label([], [], false), { ...avoid, allergens: [] }), null);
+});
+
+test('cambiar un día de una plantilla no toca los demás y solo guarda lo que usa', () => {
+  const before = menuOf(createDiet());
+  const general = { foods: { ...PLAN.foods, nuevo: food('tempeh') }, blocks: [] };
+  const open = openMenu(before, general);
+  const [day] = menuWeek(open, 0);
+  const meals = [{ ...day.meals[0], items: [{ type: 'P' as const, foods: [['nuevo', 150]] as [string, number][] }] }];
+  const after = setMenuDays(before, open, { '0-0': { ...day, meals } });
+  assert.deepEqual(after.days?.['0-0'].meals, meals);
+  assert.deepEqual({ ...after.days, '0-0': null }, { ...before.days, '0-0': null });
+  assert.ok(after.foods?.nuevo && !before.foods?.nuevo);
+  assert.deepEqual(menuWeek(createDiet(after), 0)[0].meals, meals); // con las mismas cantidades al volver a abrirla
+});
+
+test('las comidas guardadas con el nombre de antes se leen con el nuevo, y las que tienen nombre propio no cambian', () => {
+  const rename = (name: string) => named({ ...PLAN.blocks[0], name }).name;
+  assert.deepEqual(['Bloque 1', 'Bloque extra', 'Bloque 3 (copia)', 'Bloque de Ana', 'Bloque 12'].map(rename), ['Comida 1', 'Comida extra', 'Comida 3 (copia)', 'Bloque de Ana', 'Bloque 12']);
 });

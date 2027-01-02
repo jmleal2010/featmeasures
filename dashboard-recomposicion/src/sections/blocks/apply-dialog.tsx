@@ -15,9 +15,9 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
-import { GROUPS, createDiet } from 'src/lib/plan';
 import { useCoach } from 'src/store/coach-context';
 import { isTracked, logChanges } from 'src/lib/coach';
+import { named, GROUPS, createDiet } from 'src/lib/plan';
 import { hasBlock, applyBlock, blockFoods } from 'src/lib/blocks';
 import { DietProvider, ProgressProvider } from 'src/store/progress-context';
 
@@ -41,9 +41,10 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
   const [clientId, setClientId] = useState(fixedClient ?? '');
   const client = state.clients.filter(isTracked).find((c) => c.id === clientId);
   const diet = client && createDiet(client.state.diet);
+  const templates = state.blocks.map(named);
   const taken = (t: BlockTemplate) => !!diet && hasBlock(diet.blocks, t);
-  const [templateId, setTemplateId] = useState(fixedTemplate?.id ?? state.blocks.find((b) => !taken(b))?.id ?? '');
-  const template = state.blocks.find((b) => b.id === templateId);
+  const [templateId, setTemplateId] = useState(fixedTemplate?.id ?? templates.find((b) => !taken(b))?.id ?? '');
+  const template = templates.find((b) => b.id === templateId);
   const repeated = !!template && taken(template);
 
   // Con los alimentos que tendrá: los suyos mandan sobre los generales
@@ -61,7 +62,7 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
 
   return (
     <>
-      <DialogTitle>Añadir bloque</DialogTitle>
+      <DialogTitle>Añadir comida</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {notice}
@@ -71,9 +72,9 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
             </TextField>
           )}
           <TextField select label="Plantilla" value={templateId} disabled={!!fixedTemplate} onChange={(e) => setTemplateId(e.target.value)}>
-            {state.blocks.map((b) => <MenuItem key={b.id} value={b.id} disabled={taken(b)}>{`${b.name} · ${b.when}${taken(b) ? ' (ya lo tiene)' : ''}`}</MenuItem>)}
+            {templates.map((b) => <MenuItem key={b.id} value={b.id} disabled={taken(b)}>{`${b.name} · ${b.when}${taken(b) ? ' (ya lo tiene)' : ''}`}</MenuItem>)}
           </TextField>
-          {fixedClient && !template && <Alert severity="info">Ya tiene todas tus plantillas. Crea otra en Bloques o añade uno desde cero.</Alert>}
+          {fixedClient && !template && <Alert severity="info">Ya tiene todas tus plantillas. Crea otra en Comidas o añade una desde cero.</Alert>}
           {template && (
             <Box sx={{ p: 2, borderRadius: 1.5, bgcolor: 'background.neutral' }}>
               <Typography variant="subtitle2">{template.when}</Typography>
@@ -83,7 +84,7 @@ function ApplyForm({ clientId: fixedClient, template: fixedTemplate, onApplied, 
             </Box>
           )}
           {client && template && (repeated ? (
-            <Alert severity="warning">{client.name} ya tiene este bloque. Para darle una variante, duplica antes la plantilla.</Alert>
+            <Alert severity="warning">{client.name} ya tiene esta comida. Para darle una variante, duplica antes la plantilla.</Alert>
           ) : (
             <>
               <ProgressProvider client={client}>

@@ -32,7 +32,7 @@ export function TargetTable({ title, target, type, training }: Props) {
   const delta = planDelta(training);
   const example = (index: number) => {
     const id = EXAMPLES[type][index];
-    if (!id) return 'Solo la proteína del bloque extra';
+    if (!id) return 'Solo la proteína de la comida extra';
     const dish = diet.exampleDish(id, delta).map(diet.portionLabel).join(' + ');
     return dish ? `Por ejemplo: ${dish}` : '';
   };

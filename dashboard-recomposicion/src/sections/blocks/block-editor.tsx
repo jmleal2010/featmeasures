@@ -24,8 +24,8 @@ import { useDiet, useCurrentClient } from 'src/store/progress-context';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
-import { FoodRow } from '../common/ui';
 import { useAvoidCheck } from '../foods/allergens';
+import { FoodRow, MissingNote } from '../common/ui';
 import { AccentShape, MacroLabels } from '../common/widgets';
 import { newRow, toRows, rowsReady, addedFoods, toPortions, PortionEditor } from '../foods/portion-editor';
 
@@ -86,7 +86,7 @@ export function BlockEditor({ block, onSave: save }: { block: Block; onSave: (bl
         </Box>
       )}
       <Box sx={{ mt: 5, mb: 3, display: 'flex', alignItems: 'center' }}>
-        <Typography variant="h5" component="h2" sx={{ flexGrow: 1 }}>Platos con este bloque</Typography>
+        <Typography variant="h5" component="h2" sx={{ flexGrow: 1 }}>Platos de esta comida</Typography>
         <Button variant="soft" color="primary" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing({ kind: 'dish', index: null })}>Nuevo plato</Button>
       </Box>
       <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', xl: 'repeat(3, 1fr)' } }}>
@@ -201,6 +201,7 @@ function FoodsForm({ title, dish, foods, onSave, onDelete, onClose, ...initial }
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {notice}
+          <MissingNote text={(dish && !name.trim() && 'ponle un nombre') || (!rowsReady(rows) && 'elige cada alimento, sin repetir, y pon sus gramos')} />
           {dish && <TextField label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />}
           <PortionEditor rows={rows} onChange={setRows} />
           {dish && <TextField label="Preparación (opcional)" multiline minRows={2} value={tip} onChange={(e) => setTip(e.target.value)} slotProps={{ htmlInput: { maxLength: 400 } }} />}

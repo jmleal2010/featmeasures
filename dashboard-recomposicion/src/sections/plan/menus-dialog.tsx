@@ -15,6 +15,9 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
 import { num } from 'src/lib/format';
 import { newId } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
@@ -26,6 +29,7 @@ import { dayDelta, trainsOn, createDiet, adaptedWeek } from 'src/lib/plan';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 
+import { MissingNote } from '../common/ui';
 import { AllergyNote, useAvoidCheck } from '../foods/allergens';
 
 type Props = { open: boolean; onClose: () => void };
@@ -75,6 +79,7 @@ function Menus({ onClose }: { onClose: () => void }) {
                 <Typography variant="subtitle2">{menu.name}</Typography>
                 {menu.description && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{menu.description}</Typography>}
               </Box>
+              <Button size="small" variant="outlined" color="inherit" component={RouterLink} href={paths.menu(menu.id)} aria-label={`Ver ${menu.name}`}>Ver</Button>
               <Button size="small" variant="contained" aria-label={`Aplicar ${menu.name}`} onClick={() => setMode({ kind: 'apply', menu })}>Aplicar</Button>
               <IconButton aria-label={`Editar ${menu.name}`} onClick={() => setMode({ kind: 'edit', menu })}><Iconify icon="solar:pen-bold" /></IconButton>
               <IconButton color="error" aria-label={`Borrar ${menu.name}`} onClick={() => setMode({ kind: 'delete', menu })}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton>
@@ -125,7 +130,8 @@ export function MenuForm({ menu, isNew, onSave, onBack }: FormProps) {
       <DialogTitle>{isNew ? 'Guardar como plantilla' : 'Editar plantilla'}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
-          {isNew && <Alert severity="info">Se guardan las cinco semanas, con sus bloques y alimentos. No lleva el nombre del cliente, sus notas ni sus alergias, pero revisa que no estén escritos en el nombre de un bloque o un plato.</Alert>}
+          <MissingNote text={!name.trim() && 'ponle un nombre'} />
+          {isNew && <Alert severity="info">Se guardan las cinco semanas, con sus comidas y alimentos. No lleva el nombre del cliente, sus notas ni sus alergias, pero revisa que no estén escritos en el nombre de una comida o un plato.</Alert>}
           <TextField autoFocus label="Nombre" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
           <TextField label="Descripción (opcional)" multiline minRows={2} value={description} onChange={(e) => setDescription(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
         </Box>
@@ -153,7 +159,7 @@ export function ApplyMenu({ menu, onBack, onClose }: { menu: MenuTemplate; onBac
         <Box sx={{ gap: 2, display: 'flex', flexDirection: 'column' }}>
           {notice}
           <Alert severity="warning">
-            Sustituye las cinco semanas del menú de {client.name}. Si quieres conservar el que tiene, guárdalo antes como plantilla. Sus alimentos y bloques no se borran.
+            Sustituye las cinco semanas del menú de {client.name}. Si quieres conservar el que tiene, guárdalo antes como plantilla. Sus alimentos y comidas no se borran.
           </Alert>
           <Typography variant="body2">Con las cantidades de {client.name}, da unas {num(offered)} kcal de media al día. Su objetivo son {num(target.average)}.</Typography>
           {!client.avoid && <AllergyNote foods={[]} />}

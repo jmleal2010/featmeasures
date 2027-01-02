@@ -198,6 +198,8 @@ export const outlinedInputStyles = {
     transition: theme.transitions.create(['border-color'], {
       duration: theme.transitions.duration.shortest,
     }),
+    // Safari no siempre repinta el hueco del rótulo si crece animado, y la línea lo tacha
+    '& > legend': { transition: 'none' },
   }),
 };
 

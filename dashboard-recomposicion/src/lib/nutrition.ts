@@ -170,18 +170,18 @@ export function limitProposal(profile: Profile, phase: Phase, current: Basis, ne
 
 const REFERENCE = {
   training: [
-    ['Desayuno', 'Bloque 1 o 2', 59, 76, 28],
-    ['Comida', 'Bloque 3 o 4', 61, 77, 24],
-    ['Extra 1', 'Bloque extra', 21, 30, 1],
-    ['Extra 2', 'Bloque extra', 21, 30, 1],
-    ['Cena', 'Bloque 3 o 4', 61, 77, 24],
+    ['Desayuno', 'Comida 1 o 2', 59, 76, 28],
+    ['Comida', 'Comida 3 o 4', 61, 77, 24],
+    ['Extra 1', 'Comida extra', 21, 30, 1],
+    ['Extra 2', 'Comida extra', 21, 30, 1],
+    ['Cena', 'Comida 3 o 4', 61, 77, 24],
   ],
   rest: [
-    ['Desayuno', 'Bloque 1', 59, 76, 28],
-    ['Comida', 'Bloque 3', 61, 77, 24],
+    ['Desayuno', 'Comida 1', 59, 76, 28],
+    ['Comida', 'Comida 3', 61, 77, 24],
     ['Extra 1', 'Extra sin fruta', 20, 5, 1],
     ['Extra 2', 'Extra sin fruta', 20, 5, 1],
-    ['Cena', 'Bloque 5', 55, 48, 23],
+    ['Cena', 'Comida 5', 55, 48, 23],
   ],
 } as const;
 

@@ -1,112 +1,87 @@
 'use client';
 
+import type { Mode } from './dialogs';
 import type { MenuTemplate } from 'src/types/plan';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
 
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
+
+import { num } from 'src/lib/format';
+import { capital } from 'src/lib/food';
+import { menuWeek } from 'src/lib/menus';
+import { isTracked } from 'src/lib/coach';
 import { createDiet } from 'src/lib/plan';
-import { newId, isTracked } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
-import { menuOf, putMenu, menuFoods } from 'src/lib/menus';
-import { ProgressProvider } from 'src/store/progress-context';
+import { kcal, sumMacros } from 'src/lib/nutrition';
 
-import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 
 import { Page } from '../common/ui';
-import { MenuForm, ApplyMenu, DeleteMenu } from '../plan/menus-dialog';
+import { copyMenu, MenuTemplateDialog } from './dialogs';
 
 // ----------------------------------------------------------------------
 
-type Mode = { kind: 'new' } | { kind: 'edit' | 'apply' | 'delete'; menu: MenuTemplate } | null;
-
 /** Las mismas plantillas que se abren desde el menú de un cliente */
 export function MenuTemplatesView() {
-  const { state, update } = useCoach();
+  const { state } = useCoach();
   const [mode, setMode] = useState<Mode>(null);
-  const [clientId, setClientId] = useState<string | null>(null);
-  const clients = state.clients.filter(isTracked);
-  const client = clients.find((c) => c.id === clientId);
   const menus = state.menus ?? [];
-  const close = () => {
-    setMode(null);
-    setClientId(null);
-  };
-  const create = () => setMode({ kind: 'new' });
-
-  const save = (menu: MenuTemplate) => {
-    update((prev) => ({ ...prev, menus: putMenu(prev.menus, menu) }));
-    toast.success('Plantilla guardada');
-    close();
-  };
-
-  const content = () => {
-    if (mode?.kind === 'edit') return <MenuForm menu={mode.menu} isNew={!menus.some((m) => m.id === mode.menu.id)} onSave={save} onBack={close} />;
-    if (mode?.kind === 'delete') return <DeleteMenu menu={mode.menu} onBack={close} />;
-    if (mode?.kind === 'apply' && client) return <ProgressProvider client={client}><ApplyMenu menu={mode.menu} onBack={() => setClientId(null)} onClose={close} /></ProgressProvider>;
-    if (!mode) return null;
-    const isNew = mode.kind === 'new';
-    return (
-      <>
-        <DialogTitle>{isNew ? 'Nueva plantilla' : `Aplicar «${mode.menu.name}»`}</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ mb: 3, color: 'text.secondary' }}>{isNew ? 'Se hace a partir del menú de un cliente. El suyo no cambia.' : 'Antes de cambiar nada verás cuántas kcal le daría y si choca con sus alergias.'}</Typography>
-          <TextField
-            select
-            fullWidth
-            label="Cliente"
-            value=""
-            onChange={(e) => {
-              const picked = clients.find((c) => c.id === e.target.value);
-              if (isNew && picked) setMode({ kind: 'edit', menu: { id: newId(), name: '', diet: menuOf(createDiet(picked.state.diet)) } });
-              else setClientId(e.target.value);
-            }}
-          >
-            {clients.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
-          </TextField>
-        </DialogContent>
-        <DialogActions><Button variant="outlined" color="inherit" onClick={close}>Cancelar</Button></DialogActions>
-      </>
-    );
-  };
+  const create = <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setMode({ kind: 'new' })}>Nueva plantilla</Button>;
 
   return (
     <Page
       title="Plantillas de menú"
-      description="Menús de cinco semanas para usar con cualquier cliente. Cada uno recibe su copia, con las cantidades de su objetivo."
-      action={!!clients.length && <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={create}>Nueva plantilla</Button>}
+      description="Menús de cinco semanas para usar con cualquier cliente. Abre una para ver y cambiar sus comidas."
+      action={create}
     >
       {menus.length ? (
-        <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' } }}>
-          {menus.map((menu) => (
-            <Card key={menu.id} sx={{ p: 3, gap: 2, display: 'flex', flexDirection: 'column' }}>
-              <Box sx={{ gap: 1, display: 'flex', alignItems: 'flex-start' }}>
-                <Typography variant="h6" component="h2" sx={{ minWidth: 0, flexGrow: 1, overflowWrap: 'anywhere' }}>{menu.name}</Typography>
-                <IconButton aria-label={`Editar ${menu.name}`} onClick={() => setMode({ kind: 'edit', menu })}><Iconify icon="solar:pen-bold" /></IconButton>
-                <IconButton color="error" aria-label={`Borrar ${menu.name}`} onClick={() => setMode({ kind: 'delete', menu })}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton>
-              </Box>
-              <Typography variant="body2" sx={{ flexGrow: 1, color: 'text.secondary', overflowWrap: 'anywhere' }}>{menu.description || `Con ${menuFoods(createDiet(menu.diet)).length} alimentos distintos.`}</Typography>
-              <Button fullWidth size="large" variant="contained" color="inherit" disabled={!clients.length} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => setMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
-            </Card>
-          ))}
+        <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}>
+          {menus.map((menu) => <MenuCard key={menu.id} menu={menu} onMode={setMode} canApply={state.clients.some(isTracked)} />)}
         </Box>
       ) : (
-        <EmptyContent filled title="No hay plantillas" description={clients.length ? 'Crea la primera a partir del menú de un cliente.' : 'Podrás crear la primera cuando tengas un cliente con medidas.'} sx={{ py: 8 }} />
+        <EmptyContent filled title="No hay plantillas" description="Crea la primera a partir del menú base o del de un cliente." action={<Box sx={{ mt: 3 }}>{create}</Box>} sx={{ py: 8 }} />
       )}
-      <Dialog open={!!mode} onClose={close} fullWidth maxWidth="sm">{content()}</Dialog>
+      <MenuTemplateDialog mode={mode} onMode={setMode} />
     </Page>
+  );
+}
+
+function MenuCard({ menu, onMode, canApply }: { menu: MenuTemplate; onMode: (mode: Mode) => void; canApply: boolean }) {
+  const { diet, monday, average } = useMemo(() => {
+    const own = createDiet(menu.diet);
+    const days = own.weeks.flatMap((_, week) => menuWeek(own, week));
+    return { diet: own, monday: days[0], average: days.reduce((total, d) => total + kcal(sumMacros(d.meals.map(own.mealMacros))), 0) / days.length };
+  }, [menu]);
+
+  return (
+    <Card sx={{ p: 3, gap: 2, display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+        <Typography variant="h6" component="h2" sx={{ minWidth: 0, flexGrow: 1, overflowWrap: 'anywhere' }}>{menu.name}</Typography>
+        <Tooltip title="Crear otra a partir de esta"><IconButton aria-label={`Duplicar ${menu.name}`} onClick={() => onMode({ kind: 'edit', menu: copyMenu(menu) })}><Iconify icon="solar:copy-bold" /></IconButton></Tooltip>
+        <Tooltip title="Borrar"><IconButton color="error" aria-label={`Borrar ${menu.name}`} onClick={() => onMode({ kind: 'delete', menu })}><Iconify icon="solar:trash-bin-trash-bold" /></IconButton></Tooltip>
+      </Box>
+      {menu.description && <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>{menu.description}</Typography>}
+      <Typography variant="subtitle2">{num(average)} kcal de referencia al día</Typography>
+      <Box sx={{ flexGrow: 1 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>El primer lunes</Typography>
+        <Box component="ul" sx={{ p: 0, m: 0, mt: 0.5, gap: 0.5, display: 'flex', listStyle: 'none', flexDirection: 'column' }}>
+          {monday.meals.map((meal, i) => (
+            <Typography key={i} component="li" variant="body2" noWrap><strong>{meal.time}</strong> {capital(meal.items.map((item) => item.label ?? item.foods.map(([key]) => diet.foods[key].name).join(' y ')).join(', '))}</Typography>
+          ))}
+        </Box>
+      </Box>
+      <Button fullWidth size="large" variant="contained" color="inherit" component={RouterLink} href={paths.menu(menu.id)} aria-label={`Ver y cambiar ${menu.name}`}>Ver y cambiar</Button>
+      <Button fullWidth size="large" variant="outlined" color="inherit" disabled={!canApply} startIcon={<Iconify icon="solar:import-bold" />} aria-label={`Aplicar ${menu.name} a un cliente`} onClick={() => onMode({ kind: 'apply', menu })}>Aplicar a un cliente</Button>
+    </Card>
   );
 }

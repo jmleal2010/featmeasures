@@ -33,10 +33,10 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar». `conflictOf` lo compara con `Client.avoid`; nulo no significa seguro.
 - `src/sections/diets` y `src/sections/menu-templates`: la dieta de todos los clientes en una lista, y las plantillas de menú.
 - `src/lib/swap.ts`: alimentos equivalentes y cómo se vuelve a montar una comida editada.
-- `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus bloques y alimentos; las cantidades salen del objetivo del nuevo cliente.
+- `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus comidas (`blocks`) y alimentos; las cantidades salen del objetivo del nuevo cliente.
 - `src/lib/test-alias.ts`: para probar módulos que importan con `src/`.
 - `src/store/food-search.ts`: buscador de productos en Open Food Facts (licencia ODbL: hay que citarla). Solo se le envía el texto buscado.
-- `src/lib/blocks.ts`: plantillas de bloques (`CoachState.blocks`). Aplicar una copia el bloque y los alimentos que falten.
+- `src/lib/blocks.ts`: plantillas de comidas (`CoachState.blocks`). Aplicar una copia la comida y los alimentos que falten.
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
 - `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta, que no baja del mínimo de calorías.
 - `src/lib/notices.ts`: avisos guardados, uno por medición. Se actualizan con cada cambio en `CoachProvider`, y la campana y Avisos los muestran aunque ya estén revisados.

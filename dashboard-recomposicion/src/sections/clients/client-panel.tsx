@@ -329,7 +329,7 @@ function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
       <Box sx={{ gap: 1.5, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
         {[
           ['Menú semanal', links.plan],
-          ['Bloques y platos', links.blocks],
+          ['Comidas y platos', links.blocks],
           ['Alimentos', links.foods],
           ['Micronutrientes', links.micros],
           ['Rutina', links.routine],

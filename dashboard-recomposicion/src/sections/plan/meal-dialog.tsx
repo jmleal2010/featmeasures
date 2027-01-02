@@ -1,6 +1,7 @@
 'use client';
 
 import type { Meal } from 'src/types/plan';
+import type { Macros } from 'src/types/progress';
 
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -17,12 +18,14 @@ import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 
 import { mealItems } from 'src/lib/swap';
 import { mealFoods } from 'src/lib/menus';
-import { useProgress } from 'src/store/progress-context';
+import { useDiet, useCurrentClient } from 'src/store/progress-context';
 
+import { MissingNote } from '../common/ui';
 import { useAvoidCheck } from '../foods/allergens';
 import { newRow, toRows, rowsReady, addedFoods, PortionEditor } from '../foods/portion-editor';
 
-type Props = { open: boolean; meal?: Meal; onSave: (meal: Meal) => void; onDelete?: () => void; onClose: () => void };
+/** `delta`: con qué cantidades entran los platos, frente al plan base */
+type Props = { open: boolean; meal?: Meal; delta: Macros; onSave: (meal: Meal) => void; onDelete?: () => void; onClose: () => void };
 
 /** Cambiar una comida de un día, o añadirla */
 export function MealDialog({ open, onClose, ...other }: Props) {
@@ -35,8 +38,9 @@ export function MealDialog({ open, onClose, ...other }: Props) {
 
 const isTime = (text: string) => /^\d{2}:\d{2}$/.test(text);
 
-function MealForm({ meal, onSave, onDelete, onClose }: Omit<Props, 'open'>) {
-  const { client, diet, menuDelta } = useProgress();
+function MealForm({ meal, delta, onSave, onDelete, onClose }: Omit<Props, 'open'>) {
+  const diet = useDiet();
+  const avoid = useCurrentClient()?.avoid;
   const [blockId, setBlockId] = useState(meal?.block ?? diet.blocks[0].id);
   const [time, setTime] = useState(meal?.time ?? '17:00');
   const [dish, setDish] = useState('');
@@ -44,11 +48,11 @@ function MealForm({ meal, onSave, onDelete, onClose }: Omit<Props, 'open'>) {
 
   const block = diet.blocks.find((b) => b.id === blockId) ?? diet.blocks[0];
 
-  const { blocked, notice } = useAvoidCheck({ diet, avoid: client.avoid, foods: addedFoods(rows, mealFoods(meal ? [meal] : [])) });
+  const { blocked, notice } = useAvoidCheck({ diet, avoid, foods: addedFoods(rows, mealFoods(meal ? [meal] : [])) });
 
   const pickDish = (index: string) => {
     setDish(index);
-    setRows(toRows(diet.adaptDish(block, block.dishes[Number(index)].items, menuDelta)));
+    setRows(toRows(diet.adaptDish(block, block.dishes[Number(index)].items, delta)));
   };
 
   const handleSave = () => {
@@ -63,8 +67,9 @@ function MealForm({ meal, onSave, onDelete, onClose }: Omit<Props, 'open'>) {
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
           {notice}
+          <MissingNote text={(!rowsReady(rows) && 'elige cada alimento, sin repetir, y pon sus gramos') || (!time.trim() && 'pon el momento')} />
           <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-            <TextField select label="Bloque" value={block.id} onChange={(e) => { setBlockId(e.target.value); setDish(''); }}>
+            <TextField select label="Tipo de comida" value={block.id} onChange={(e) => { setBlockId(e.target.value); setDish(''); }}>
               {diet.blocks.map((b) => <MenuItem key={b.id} value={b.id}>{`${b.name} · ${b.when}`}</MenuItem>)}
             </TextField>
             {isTime(time) ? (

@@ -24,7 +24,7 @@ import { BASE_KCAL } from 'src/lib/nutrition';
 import { useCoach } from 'src/store/coach-context';
 import { newBlock, copyBlock } from 'src/lib/blocks';
 import { DietProvider } from 'src/store/progress-context';
-import { GROUPS, createDiet, BASE_MACROS } from 'src/lib/plan';
+import { named, GROUPS, createDiet, BASE_MACROS } from 'src/lib/plan';
 
 import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
@@ -32,10 +32,10 @@ import { Iconify } from 'src/components/iconify';
 import { EmptyContent } from 'src/components/empty-content';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
-import { Page, GroupDot } from '../common/ui';
 import { AccentShape } from '../common/widgets';
 import { BlockEditor } from '../blocks/block-editor';
 import { ApplyBlockDialog } from '../blocks/apply-dialog';
+import { Page, GroupDot, MissingNote } from '../common/ui';
 import { blockNamed, BlockFields } from '../blocks/block-form';
 
 // ----------------------------------------------------------------------
@@ -60,13 +60,13 @@ export function BlockTemplatesView() {
 
   return (
     <Page
-      title="Bloques"
+      title="Comidas"
       description="Tus plantillas de comidas, disponibles para todos los clientes. Al añadir una, el cliente recibe su propia copia con los alimentos que le falten y las cantidades de su objetivo."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={create}>Nueva plantilla</Button>}
     >
       {state.blocks.length ? (
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' } }}>
-          {state.blocks.map((b) => (
+          {state.blocks.map(named).map((b) => (
             <Card key={b.id} sx={{ p: 3, gap: 2.5, display: 'flex', flexDirection: 'column' }}>
               <Box sx={{ zIndex: 1, display: 'flex', alignItems: 'center' }}>
                 <Label color={b.fixed ? 'default' : 'primary'}>{b.fixed ? 'Cantidades fijas' : 'Se ajusta al cliente'}</Label>
@@ -151,6 +151,7 @@ function TemplateForm({ block, isNew, onSave, onClose }: DialogProps & { block: 
       <DialogTitle>{isNew ? 'Nueva plantilla' : 'Editar plantilla'}</DialogTitle>
       <DialogContent>
         <Box sx={{ pt: 1, gap: 3, display: 'flex', flexDirection: 'column' }}>
+          <MissingNote text={!ready && 'pon el nombre, cuándo se come y al menos una opción'} />
           <BlockFields withKind withDescription block={draft} onChange={setDraft} />
           {!draft.fixed && (
             <Alert severity="info">
@@ -162,7 +163,6 @@ function TemplateForm({ block, isNew, onSave, onClose }: DialogProps & { block: 
         </Box>
       </DialogContent>
       <DialogActions>
-        {!ready && <Typography variant="caption" sx={{ mr: 'auto', color: 'text.secondary' }}>Faltan el nombre, el momento o la primera opción.</Typography>}
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
         <Button variant="contained" disabled={!ready} onClick={() => onSave({ ...draft, groups, name: draft.name.trim(), when: draft.when.trim(), description: draft.description?.trim() || undefined })}>Guardar</Button>
       </DialogActions>
