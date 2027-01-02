@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePopover } from 'minimal-shared/hooks';
 
 import Box from '@mui/material/Box';
@@ -18,10 +20,13 @@ import { CustomPopover } from 'src/components/custom-popover';
 
 import { signOut, useSession } from 'src/auth/session';
 
+const BrandDialog = dynamic(() => import('src/sections/print/brand-dialog').then((m) => m.BrandDialog));
+
 /** AccountPopover de Minimals */
 export function AccountButton() {
   const menu = usePopover();
   const { user } = useSession();
+  const [branding, setBranding] = useState(false);
   if (!user?.role) return null;
   return (
     <>
@@ -35,6 +40,10 @@ export function AccountButton() {
         </Box>
         <Divider sx={{ borderStyle: 'dashed' }} />
         <MenuList>
+          <MenuItem onClick={() => { menu.onClose(); setBranding(true); }}>
+            <Iconify icon="solar:gallery-wide-bold" />
+            Tu marca y logo
+          </MenuItem>
           <MenuItem component={RouterLink} href={paths.welcome} onClick={menu.onClose}>
             <Iconify icon="solar:user-id-bold" />
             Cambiar perfil
@@ -45,6 +54,7 @@ export function AccountButton() {
           </MenuItem>
         </MenuList>
       </CustomPopover>
+      {branding && <BrandDialog title="Plan de tu cliente" onClose={() => setBranding(false)} />}
     </>
   );
 }

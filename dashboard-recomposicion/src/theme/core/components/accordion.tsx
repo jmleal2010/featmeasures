@@ -114,7 +114,8 @@ const disableGuttersVariants = [
     props: (props) => !!props.disableGutters,
     style: ({ theme }) => ({
       borderBottom: `solid 1px ${theme.vars.palette.divider}`,
-      '&:last-of-type': { borderBottom: 'none' },
+      // Con `outlined` es una caja: sin esto, la última se queda sin borde inferior
+      '&:last-of-type:not(.MuiPaper-outlined)': { borderBottom: 'none' },
       '&::before': { display: 'none' }, // Hide the border
       [`& .${accordionSummaryClasses.root}`]: {
         paddingLeft: 0,

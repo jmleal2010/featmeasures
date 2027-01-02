@@ -549,7 +549,7 @@ Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué in
 
 Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo. Si has apuntado alergias, también salen, con los alimentos que chocan.
 
-Con «Tu marca» pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
+Con «Tu marca», aquí o en el menú de tu cuenta (arriba a la derecha), pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
 
 ### Menú semanal: cambiar una comida
 
