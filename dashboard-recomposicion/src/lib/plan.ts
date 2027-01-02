@@ -156,7 +156,8 @@ export type Diet = ReturnType<typeof createDiet>;
 export function createDiet(custom?: CustomDiet) {
   const foods = custom?.foods ?? PLAN.foods;
   const blocks = custom?.blocks?.map(named) ?? PLAN.blocks;
-  const weeks: PlanDay[][] = PLAN.weeks.map((week, w) => week.map((day, d) => custom?.days?.[dayKey(w, d)] ?? day));
+  const everyWeek: PlanDay[][] = PLAN.weeks.map((week, w) => week.map((day, d) => custom?.days?.[dayKey(w, d)] ?? day));
+  const weeks = everyWeek.slice(0, custom?.cycle ?? everyWeek.length);
 
   const findBlock = (id: string): Block => blocks.find((b) => b.id === id) ?? blocks[0];
   const blockName = (id: string) => findBlock(id).name;
@@ -289,6 +290,11 @@ export function createDiet(custom?: CustomDiet) {
     }));
   }
 
+  const mainMeals = (meals: Meal[]) => meals.filter((m) => blockFactors(m.block, NO_DELTA) !== null).length;
+
+  /** Lo que hay que guardar de un día además de sus comidas, para que siga a su objetivo tenga las que tenga */
+  const dayGoal = (meals: Meal[], { p, c, f }: Macros): Pick<PlanDay, 'goal'> => (mainMeals(meals) === MAIN_MEALS ? {} : { goal: { p, c, f } });
+
   /** Separa un plato en las opciones de su bloque. */
   function dishParts(block: Block, items: FoodPortion[]) {
     let left = items;
@@ -367,15 +373,28 @@ export function createDiet(custom?: CustomDiet) {
     const has = (portions: FoodPortion[]) => portions.some((p) => p[0] === key);
     return (
       blocks.some((b) => b.dishes.some((d) => has(d.items)) || b.groups.some((g) => g.options.some(has))) ||
-      weeks.flat().some((d) => d.meals.some((m) => m.items.some((i) => has(i.foods))))
+      everyWeek.flat().some((d) => d.meals.some((m) => m.items.some((i) => has(i.foods))))
     );
   };
-  const usesBlock = (id: string) => weeks.flat().some((d) => d.meals.some((m) => m.block === id));
+  const usesBlock = (id: string) => everyWeek.flat().some((d) => d.meals.some((m) => m.block === id));
 
   return {
-    foods, blocks, weeks, groupOf, blockName, portionMacros, mealMacros, portionLabel, itemLabel,
+    foods, blocks, weeks, dayGoal, groupOf, blockName, portionMacros, mealMacros, portionLabel, itemLabel,
     adaptPortion, adaptMeals, fitMeals, scaleMeals, adaptDish, adaptBlock, exampleDish, shoppingList, usesFood, usesBlock,
   };
+}
+
+/** Las comidas de un día con las cantidades del objetivo de ahora */
+export function dayMeals(diet: Diet, target: { training: Macros; rest: Macros }, day: PlanDay, rest: boolean): Meal[] {
+  const written = day.goal;
+  if (!written) return diet.adaptMeals(day.meals, dayDelta(target, day.rest, rest), day.delta);
+  const goal = rest ? target.rest : target.training;
+  const change = minus(goal, written);
+  if ([change.p, change.c, change.f].every((v) => Math.abs(v) < 0.01)) return day.meals;
+  // Desde lo que suma y no desde el objetivo: si el profesional lo dejó por encima o por debajo, se respeta
+  const now = sumMacros(day.meals.map(diet.mealMacros));
+  const next = (key: keyof Macros) => Math.max(now[key] * 0.3, now[key] + change[key]);
+  return diet.fitMeals(day.meals, { p: next('p'), c: next('c'), f: next('f') });
 }
 
 /** Una semana del menú con las cantidades de cada día, según se entrene o se descanse. */
@@ -383,5 +402,5 @@ export const adaptedWeek = (state: AppState, target: { training: Macros; rest: M
   diet.weeks[week].map((d, i) => {
     const rest = !trainsOn(state, i);
     const delta = dayDelta(target, d.rest, rest);
-    return { rest, delta, writtenAsRest: d.rest, meals: diet.adaptMeals(d.meals, delta, d.delta) };
+    return { rest, delta, writtenAsRest: d.rest, meals: dayMeals(diet, target, d, rest) };
   });

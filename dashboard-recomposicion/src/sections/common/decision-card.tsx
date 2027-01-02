@@ -22,8 +22,6 @@ export function DecisionCard() {
   const openReview = useOpenReview();
   const review = reviewOf(client, coach, food);
   const { decision, findings, pending, changes, current } = review;
-  const inPhase = state.measurements.filter((m) => m.date >= state.phaseStart);
-  const [a, b] = inPhase.slice(-2);
   const applied = !!review.decisionKey && state.appliedDecisions.includes(review.decisionKey);
   const [finding] = findings;
   const showFinding = finding && (finding.kind === 'fix' || !decision?.adjustment);
@@ -47,7 +45,7 @@ export function DecisionCard() {
       <AlertTitle>{showFinding ? finding.title : decision!.title}</AlertTitle>
       {showFinding ? finding.text : decision!.message}
       <Typography variant="body2" sx={{ mt: 0.5 }}>
-        {decision && `En ${num(decision.days)} días: ${signed(b.weight - a.weight)} kg y ${signed(decision.waistChange)} cm de cintura (${signed(decision.weeklyRate, 2)} kg por semana).`}
+        {decision && `En ${num(decision.days)} días: ${signed((decision.weeklyRate * decision.days) / 7)} kg y ${signed(decision.waistChange)} cm de cintura (${signed(decision.weeklyRate, 2)} kg por semana).`}
         {applied && ' Ya revisado y aplicado.'}
         {food && state.adjustment !== 0 && ` Ajuste total: ${signed(state.adjustment, 0)} kcal al día.`}
         {changes && ` Las cantidades del menú siguen siendo para ${num(current.weight, 1)} kg.`}

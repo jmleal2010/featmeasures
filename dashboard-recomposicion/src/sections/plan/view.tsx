@@ -11,6 +11,8 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -43,9 +45,11 @@ const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 export function PlanView() {
   const { client, state, update, target, diet, updateDiet, menuDelta } = useProgress();
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
-  const cycle = Math.max(0, Math.floor(elapsed / 35));
-  const current = elapsed >= 0 ? elapsed % 35 : 0;
-  const [week, setWeek] = useState(Math.floor(current / 7));
+  const length = diet.weeks.length * 7;
+  const cycle = Math.max(0, Math.floor(elapsed / length));
+  const current = elapsed >= 0 ? elapsed % length : 0;
+  const [picked, setWeek] = useState(Math.floor(current / 7));
+  const week = Math.min(picked, diet.weeks.length - 1);
   const [day, setDay] = useState(current % 7);
   const [view, setView] = useState<'week' | 'day'>('week');
   const openDay = (i: number) => {
@@ -56,7 +60,7 @@ export function PlanView() {
   const days = adaptedWeek(state, target, diet, week);
   const selected = days[day];
   const session = sessionOn(state, day);
-  const monday = addDays(state.planStart, cycle * 35 + week * 7);
+  const monday = addDays(state.planStart, cycle * length + week * 7);
   const date = addDays(monday, day);
 
   const [editing, setEditing] = useState<number | null>(null); // -1 es una comida nueva
@@ -64,7 +68,7 @@ export function PlanView() {
   const [menus, setMenus] = useState(false);
   const custom = !!state.diet?.days?.[dayKey(week, day)];
 
-  const toSave = (meals: Meal[]): PlanDay => ({ rest: selected.writtenAsRest, delta: selected.delta, meals });
+  const toSave = (meals: Meal[]): PlanDay => ({ rest: selected.writtenAsRest, delta: selected.delta, ...diet.dayGoal(meals, goalOn(target, selected.rest)), meals });
 
   const saveDay = (meals: Meal[]) =>
     updateDiet((d) => ({ ...d, days: { ...d.days, [dayKey(week, day)]: toSave(meals) } }));
@@ -104,6 +108,19 @@ export function PlanView() {
             onChange={(value) => value?.isValid() && setStart(value.format('YYYY-MM-DD'))}
             slotProps={{ textField: { size: 'small', helperText: 'Se ajusta al lunes', sx: { width: 200 } } }}
           />
+          <TextField
+            select
+            size="small"
+            label="Se repite cada"
+            value={diet.weeks.length}
+            onChange={(e) => {
+              const weeks = Number(e.target.value);
+              updateDiet(({ cycle: _, ...d }) => (weeks < PLAN.weeks.length ? { ...d, cycle: weeks } : d));
+            }}
+            sx={{ width: 140 }}
+          >
+            {PLAN.weeks.map((_, i) => <MenuItem key={i} value={i + 1}>{i ? `${i + 1} semanas` : 'Semana'}</MenuItem>)}
+          </TextField>
           <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={() => setMenus(true)}>Plantillas</Button>
           <Button variant="contained" component={RouterLink} href={`${paths.client(client.id).print}?semana=${week + 1}`} startIcon={<Iconify icon="solar:download-bold" />}>Descargar PDF</Button>
         </Box>
@@ -156,6 +173,10 @@ export function PlanView() {
           onMeal={setEditing}
           onCopy={() => setCopying(true)}
           onReset={custom ? resetDay : undefined}
+          onFit={() => {
+            saveDay(diet.fitMeals(selected.meals, goalOn(target, selected.rest)));
+            toast.success('Cantidades ajustadas al objetivo');
+          }}
         />
         <ShoppingCard title={`Semana ${week + 1} completa, en Mercadona`} days={days} />
       </Box>

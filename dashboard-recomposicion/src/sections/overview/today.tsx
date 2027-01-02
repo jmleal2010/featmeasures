@@ -14,7 +14,7 @@ import { RouterLink } from 'src/routes/components';
 import { todayISO } from 'src/lib/coach';
 import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
-import { dayDelta, trainsOn } from 'src/lib/plan';
+import { dayMeals, trainsOn } from 'src/lib/plan';
 import { useProgress } from 'src/store/progress-context';
 import { fDate, parseISO, daysBetween } from 'src/lib/format';
 
@@ -28,11 +28,11 @@ export function useToday() {
   const today = todayISO();
   const elapsed = daysBetween(state.planStart, today);
   const started = elapsed >= 0;
-  const dayIndex = started ? elapsed % 35 : 0;
+  const dayIndex = started ? elapsed % (diet.weeks.length * 7) : 0;
   const week = Math.floor(dayIndex / 7);
   const planDay = diet.weeks[week][dayIndex % 7];
   const rest = !trainsOn(state, dayIndex % 7);
-  const meals = diet.adaptMeals(planDay.meals, dayDelta(target, planDay.rest, rest), planDay.delta);
+  const meals = dayMeals(diet, target, planDay, rest);
   const weekday = (parseISO(today).getDay() + 6) % 7;
   return {
     today,

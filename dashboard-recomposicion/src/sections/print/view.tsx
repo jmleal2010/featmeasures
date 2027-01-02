@@ -112,7 +112,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
             {food && (
               <TextField select label="Semanas" value={weeks} disabled={!withFood} onChange={(e) => setWeeks(e.target.value)}>
                 {diet.weeks.map((_, i) => <MenuItem key={i} value={String(i)}>Semana {i + 1}</MenuItem>)}
-                <MenuItem value={ALL}>Las {diet.weeks.length} semanas</MenuItem>
+                {diet.weeks.length > 1 && <MenuItem value={ALL}>Las {diet.weeks.length} semanas</MenuItem>}
               </TextField>
             )}
             <Button size="large" variant="contained" disabled={!withFood && !parts.routine} startIcon={<Iconify icon="solar:download-bold" />} onClick={() => window.print()}>Descargar PDF</Button>

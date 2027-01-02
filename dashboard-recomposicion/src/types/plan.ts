@@ -33,8 +33,10 @@ export type Meal = { block: string; time: string; items: MealItem[] };
 /**
  * `rest`: se escribió como día de descanso, aunque luego se use en otro.
  * `delta`: diferencia con el plan base cuando se escribieron las cantidades. Sin valor, son las del plan base.
+ * `goal`: objetivo del día cuando se escribió. Solo en los que no tienen tres comidas principales: con él, al cambiar el
+ * objetivo cambia el día entero y no tres partes fijas.
  */
-export type PlanDay = { rest: boolean; meals: Meal[]; delta?: Macros };
+export type PlanDay = { rest: boolean; meals: Meal[]; delta?: Macros; goal?: Macros };
 export type Block = {
   id: string;
   /** Bloque del plan base del que se copió */
@@ -47,7 +49,7 @@ export type Block = {
   name: string;
   when: string;
   groups: { type: GroupType; pick: number; options: FoodPortion[][] }[];
-  dishes: { name: string; items: FoodPortion[]; tip: string }[];
+  dishes: { name: string; items: FoodPortion[]; /** Preparación */ tip: string; minutes?: number }[];
 };
 /** Plantilla global. Sus cantidades son para el día de entreno del plan base. */
 export type BlockTemplate = Block & { description?: string };
@@ -75,9 +77,11 @@ export type CustomDiet = {
   blocks?: Block[];
   /** Días cambiados del menú, por `semana-día` */
   days?: Record<string, PlanDay>;
+  /** Semanas que dura el menú antes de repetirse. Sin valor: las cinco. Las que no se usan no se borran. */
+  cycle?: number;
 };
 
-/** Menú de cinco semanas para copiar a otros clientes. `diet` lleva todos los días, con los bloques y alimentos que usan. */
+/** Menú de hasta cinco semanas para copiar a otros clientes. `diet` lleva todos los días, con los bloques y alimentos que usan. */
 export type MenuTemplate = { id: string; name: string; description?: string; goals?: DayGoals; diet: CustomDiet };
 
 /** Lo que debería sumar un día, según se entrene o se descanse */

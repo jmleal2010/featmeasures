@@ -217,22 +217,72 @@ export type Decision = {
 export const decisionId = (phase: Phase, a: Measurement, b: Measurement) =>
   `${phase}:${a.date}:${b.date}`;
 
-export function decide(a: Measurement, b: Measurement, phase: Phase, isFirst: boolean): Decision {
+/** Lo que oscila un pesaje de un día para otro por agua, sal o digestión, en kg. Orientativo. */
+const DAILY_SWING = 0.7;
+/** Agua que va y viene por semanas: no se quita aunque se pese a diario. Orientativo. */
+const WEEKLY_SWING = 0.55;
+/** Con esto, pocas veces se toma por cambio lo que es oscilación (`nutrition.test.ts`) */
+const CONFIDENCE = 1.64;
+/** Sin los pesajes sueltos se cuenta con la media de 3 días que pide el formulario */
+const weighInsOf = (m: Measurement) => m.weighIns?.length ?? 3;
+/** Ritmo que se busca en cada fase, en % del peso a la semana */
+const PACE: Record<Phase, number> = { deficit: -0.45, maintenance: 0, surplus: 0.2 };
+/** Más atrás ya no dice cómo va ahora */
+const MAX_TREND_DAYS = 45;
+
+/**
+ * Lee la última medición de una fase. Primero la compara con la anterior; si no se distingue de una oscilación
+ * normal del peso, con las de antes, hasta el último cambio de calorías (`since`).
+ */
+export function decide(list: Measurement[], phase: Phase, since = ''): Decision {
+  const last = list[list.length - 1];
+  const previous = list[list.length - 2];
+  const recent = compare(previous, last, phase, list.length === 2);
+  if (recent.unclear === undefined) return recent;
+  const far = list.find((m) => m.date >= since && daysOf(m.date, last.date) <= MAX_TREND_DAYS)!;
+  if (far && far.date < previous.date) {
+    const trend = compare(far, last, phase, false);
+    if (trend.unclear === undefined) return trend;
+  }
+  return { ...recent, adjustment: 0, severity: 'info', ...recent.unclear };
+}
+
+/** `unclear`: propone un cambio, pero la diferencia de peso cabe en lo que oscila de un día a otro */
+function compare(a: Measurement, b: Measurement, phase: Phase, isFirst: boolean): Decision & { unclear?: Pick<Decision, 'title' | 'message'> } {
   const days = daysOf(a.date, b.date);
   const weeklyRate = ((b.weight - a.weight) / Math.max(days, 1)) * 7;
   const waistChange = b.waist - a.waist;
   const pct = (weeklyRate / a.weight) * 100;
-  const result = (
-    adjustment: number,
-    title: string,
-    message: string,
-    severity: Decision['severity']
-  ): Decision => ({ days, weeklyRate, waistChange, adjustment, title, message, severity });
+  const decision = read(days, pct, waistChange, phase, b.strength, isFirst);
+  const base = { days, weeklyRate, waistChange };
+  if (!decision.adjustment) return { ...base, ...decision };
+  if (b.adherence === 'poor') {
+    return { ...base, adjustment: 0, title: 'No cambies las calorías todavía', message: 'No ha seguido bien la dieta, así que esta medición no dice si las calorías son las suyas. Mira primero qué le cuesta cumplir.', severity: 'warning' };
+  }
+  // La fuerza y la cintura no dependen de lo que oscile el peso
+  if (b.strength === 'worse' || (phase === 'surplus' && waistChange >= 1.5)) return { ...base, ...decision };
+  // ¿Podría ir como toca y que el peso de esos días engañe?
+  const expected = ((a.weight * PACE[phase]) / 100) * (days / 7);
+  const gap = Math.abs(b.weight - a.weight - expected);
+  const noise = DAILY_SWING * Math.sqrt(1 / weighInsOf(a) + 1 / weighInsOf(b) + WEEKLY_SWING ** 2);
+  if (gap >= CONFIDENCE * noise) return { ...base, ...decision };
+  return {
+    ...base,
+    ...decision,
+    unclear: {
+      title: 'Aún no está claro',
+      message: `El peso se sale un poco de lo previsto, pero puede ser agua o comida. Espera a la próxima medición${weighInsOf(b) < 7 ? ' y apunta la media de 7 días: se ve mucho antes' : ''}.`,
+    },
+  };
+}
+
+function read(days: number, pct: number, waistChange: number, phase: Phase, strength: Measurement['strength'], isFirst: boolean) {
+  const result = (adjustment: number, title: string, message: string, severity: Decision['severity']) => ({ adjustment, title, message, severity });
 
   if (days < 10) {
     return result(0, 'Espera', 'Han pasado menos de 10 días: es poco tiempo para decidir.', 'info');
   }
-  if (b.strength === 'worse') {
+  if (strength === 'worse') {
     // Si a la vez gana más de lo que toca en su fase, no le falta comida. Bajando rápido de peso, la cintura no cuenta.
     const gaining = {
       deficit: pct > 0 || (waistChange > 0 && pct >= -0.75),

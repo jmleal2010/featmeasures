@@ -162,7 +162,9 @@ export function reviewOf(client: TrackedClient, coach: Pick<CoachState, 'autoMen
   const inPhase = state.measurements.filter((m) => m.date >= state.phaseStart);
   const [a, b] = inPhase.slice(-2);
   const decisionKey = b ? decisionId(state.phase, a, b) : null;
-  const reading = b ? decide(a, b, state.phase, inPhase.length === 2) : null;
+  // Lo de antes del último cambio de calorías ya no dice cómo le van las de ahora
+  const changed = state.menu?.before !== undefined && state.menu.before !== state.adjustment;
+  const reading = b ? decide(inPhase, state.phase, changed ? state.menu!.date : undefined) : null;
   let decision = reading && !food ? withoutFood(reading, reading.severity === 'warning' && b.strength === 'worse') : reading;
   const key = reviewKey(state, measurement);
   const applied = !!decisionKey && state.appliedDecisions.includes(decisionKey);

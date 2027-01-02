@@ -8,7 +8,7 @@ import { EXTRAS } from 'src/lib/extra-measures';
 import { BLOCK_TEMPLATES } from 'src/lib/blocks';
 import { MAX_LOGO, LOGO_FORMAT } from 'src/lib/brand';
 import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
-import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
+import { MAX_REST, TEMPLATES, MAX_WEEKS, MAX_CARDIO, MAX_SESSIONS } from 'src/lib/routine';
 
 import { LOCAL_USER } from 'src/auth/session';
 
@@ -52,6 +52,8 @@ export const profileSchema = z.object({
 
 const macros = z.object({ p: z.number(), c: z.number(), f: z.number() });
 const group = z.enum(['P', 'V', 'H', 'F', 'G']);
+/** Dos semanas de pesajes diarios */
+export const MAX_WEIGH_INS = 14;
 const portions = z.array(z.tuple([z.string(), z.number().min(0).max(5000)]));
 
 const allergen = z.enum(ALLERGEN_KEYS);
@@ -76,7 +78,7 @@ const blockSchema = z.object({
   name: z.string(),
   when: z.string(),
   groups: z.array(z.object({ type: group, pick: z.number(), options: z.array(portions) })),
-  dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string() })),
+  dishes: z.array(z.object({ name: z.string(), items: portions, tip: z.string(), minutes: z.number().int().min(1).max(600).optional() })),
 });
 
 const dietSchema = z
@@ -89,6 +91,7 @@ const dietSchema = z
         z.object({
           rest: z.boolean(),
           delta: macros.optional(),
+          goal: macros.optional(),
           meals: z.array(
             z.object({
               block: z.string(),
@@ -99,6 +102,7 @@ const dietSchema = z
         })
       )
       .optional(),
+    cycle: z.number().int().min(1).max(5).optional(),
   })
   .refine((diet) => {
     const foods = diet.foods ?? PLAN.foods;
@@ -173,6 +177,7 @@ export const routineSchema = z.object({
               media: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
               superset: z.string().max(40).optional(),
               setTypes: z.array(setType).max(20).optional(),
+              video: z.url({ protocol: /^https?$/ }).max(300).optional(),
               progression: progressionSchema.optional(),
             })
           )
@@ -182,6 +187,9 @@ export const routineSchema = z.object({
     )
     .min(1)
     .max(MAX_SESSIONS),
+  weeks: z.array(z.object({ effort: z.string().trim().max(80), sets: z.number().int().min(-10).max(10).optional(), deload: z.boolean().optional() })).max(MAX_WEEKS).optional(),
+  cardio: z.array(z.object({ id: z.string(), name: z.string().trim().min(1).max(60), minutes: z.number().int().min(1).max(600), times: z.number().int().min(1).max(14), notes: z.string().trim().max(200).optional() })).max(MAX_CARDIO).optional(),
+  start: date.optional(),
   source: z.object({ id: z.string(), name: z.string() }).optional(),
 });
 
@@ -205,6 +213,8 @@ const stateSchema = z.object({
         waist: z.number().min(50).max(200),
         neck: z.number().min(25).max(70),
         strength: z.enum(['same', 'worse']),
+        weighIns: z.array(z.number().min(40).max(250)).max(MAX_WEIGH_INS).optional(),
+        adherence: z.enum(['good', 'poor']).optional(),
         bench: optionalNumber,
         squat: optionalNumber,
         row: optionalNumber,
@@ -219,6 +229,7 @@ const stateSchema = z.object({
   activeRoutine: z.string().optional(),
   progression: progressionSchema.optional(),
   workouts: z.array(workoutSchema).optional(),
+  cardio: z.array(z.object({ id: z.string(), date, name: z.string().min(1).max(60), minutes: z.number().int().min(1).max(600) })).optional(),
   weightOverrides: z.array(z.object({ exerciseId: z.string(), name: z.string(), weight: z.number().min(0).max(1000), date })).optional(),
   diet: dietSchema.optional(),
   habits: z

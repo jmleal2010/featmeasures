@@ -18,11 +18,10 @@ import { SET_TYPES, setTypesOf } from 'src/lib/progression';
 import { imageOf, mediaOf, supersetTags } from 'src/lib/exercises';
 import { GROUPS, adaptedWeek, trainingDaysOf } from 'src/lib/plan';
 import { capital, isClear, ALLERGENS, conflictOf, allergensOf } from 'src/lib/food';
-import { cycleWeek, restLabel, followsCycle, activeRoutine } from 'src/lib/routine';
+import { cycleWeek, restLabel, cycleTexts, cardioLabel, weekRoutine } from 'src/lib/routine';
 
 import { useSession } from 'src/auth/session';
 
-import { EFFORT } from '../routine/view';
 import { Credit } from '../routine/exercise-media';
 import { nextLabel } from '../routine/next-weight';
 
@@ -78,7 +77,7 @@ const List = ({ sx, ...other }: BoxProps<'ul'>) => (
 function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) {
   const { state, target, diet } = useProgress();
   const today = toISO(new Date());
-  const list = weeks.map((week) => ({ week, start: weekStart(state.planStart, week, today), days: adaptedWeek(state, target, diet, week) }));
+  const list = weeks.map((week) => ({ week, start: weekStart(state.planStart, week, today, diet.weeks.length), days: adaptedWeek(state, target, diet, week) }));
   const meals: Meals = list.flatMap(({ days }) => days.flatMap((d) => d.meals));
   // Un bloque puede llevar otras cantidades según el día: cada versión sale aparte, con su letra en el menú
   const names = new Map<string, string>();
@@ -112,7 +111,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
         <section key={week} data-page>
           <Heading>Semana {week + 1}</Heading>
           <Hint>
-            Del {fDate(start)} al {fDate(addDays(start, 6))}. El menú se repite cada {diet.weeks.length} semanas.
+            Del {fDate(start)} al {fDate(addDays(start, 6))}. El menú se repite cada {diet.weeks.length === 1 ? 'semana' : `${diet.weeks.length} semanas`}.
             {parts.menu && ' Pesa el arroz, la pasta y la avena en seco; la carne y el pescado, en crudo.'}
           </Hint>
           {parts.menu && days.map((day, i) => (
@@ -168,7 +167,7 @@ function FoodPages({ parts, weeks }: { parts: DocumentParts; weeks: number[] }) 
                 <Box sx={{ pt: 0.75, borderTop: LINE }}>
                   <Typography variant="subtitle2" component="h5" sx={{ breakAfter: 'avoid' }}>Ideas de platos</Typography>
                   {block.dishes.map((dish, i) => (
-                    <Typography key={i} variant="body2" sx={{ mt: 0.5, ...WHOLE }}><strong>{dish.name}:</strong> {dish.items.map(diet.portionLabel).join(', ')}.{dish.tip && ` ${dish.tip}`}</Typography>
+                    <Typography key={i} variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line', ...WHOLE }}><strong>{dish.name}{dish.minutes && ` (${dish.minutes} min)`}:</strong> {dish.items.map(diet.portionLabel).join(', ')}.{dish.tip && ` ${dish.tip}`}</Typography>
                   ))}
                 </Box>
               )}
@@ -229,7 +228,8 @@ const WARMUP_HINT = 'con poco peso, para preparar el ejercicio';
 
 function RoutinePages() {
   const { state } = useProgress();
-  const routine = activeRoutine(state);
+  const routine = weekRoutine(state);
+  const cycle = cycleTexts(state);
   const days = trainingDaysOf(state);
   const types = [...new Set(routine.sessions.flatMap((s) => s.exercises.flatMap(setTypesOf)))].filter((t) => t !== 'normal');
   const tags = new Map(routine.sessions.flatMap((s) => [...supersetTags(s.exercises)]));
@@ -238,12 +238,12 @@ function RoutinePages() {
     <section data-page>
       <Heading>Rutina: {routine.name}</Heading>
       <Hint>El próximo peso es con el que empiezas la siguiente vez. Si está en blanco, apunta el que uses.</Hint>
-      {followsCycle(state) && (
+      {cycle.length > 0 && (
         <Box sx={{ mb: 2.5, ...WHOLE }}>
           <Typography variant="body2" sx={{ mb: 0.5 }}>
-            Va en ciclos de {EFFORT.length} semanas y ahora toca la {cycleWeek(state, toISO(new Date())) + 1}. «En reserva» son las repeticiones que aún podrías hacer al acabar la serie.
+            Va en ciclos de {cycle.length} {cycle.length === 1 ? 'semana' : 'semanas'} y ahora toca la {cycleWeek(state, toISO(new Date())) + 1}.{routine.weeks?.length ? ' Las series de las tablas son las de esta semana.' : ''} «En reserva» son las repeticiones que aún podrías hacer al acabar la serie.
           </Typography>
-          <List>{EFFORT.map((text, i) => <li key={i}><strong>Semana {i + 1}:</strong> {text.toLowerCase()}</li>)}</List>
+          <List>{cycle.map((text, i) => <li key={i}><strong>Semana {i + 1}:</strong> {text.toLowerCase()}</li>)}</List>
         </Box>
       )}
       {!!types.length && (
@@ -288,6 +288,7 @@ function RoutinePages() {
                             <strong>{group && `${group.tag} · `}{e.name}</strong>
                             {e.muscle && <Box sx={{ typography: 'caption' }}>{e.muscle}</Box>}
                             {e.notes && <Box sx={{ typography: 'caption' }}>{e.notes}</Box>}
+                            {e.video && <Box component="a" href={e.video} sx={{ typography: 'caption', color: 'inherit' }}>Ver el vídeo de la técnica</Box>}
                           </div>
                         </Box>
                       </td>
@@ -303,6 +304,12 @@ function RoutinePages() {
           </Box>
         </Box>
       ))}
+      {!!routine.cardio?.length && (
+        <Box sx={{ mb: 3, ...WHOLE }}>
+          <Typography variant="subtitle1" component="h4">Cardio</Typography>
+          <List>{routine.cardio.map((c) => <li key={c.id}><strong>{c.name}:</strong> {cardioLabel(c)}</li>)}</List>
+        </Box>
+      )}
       {drawn && <Credit />}
     </section>
   );

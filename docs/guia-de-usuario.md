@@ -87,47 +87,21 @@ En pantallas pequeñas el menú se esconde y el contenido se ordena en una colum
 
 ## Panel, clientes, avisos y calendario
 
-### Panel: el resumen del día
+### Panel: para hoy
 
-El Panel es la primera pantalla y resume cómo va tu negocio.
+El Panel es la primera pantalla y te dice a quién atender.
 
-*[Captura en el PDF: Panel, parte de arriba]*
-
-1. **Nuevo cliente.** Abre el alta sin salir del Panel.
-2. **Ver avisos.** Esta franja solo sale si hay clientes por revisar.
-3. **Clientes activos.** Cuántos tienes y las altas del mes.
-4. **Total cobrado.** Todo lo que has cobrado, también a clientes en pausa, y lo que falta por cobrar.
-5. **Mediciones atrasadas.** Clientes a los que ya les tocaba medirse.
-6. **Clientes activos por plan.** Reparto entre tus planes.
-
-### Panel: cobros
-
-La zona central muestra el dinero de tus clientes activos.
-
-*[Captura en el PDF: Panel, cobros]*
-
-1. **Cobrado este mes.** Con la comparación frente al mes pasado.
-2. **Estado de los cobros.** Cobrado, pendiente y vencido.
-3. **Porcentajes.** Cuántos clientes tienen la medición al día y qué parte de lo facturado está cobrada.
-
-### Panel: previsión, insignias y citas
-
-Al bajar verás la facturación por plan y tres tarjetas a la derecha.
-
-*[Captura en el PDF: Panel, previsión, insignias y citas]*
-
-1. **Ingresos previstos.** Lo que entraría, mes a mes, si contratan tus clientes pendientes.
-2. **Últimas insignias.** Los premios más recientes de tus clientes.
+1. **Para hoy.** Cada cliente que necesita algo, por este orden: revisiones pendientes, mediciones que ya tocaban, planes que acaban en una semana o han terminado y cobros vencidos. El botón de cada uno lleva a hacerlo.
+2. **Revisar seguidos.** Sale si hay más de una revisión. Al decidir la de un cliente se abre la del siguiente.
 3. **Próximas citas.** «Ver calendario» abre la agenda completa.
+4. **Cobros.** Cobrado este mes, pendiente y vencido. El detalle está en Facturación.
+5. **Nuevo cliente.** Abre el alta sin salir del Panel.
 
 ### Panel: mediciones y clientes
 
-Al final están las últimas mediciones y la tabla de clientes.
-
-*[Captura en el PDF: Panel, mediciones y clientes]*
-
 1. **Últimas mediciones.** Pulsa una tarjeta para abrir la ficha de ese cliente.
 2. **Clientes.** La misma tabla de la pantalla Clientes. «Ver todos» la abre completa.
+3. **Últimas insignias.** Los premios más recientes de tus clientes.
 
 ### Clientes: la lista
 
@@ -307,6 +281,8 @@ La revisión compara lo que come ahora con lo que comería. Nada cambia hasta qu
 5. **Dejar como está.** Cierra el aviso sin cambiar cantidades.
 6. **Aprobar cambios.** Actualiza su menú y sus comidas. En modo manual se llama «Guardar cambios».
 
+Un cambio de peso de pocos días puede ser solo agua. Por eso, si no se distingue de esa variación, sale «Aún no está claro» y no se propone tocar las calorías. Tampoco si apuntaste que no ha seguido la dieta: primero hay que cumplirla.
+
 Si las calorías quedan por debajo de 1.200 kcal de media (mujer) o 1.500 (hombre), sale un aviso arriba y tienes que marcar «Lo he valorado y quiero seguir» para aprobarlas. Son límites orientativos. La propuesta automática nunca baja de ahí. Lo mismo pasa en el alta, la calculadora y el cambio de fase.
 
 ### Calendario
@@ -391,7 +367,7 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
 
-En el móvil, parte de las tarjetas salen plegadas: púlsalas para abrirlas.
+Lo que se consulta de vez en cuando sale plegado: objetivo de masa magra, insignias, macros del día, historial y fotos. Púlsalo para abrirlo. En el móvil hay más tarjetas plegadas.
 
 Entre medias están peso, masa magra, grasa y cintura, con el cambio desde que empezó. Más abajo ves su peso real frente al previsto y lo que falta para su objetivo de masa magra.
 
@@ -426,11 +402,12 @@ Mide siempre en las mismas condiciones: en ayunas, con la media de peso de tres 
 *[Captura en el PDF: Nueva medición]*
 
 1. **Fecha.** El día del control.
-2. **Medidas.** Peso medio, cintura y cuello.
-3. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación: si pierde fuerza pero gana más de la cuenta, no se propone subir calorías.
-4. **Marcas.** Opcional: press banca, sentadilla y remo.
-5. **Más medidas.** Opcional: pecho, brazo y muslo en cm, y seis pliegues en mm. Solo sirven para seguir su evolución: no cambian el % de grasa, los demás cálculos ni los avisos. La suma de pliegues sale cuando están los seis.
-6. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
+2. **Medidas.** Peso medio, cintura y cuello. Si tienes los pesajes sueltos, escríbelos en «Pesajes de estos días» y la media sale sola: cuantos más haya, más fiable es la recomendación.
+3. **Dieta.** Opcional: si la ha seguido. Si no, no se propone cambiar las calorías.
+4. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación: si pierde fuerza pero gana más de la cuenta, no se propone subir calorías.
+5. **Marcas.** Opcional: press banca, sentadilla y remo.
+6. **Más medidas.** Opcional: pecho, brazo y muslo en cm, y seis pliegues en mm. Solo sirven para seguir su evolución: no cambian el % de grasa, los demás cálculos ni los avisos. La suma de pliegues sale cuando están los seis.
+7. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
 
 ### Progreso: corregir mediciones
 
@@ -515,7 +492,7 @@ Están en tres grupos: Objetivos, Hábitos y Constancia. Muchas tienen niveles B
 
 ### Menú semanal
 
-El menú tiene cinco semanas que se repiten, con las cantidades calculadas para este cliente. Se abre con los siete días a la vista.
+El menú tiene hasta cinco semanas que se repiten, con las cantidades calculadas para este cliente. Se abre con los siete días a la vista.
 
 *[Captura en el PDF: Menú semanal]*
 
@@ -530,9 +507,13 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 
 Arriba ves las kcal y los macros que da la semana y los que le tocan. Cada día lleva su barra: se pone amarilla y dice cuántas kcal faltan o sobran si se separa más de un 10 % de su objetivo. Al cambiar una comida, los números del día se mueven según escribes. Son avisos: siempre puedes guardar.
 
-«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y comidas no se borran. Antes ves qué kcal y macros daría.
+«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen todos sus días, con las cantidades de su objetivo; sus alimentos y comidas no se borran. Antes ves qué kcal y macros daría.
 
 Si has apuntado sus alergias, arriba sale qué alimentos del menú no debería comer, con enlaces para ir a cambiarlos.
+
+«Se repite cada» decide cuántas semanas dura antes de volver a empezar, de una a cinco. Las que dejas fuera no se borran: vuelven si lo alargas.
+
+Un día puede tener las comidas que quieras. Si se aleja de su objetivo, en la vista de un día sale «Ajustar al objetivo», que reparte la diferencia entre sus comidas. Los días con más o menos de tres comidas principales que guardes desde ahora siguen a su objetivo cuando cambia; los que ya tenías no se tocan hasta que los cambies.
 
 «Semana de inicio» marca cuándo empieza la semana 1. Siempre se ajusta al lunes. Si has cambiado un día, «Volver al original» recupera sus comidas de partida.
 
@@ -639,7 +620,7 @@ Un plato es una combinación lista para usar en el menú.
 
 *[Captura en el PDF: Nuevo plato]*
 
-1. **Nombre.** Debajo añades alimentos y, si quieres, la preparación.
+1. **Nombre.** Debajo añades alimentos y, si quieres, los minutos y la receta paso a paso. Salen en el PDF, con las opciones para cambiar una comida.
 2. **Guardar.** Se activa cuando tiene nombre y algún alimento.
 
 ### Comidas y platos: añadir una plantilla
@@ -683,7 +664,8 @@ La rutina en uso marca qué entrena cada día y qué días come como día de des
 3. **Editar rutina.** Cambia sesiones y ejercicios solo para este cliente.
 4. **Días de entreno.** Pulsa un día para activarlo o quitarlo. El menú se ajusta.
 5. **Progresión de pesos.** Cómo se calcula el siguiente peso y cuántos kilos sube cada vez.
-6. **Semana del ciclo.** El plan va en ciclos de seis semanas, con una de descarga.
+6. **Semana del ciclo.** Si la rutina va por semanas, dice cuál toca y las tablas ya llevan sus series. La rutina base va en ciclos de seis, con una de descarga. «Volver a la semana 1» empieza el bloque de nuevo.
+7. **Cardio.** Lo que le toca cada semana y cuántas veces lo ha hecho. «Registrar» apunta una. Sale cuando la rutina lleva cardio.
 
 | Método | Cuándo sube el peso |
 |---|---|
@@ -824,12 +806,12 @@ Puedes probar números sin miedo: nada cambia hasta que guardas el perfil.
 
 1. **Guardar perfil.** Aplica los cambios. El peso, la cintura y el cuello se guardan como medición.
 2. **Pestañas.** Calorías y macros, Gasto real y Fórmulas y estudios.
-3. **Datos.** Fase, sexo, actividad, fórmula, medidas y objetivos.
+3. **Datos.** Fase, sexo, actividad, medidas, déficit o superávit y proteína. En «Avanzado» están la fórmula, los objetivos de grasa y masa magra y el factor de actividad.
 4. **Resultado.** Grasa, masa magra, gasto diario y las calorías que debe comer.
 
 ### Calculadora: factor de actividad
 
-Calcula cuánto se mueve de verdad, dentro y fuera del gimnasio.
+Calcula cuánto se mueve de verdad, dentro y fuera del gimnasio. Sale al abrir «Avanzado».
 
 *[Captura en el PDF: Factor de actividad]*
 
@@ -919,15 +901,15 @@ Las rutinas, comidas, alimentos y plantillas de menú del grupo Biblioteca son t
 
 ### Plantillas de menú
 
-Menús de cinco semanas para usar con cualquier cliente. También se abren desde el menú de cada uno.
+Menús semanales para usar con cualquier cliente. También se abren desde el menú de cada uno.
 
 1. **Nueva plantilla.** Empieza vacía, desde cero, o parte del menú base o del de un cliente, que no cambia.
-2. **Ver y cambiar.** La abre, con sus cinco semanas. Pulsa una comida para cambiarla, o un día para ver sus cantidades y copiarlo a otros.
-3. **Nombre y objetivo.** Las kcal de un día de entreno y de uno de descanso, y el reparto de macros. Es opcional: sirve para avisarte si un día se pasa o se queda corto, sin impedirte guardar.
-4. **Repetir en las demás semanas.** Copia la semana que ves en las otras cuatro.
+2. **Ver y cambiar.** La abre, con todas sus semanas. Pulsa una comida para cambiarla, o un día para ver sus cantidades y copiarlo a otros.
+3. **Nombre, duración y objetivo.** Cada cuántas semanas se repite, las kcal de un día de entreno y de uno de descanso, y el reparto de macros. Es opcional: sirve para avisarte si un día se pasa o se queda corto, sin impedirte guardar.
+4. **Repetir en las demás semanas.** Copia la semana que ves en las otras.
 5. **Variante por kcal.** Crea otra con las kcal que le digas, las mismas comidas y la misma proporción de macros. Si el cambio pasa del 30 %, te avisa para que revises las raciones.
 6. **Duplicar.** Crea una copia igual.
-7. **Aplicar a un cliente.** Antes de sustituir su menú ves las kcal y los macros que le daría y si choca con sus alergias.
+7. **Aplicar a clientes.** Elige uno o pulsa «A varios a la vez». Con varios, quien tenga algo que revisar por alergias o gustos se queda fuera: ese se hace uno a uno. Antes de sustituir su menú ves las kcal y los macros que le daría y si choca con sus alergias.
 8. **Papelera.** La borra. Quien ya la usa conserva su menú.
 
 Cada cliente recibe las cantidades de su objetivo, tenga las kcal que tenga la plantilla. Si hay días sin comidas, en esos conserva lo que ya tenía. Una plantilla completa sin objetivo usa como objetivo lo que da de media.
@@ -945,7 +927,7 @@ Tu colección de rutinas, clasificadas por fase.
 3. **Lápiz.** Edita la plantilla.
 4. **Duplicar.** Crea una copia para hacer una variante.
 5. **Papelera.** La borra. Los clientes conservan la suya.
-6. **Importar a un cliente.** Le da una copia.
+6. **Asignar a clientes.** Da una copia a uno o a varios.
 
 ### Rutinas: el editor
 
@@ -969,13 +951,19 @@ Para hacer una superserie, pulsa «Unir al anterior». Con tres o más ejercicio
 
 Las flechas de cada ejercicio cambian su orden.
 
-### Rutinas: importar a un cliente
+«Vídeo con la técnica» guarda un enlace, por ejemplo de YouTube. Sale en la rutina y en el PDF, y se rellena solo al volver a usar ese ejercicio.
+
+«Semanas» planifica un bloque de hasta 16: en cada una pones el esfuerzo y si lleva más series, menos o es de descarga. Al acabar, vuelve a la primera. Lo registrado en una descarga no cambia los próximos pesos.
+
+«Cardio» se pone por veces a la semana, con sus minutos y la intensidad.
+
+### Rutinas: asignar a clientes
 
 Elige quién la recibe y desde cuándo.
 
 *[Captura en el PDF: Importar una rutina a un cliente]*
 
-1. **Cliente.** Solo puede ser uno cada vez.
+1. **Clientes.** Uno, varios o «Elegir todos». Cada uno recibe su copia.
 2. **Usarla desde ahora.** Apagado, la guarda sin cambiar la que está en uso.
 3. **Importar.** Se activa al elegir cliente.
 
@@ -1056,6 +1044,8 @@ Open Food Facts lo completan voluntarios. Compara siempre los datos con la etiqu
 
 ### Tarifas
 
+Tarifas, Suscripciones y Cobros son las tres pestañas de Facturación.
+
 Los planes son los packs que vendes, con su precio y lo que incluyen. Vienen tres de ejemplo: Basic, Pro y Elite.
 
 *[Captura en el PDF: Planes]*
@@ -1107,8 +1097,10 @@ Todos tus cobros, también los de clientes en pausa. Un cobro pasa a vencido a l
 *[Captura en el PDF: Facturación]*
 
 1. **Nuevo cobro.** Anota un cobro suelto.
-2. **Cifras.** Cobrado este mes, pendiente, vencido y total cobrado.
-3. **Últimos 12 meses.** Lo cobrado y lo que falta, por mes.
+2. **Cifras.** Cobrado este mes, comparado con el pasado, pendiente, vencido y total cobrado.
+3. **Gráfica.** Lo cobrado y lo que falta, por mes, por plan o por cliente.
+4. **Clientes activos por plan.** Reparto entre tus planes.
+5. **Ingresos previstos.** Lo que entraría, mes a mes, si contratan tus clientes pendientes.
 
 Si algún plan se cobra cada cierto tiempo, sale también «Próximos cobros». Cuando toque, pulsa «Anotar cobro» y márcalo como cobrado cuando te paguen.
 

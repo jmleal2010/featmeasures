@@ -33,6 +33,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { Page } from '../common/ui';
 import { AssignDialog } from './assign-dialog';
 import { AccentShape } from '../common/widgets';
+import { BillingTabs } from '../billing/billing-tabs';
 
 // ----------------------------------------------------------------------
 
@@ -50,6 +51,7 @@ export function PlansView() {
       description="Los packs que vendes, con su precio y lo que incluyen. Lo demás se ajusta luego en la ficha de cada cliente."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing('new')}>Nuevo plan</Button>}
     >
+      <BillingTabs />
       <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' } }}>
         {state.plans.map((p) => {
           const count = subscribers(state, p).length;

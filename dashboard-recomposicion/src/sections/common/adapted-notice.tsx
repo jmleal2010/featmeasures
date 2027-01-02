@@ -7,7 +7,7 @@ import Alert from '@mui/material/Alert';
 import { menuWeight } from 'src/lib/review';
 import { num, signed } from 'src/lib/format';
 import { PHASE_NAMES } from 'src/lib/projection';
-import { dayDelta, trainsOn } from 'src/lib/plan';
+import { dayMeals, trainsOn } from 'src/lib/plan';
 import { kcal, sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
 
@@ -17,7 +17,7 @@ const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.lengt
 export function AdaptedNotice({ sx }: Pick<AlertProps, 'sx'>) {
   const { state, diet, target, menuDelta } = useProgress();
   // Media de la primera semana frente al objetivo: el menú base tiene un mínimo y un máximo
-  const offered = average(diet.weeks[0].map((d, i) => kcal(sumMacros(diet.adaptMeals(d.meals, dayDelta(target, d.rest, !trainsOn(state, i)), d.delta).map(diet.mealMacros)))));
+  const offered = average(diet.weeks[0].map((d, i) => kcal(sumMacros(dayMeals(diet, target, d, !trainsOn(state, i)).map(diet.mealMacros)))));
   const gap = offered - target.average;
   if (Math.abs(gap) > 200) {
     return (

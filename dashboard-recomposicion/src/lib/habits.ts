@@ -80,7 +80,7 @@ export function changeGoals(state: AppState, patch: Partial<Omit<Goals, 'from' |
 function allMealsDone(state: AppState, diet: Diet, date: string) {
   const elapsed = daysBetween(state.planStart, date);
   if (elapsed < 0) return false;
-  const count = diet.weeks[Math.floor((elapsed % 35) / 7)][elapsed % 7].meals.length;
+  const count = diet.weeks[Math.floor(elapsed / 7) % diet.weeks.length][elapsed % 7].meals.length;
   const done = new Set((state.doneMeals[date] ?? []).filter((i) => i < count));
   return count > 0 && done.size === count;
 }

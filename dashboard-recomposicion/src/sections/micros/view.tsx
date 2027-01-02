@@ -57,7 +57,7 @@ const show = (value: number, nutrient: Nutrient) => `${num(value, value < 20 && 
 export function MicrosView() {
   const { client, state, target, diet } = useProgress();
   const elapsed = daysBetween(state.planStart, toISO(new Date()));
-  const [week, setWeek] = useState(elapsed >= 0 ? Math.floor((elapsed % 35) / 7) : 0);
+  const [week, setWeek] = useState(elapsed >= 0 ? Math.floor(elapsed / 7) % diet.weeks.length : 0);
   const [day, setDay] = useState(-1); // -1: media de la semana
   const [editing, setEditing] = useState<Nutrient | null>(null);
 

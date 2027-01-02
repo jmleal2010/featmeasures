@@ -1,5 +1,5 @@
 import type { Nutrient, CustomDiet } from './plan';
-import type { Routine, Workout, Progression, WeightOverride } from './routine';
+import type { Routine, Workout, CardioLog, Progression, WeightOverride } from './routine';
 
 export type Sex = 'h' | 'm';
 export type Phase = 'deficit' | 'maintenance' | 'surplus';
@@ -32,10 +32,15 @@ export type ExtraKey = 'chest' | 'arm' | 'thigh' | 'triceps' | 'subscapular' | '
 
 export type Measurement = {
   date: string; // YYYY-MM-DD
+  /** La media de `weighIns`, si se apuntaron sueltos */
   weight: number;
+  /** Cada pesaje de esos días. Sin valor: una media de 3, que es lo que se pide. */
+  weighIns?: number[];
   waist: number;
   neck: number;
   strength: 'same' | 'worse';
+  /** Si ha seguido la dieta desde la última vez. Sin valor: no se apuntó. */
+  adherence?: 'good' | 'poor';
   bench?: number;
   squat?: number;
   row?: number;
@@ -103,6 +108,7 @@ export type AppState = {
   /** Entrenos registrados, del más antiguo al más reciente */
   workouts?: Workout[];
   weightOverrides?: WeightOverride[];
+  cardio?: CardioLog[];
   habits?: Record<string, HabitDay>;
   /** Cada cambio de metas, del más antiguo al más reciente */
   goals?: Goals[];
