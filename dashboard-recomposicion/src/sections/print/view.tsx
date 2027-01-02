@@ -2,6 +2,7 @@
 
 import type { DocumentParts } from './document';
 
+import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
@@ -29,6 +30,8 @@ import { ClientDocument } from './document';
 
 // ----------------------------------------------------------------------
 
+const BrandDialog = dynamic(() => import('./brand-dialog').then((m) => m.BrandDialog));
+
 /** Al imprimir solo queda el documento, que cuelga de `body`: así ni el menú ni la cabecera estorban a los saltos de página */
 const PRINT_CSS = `
 @page { size: A4; margin: 14mm 14mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt sans-serif; color: #637381; } }
@@ -52,6 +55,7 @@ const ROUTINE_PART = { key: 'routine' as const, label: 'Rutina' };
 export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: boolean }) {
   const { client, diet } = useProgress();
   const { food, training } = useAccess();
+  const [branding, setBranding] = useState(false);
   const [weeks, setWeeks] = useState(diet.weeks[week - 1] ? String(week - 1) : '0');
   const [picked, setPicked] = useState<DocumentParts>({ menu: !fromRoutine, shopping: !fromRoutine, options: false, routine: fromRoutine });
 
@@ -90,7 +94,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
   const content = <ClientDocument kind={kind} parts={parts} weeks={weeks === ALL ? diet.weeks.map((_, i) => i) : [Number(weeks)]} />;
 
   return (
-    <Page title="Plan en PDF" description={`Lo que le mandas a ${client.name}. Repásalo antes: sale tal como lo ves aquí${food ? ', con las cantidades aprobadas' : ''}.`}>
+    <Page title="Plan en PDF" description={`Lo que le mandas a ${client.name}. Repásalo antes: sale tal como lo ves aquí${food ? ', con las cantidades aprobadas' : ''}.`} action={<Button variant="outlined" color="inherit" onClick={() => setBranding(true)}>Tu marca</Button>}>
       <style>{PRINT_CSS}</style>
       <Box sx={{ gap: 3, display: 'grid', alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: '300px 1fr' }, '& > *': { minWidth: 0 } }}>
         <Card sx={{ p: 3 }}>
@@ -119,6 +123,7 @@ export function PrintView({ week, fromRoutine }: { week: number; fromRoutine: bo
           {withFood || parts.routine ? content : <Typography variant="body2" sx={{ color: 'grey.600' }}>Marca algo para incluir.</Typography>}
         </Card>
       </Box>
+      {branding && <BrandDialog title={`${kind} de ${client.name}`} onClose={() => setBranding(false)} />}
       <Portal><div className="client-document">{content}</div></Portal>
     </Page>
   );

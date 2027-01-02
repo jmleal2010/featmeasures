@@ -12,6 +12,7 @@ import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
 
 import { countSets, restLabel } from 'src/lib/routine';
+import { mediaOf, supersetTags } from 'src/lib/exercises';
 import { PHASE_NAMES, PHASE_COLORS } from 'src/lib/projection';
 import { METHODS, SET_TYPES, setTypesOf, workingSets } from 'src/lib/progression';
 
@@ -19,6 +20,7 @@ import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
 import { NextWeightCell } from './next-weight';
+import { ExerciseThumb } from './exercise-media';
 import { DataTable } from '../common/data-table';
 
 // ----------------------------------------------------------------------
@@ -39,6 +41,7 @@ const typesLabel = (e: Exercise) =>
 export function SessionTable({ session, day, onLog }: { session: RoutineSession; day?: string; onLog: () => void }) {
   const color = sessionColor(session.name);
   const count = session.exercises.length;
+  const tags = supersetTags(session.exercises);
   return (
     <DataTable
       minWidth={600}
@@ -57,22 +60,32 @@ export function SessionTable({ session, day, onLog }: { session: RoutineSession;
         { id: 'rest', label: 'Descanso', align: 'right' },
         { id: 'next', label: 'Próximo peso', align: 'right' },
       ]}
-      rows={session.exercises.map((e) => (
-        <TableRow hover key={e.id}>
-          <TableCell>
-            <Typography variant="subtitle2">{e.name}</Typography>
-            {e.notes && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{e.notes}</Typography>}
-            {e.progression && <Typography variant="caption" component="p" sx={{ color: 'text.disabled' }}>{METHODS[e.progression.method].label}</Typography>}
-          </TableCell>
-          <TableCell>{e.muscle ? <Label color={color}>{e.muscle}</Label> : '—'}</TableCell>
-          <TableCell align="right">
-            <Box sx={{ whiteSpace: 'nowrap' }}>{workingSets(e)} × {e.reps}</Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>{typesLabel(e)}</Typography>
-          </TableCell>
-          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{e.rest === undefined ? '—' : restLabel(e.rest)}</TableCell>
-          <NextWeightCell exercise={e} />
-        </TableRow>
-      ))}
+      rows={session.exercises.map((e) => {
+        const media = mediaOf(e);
+        const group = tags.get(e.id);
+        return (
+          <TableRow hover key={e.id}>
+            <TableCell>
+              <Box sx={{ gap: 1.5, minWidth: 200, display: 'flex', alignItems: 'center' }}>
+                {media && <ExerciseThumb media={media} name={e.name} />}
+                <div>
+                  {group && <Label color="info">{group.name} {group.tag}</Label>}
+                  <Typography variant="subtitle2">{e.name}</Typography>
+                  {e.notes && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{e.notes}</Typography>}
+                  {e.progression && <Typography variant="caption" component="p" sx={{ color: 'text.disabled' }}>{METHODS[e.progression.method].label}</Typography>}
+                </div>
+              </Box>
+            </TableCell>
+            <TableCell>{e.muscle ? <Label color={color}>{e.muscle}</Label> : '—'}</TableCell>
+            <TableCell align="right">
+              <Box sx={{ whiteSpace: 'nowrap' }}>{workingSets(e)} × {e.reps}</Box>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>{typesLabel(e)}</Typography>
+            </TableCell>
+            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{group && !group.last ? 'Sin descanso' : e.rest === undefined ? '—' : restLabel(e.rest)}</TableCell>
+            <NextWeightCell exercise={e} />
+          </TableRow>
+        );
+      })}
     />
   );
 }

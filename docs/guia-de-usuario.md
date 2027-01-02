@@ -4,7 +4,8 @@
 
 > Las capturas están en `Guía de usuario de FitMeasures.pdf`. La guía describe la versión del 29 de diciembre por la mañana (`a58fc56`):
 > sus capturas aún no incluyen el registro de cuentas, los perfiles (entrenador, nutricionista o ambos), los micronutrientes,
-> el plan en PDF, los próximos cobros ni los avisos de copia y de calorías bajas.
+> el plan en PDF, los próximos cobros, los avisos de copia y de calorías bajas, las ilustraciones de los ejercicios, las alergias apuntadas
+> ni las plantillas de menú.
 
 FitMeasures es el panel con el que un nutricionista o preparador lleva a sus clientes: mediciones, comidas, rutinas, citas y cobros. Esta guía recorre todas las pantallas en el orden en que aparecen en el menú.
 
@@ -392,7 +393,7 @@ Aquí se ve si el cliente avanza al ritmo previsto.
 
 1. **Indicadores.** Peso, masa magra, grasa y cintura, con el cambio desde el primer día.
 2. **Decisión.** El resultado de la última quincena. Si se aleja de lo previsto, aquí sale el botón «Revisar».
-3. **Gráficas.** Peso real y previsto. Debajo están la masa magra y la cintura.
+3. **Gráficas.** Peso real y previsto. Debajo están la masa magra y la cintura. Si apuntas más medidas, sale otra gráfica para ver cada una.
 4. **Nueva medición.** Añade un control.
 
 ### Progreso: apuntar una medición
@@ -405,7 +406,8 @@ Mide siempre en las mismas condiciones: en ayunas, con la media de peso de tres 
 2. **Medidas.** Peso medio, cintura y cuello.
 3. **Fuerza.** Si va igual o mejor que la última vez, o peor en varios ejercicios. Influye en la recomendación: si pierde fuerza pero gana más de la cuenta, no se propone subir calorías.
 4. **Marcas.** Opcional: press banca, sentadilla y remo.
-5. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
+5. **Más medidas.** Opcional: pecho, brazo y muslo en cm, y seis pliegues en mm. Solo sirven para seguir su evolución: no cambian el % de grasa, los demás cálculos ni los avisos. La suma de pliegues sale cuando están los seis.
+6. **Guardar.** Actualiza sus gráficas. Las cantidades del menú siguen igual hasta que las apruebes.
 
 ### Progreso: corregir mediciones
 
@@ -502,13 +504,19 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 6. **Lista de la compra.** Todo lo que necesita esa semana.
 7. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
+«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y bloques no se borran. Antes ves cuántas kcal daría.
+
+Si has apuntado sus alergias, arriba sale qué alimentos del menú no debería comer, con enlaces para ir a cambiarlos.
+
 «Semana de inicio» marca cuándo empieza la semana 1. Siempre se ajusta al lunes. Si has cambiado un día, «Volver al original» recupera sus comidas de partida.
 
 ### Plan en PDF
 
 Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué incluir y qué semanas, repasa la vista previa y pulsa «Descargar PDF». En la ventana de imprimir, elige «Guardar como PDF».
 
-Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo.
+Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo. Si has apuntado alergias, también salen, con los alimentos que chocan.
+
+Con «Tu marca» pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
 
 ### Menú semanal: cambiar una comida
 
@@ -519,9 +527,11 @@ Puedes usar un plato ya hecho o elegir alimento por alimento.
 1. **Bloque.** Qué tipo de comida es. Al lado está la hora.
 2. **Usar un plato.** Rellena la comida con una receta del bloque.
 3. **Añadir alimento.** Suma otro ingrediente. Las etiquetas muestran los macros al momento.
-4. **Alergias.** Avisa de alérgenos y compara con lo que dijo en su cuestionario. Si no respondió, te lo recuerda.
+4. **Alergias.** Enseña los alérgenos, lo que has apuntado y lo que dijo en su cuestionario. Si añades algo que choca, o falta mirar su etiqueta, tienes que confirmarlo.
 5. **Quitar del día.** Elimina esta comida.
 6. **Guardar.** Cambia solo esa comida de ese día.
+
+Cada alimento tiene un botón «Cambiar por otro equivalente». Propone otros de su grupo con la cantidad ya calculada y te dice cuánto cambian las kcal y los macros.
 
 ### Menú semanal: copiar un día
 
@@ -530,7 +540,7 @@ Copia todas las comidas de un día a otros.
 *[Captura en el PDF: Copiar un día]*
 
 1. **Destino.** Marca semanas y días.
-2. **Copiar.** Sustituye las comidas de los días elegidos.
+2. **Copiar.** Sustituye las comidas de los días elegidos. Si alguna choca con sus alergias, te pide confirmarlo.
 
 ### Menú semanal: lista de la compra
 
@@ -613,7 +623,7 @@ El cliente recibe su propia copia, con las cantidades de su objetivo.
 *[Captura en el PDF: Añadir una plantilla]*
 
 1. **Plantilla.** Elige uno de tus bloques generales. Debajo ves qué contiene y sus alérgenos.
-2. **Añadir.** Copia también los alimentos que le falten.
+2. **Añadir.** Copia también los alimentos que le falten. Si alguno choca con sus alergias, te pide confirmarlo.
 
 ### Alimentos del cliente
 
@@ -624,6 +634,8 @@ Son los alimentos con los que se montan sus bloques y su menú.
 1. **Traer de los generales.** Copia alimentos de tu lista.
 2. **Nuevo alimento.** Crea uno solo para este cliente.
 3. **Lápiz.** Cambia sus valores solo aquí. La papelera lo quita.
+
+Con «Apuntar alergias» marcas sus alergias y otros alimentos a evitar. El cuestionario no las rellena solo. Cada alimento se reconoce por su nombre: «atún al natural» no incluye «atún en aceite». Que un alimento no lleve aviso no significa que sea seguro: mira siempre la etiqueta.
 
 ### Alimentos del cliente: traer de los generales
 
@@ -682,6 +694,12 @@ Cada sesión muestra ejercicios, series, descanso y el peso que toca.
 1. **Registrar.** Apunta lo que hizo en esa sesión.
 2. **Lápiz.** Cambia a mano el próximo peso.
 3. **Motivo.** Por qué sale ese peso: aquí, completó todas las series.
+
+### Rutina: cómo se hace y fuerza por ejercicio
+
+Cada ejercicio con ilustración lleva su miniatura, que alterna la posición inicial y la final. Púlsala para verla en grande, con los pasos y los consejos.
+
+«Fuerza por ejercicio» sale con dos días registrados del mismo ejercicio. Enseña su mejor peso y su máximo estimado. No cuentan los calentamientos ni las semanas de descarga.
 
 ### Rutina: cambiar el próximo peso
 
@@ -757,6 +775,10 @@ El historial ordena todo lo ocurrido desde el primer día: mediciones, planes, i
 3. **Añadir foto.** Sube una foto de progreso.
 
 Pulsa una foto para verla en grande. Desde ahí también puedes borrarla.
+
+### Historial y fotos: comparar
+
+«Comparar» pone dos fotos de la misma postura lado a lado, con el peso y la cintura de la medición más cercana, de una semana como mucho. Aparece cuando hay dos fotos de una postura.
 
 ### Historial y fotos: añadir una foto
 
@@ -867,7 +889,7 @@ Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
 ## Plantillas generales
 
-Las rutinas, bloques y alimentos del grupo Servicios son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene.
+Las rutinas, bloques y alimentos del grupo Servicios son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. Las plantillas de menú se gestionan desde el Menú semanal de cualquier cliente.
 
 ### Rutinas
 
@@ -897,6 +919,10 @@ El mismo editor sirve para las plantillas y para la rutina de un cliente.
 7. **Tipo de cada serie.** Normal, calentamiento, dropset, rest-pause, myo-reps, cluster o al fallo.
 8. **Progresión.** Usa la del cliente o pon otra solo para ese ejercicio.
 9. **Guardar.** Guarda toda la rutina.
+
+Al escribir el nombre salen tus ejercicios y otros 700 con ilustración. Si escribes uno propio, pulsa «Elegir imagen» para ponerle la que más se parezca.
+
+Para hacer una superserie, pulsa «Unir al anterior». Con tres o más ejercicios es un circuito. Se hacen seguidos y se descansa al acabar la ronda. «Separar» los vuelve a dejar sueltos.
 
 Las flechas de cada ejercicio cambian su orden.
 
@@ -1076,7 +1102,7 @@ Tus datos viven solo en este navegador. Descarga una copia a menudo y guárdala 
 *[Captura en el PDF: Archivos y copia]*
 
 1. **Última copia y espacio usado.** Cuándo hiciste la última copia completa y cuánto sitio has gastado. Avisa a partir del 80 %.
-2. **Descargar copia.** Un archivo con clientes, comidas, rutinas, fotos, archivos, planes, citas y cobros.
+2. **Descargar copia.** Un archivo con clientes, comidas, rutinas, fotos, archivos, planes, citas, cobros y tu marca.
 3. **Restaurar una copia.** Suelta aquí el archivo para recuperar todo. También admite la copia de un solo cliente, que no toca a los demás.
 
 Restaurar la copia completa sustituye todo lo que haya en el panel. Descarga antes una copia de lo actual. Para llevar los datos a otro ordenador, descarga la copia en uno y restáurala en el otro.

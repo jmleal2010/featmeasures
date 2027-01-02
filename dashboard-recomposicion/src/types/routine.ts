@@ -25,6 +25,10 @@ export type Exercise = {
   /** Descanso entre series, en segundos */
   rest?: number;
   notes?: string;
+  /** Ilustración elegida (`src/lib/exercises`). Sin valor: la de su nombre, si la hay. */
+  media?: string;
+  /** Los seguidos con el mismo valor se hacen sin descanso entre ellos: superserie o circuito */
+  superset?: string;
   /** Tipo de cada serie, en orden. Las que falten son normales. */
   setTypes?: SetType[];
   /** Sin valor: progresa como diga el cliente */

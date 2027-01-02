@@ -14,8 +14,11 @@ import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { WEEKDAYS } from 'src/lib/coach';
+import { useDiet, useCurrentClient } from 'src/store/progress-context';
 
-type Props = { open: boolean; from: string; weeks: number; onCopy: (weeks: number[], days: number[]) => void; onClose: () => void };
+import { useAvoidCheck } from '../foods/allergens';
+
+type Props = { open: boolean; from: string; weeks: number; foods: string[]; onCopy: (weeks: number[], days: number[]) => void; onClose: () => void };
 
 /** Repetir un día del menú en otros días y semanas */
 export function CopyDayDialog({ open, onClose, ...other }: Props) {
@@ -28,7 +31,8 @@ export function CopyDayDialog({ open, onClose, ...other }: Props) {
 
 const toggle = (list: number[], value: number) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-function CopyForm({ from, weeks: count, onCopy, onClose }: Omit<Props, 'open'>) {
+function CopyForm({ from, weeks: count, foods, onCopy, onClose }: Omit<Props, 'open'>) {
+  const { blocked, notice } = useAvoidCheck({ diet: useDiet(), avoid: useCurrentClient()?.avoid, foods });
   const [weeks, setWeeks] = useState<number[]>([]);
   const [days, setDays] = useState<number[]>([]);
   const groups = [
@@ -39,6 +43,7 @@ function CopyForm({ from, weeks: count, onCopy, onClose }: Omit<Props, 'open'>) 
     <>
       <DialogTitle>Copiar {from}</DialogTitle>
       <DialogContent>
+        {notice && <Box sx={{ mb: 2 }}>{notice}</Box>}
         <Box sx={{ gap: 3, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
           {groups.map((g) => (
             <div key={g.title}>
@@ -54,7 +59,7 @@ function CopyForm({ from, weeks: count, onCopy, onClose }: Omit<Props, 'open'>) 
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" color="inherit" onClick={onClose}>Cancelar</Button>
-        <Button variant="contained" disabled={!weeks.length || !days.length} onClick={() => { onCopy(weeks, days); onClose(); }}>Copiar</Button>
+        <Button variant="contained" disabled={blocked || !weeks.length || !days.length} onClick={() => { onCopy(weeks, days); onClose(); }}>Copiar</Button>
       </DialogActions>
     </>
   );

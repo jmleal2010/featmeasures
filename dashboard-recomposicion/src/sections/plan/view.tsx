@@ -4,6 +4,7 @@ import type { Meal, PlanDay } from 'src/types/plan';
 
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
@@ -19,6 +20,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { mealFoods } from 'src/lib/menus';
 import { sessionOn } from 'src/lib/routine';
 import { sumMacros } from 'src/lib/nutrition';
 import { useProgress } from 'src/store/progress-context';
@@ -31,11 +33,14 @@ import { Iconify } from 'src/components/iconify';
 
 import { MealDialog } from './meal-dialog';
 import { MacroLabels } from '../common/widgets';
+import { AvoidAlert } from '../foods/allergens';
 import { CopyDayDialog } from './copy-day-dialog';
 import { AdaptedNotice } from '../common/adapted-notice';
 import { Page, FoodRow, GroupLegend } from '../common/ui';
 
 // ----------------------------------------------------------------------
+
+const MenusDialog = dynamic(() => import('./menus-dialog').then((m) => m.MenusDialog));
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -54,6 +59,7 @@ export function PlanView() {
 
   const [editing, setEditing] = useState<number | null>(null); // -1 es una comida nueva
   const [copying, setCopying] = useState(false);
+  const [menus, setMenus] = useState(false);
   const custom = !!state.diet?.days?.[dayKey(week, day)];
 
   const toSave = (meals: Meal[]): PlanDay => ({ rest: selected.writtenAsRest, delta: selected.delta, meals });
@@ -96,11 +102,19 @@ export function PlanView() {
             onChange={(value) => value?.isValid() && setStart(value.format('YYYY-MM-DD'))}
             slotProps={{ textField: { size: 'small', helperText: 'Se ajusta al lunes', sx: { width: 200 } } }}
           />
+          <Button variant="outlined" color="inherit" startIcon={<Iconify icon="solar:copy-bold" />} onClick={() => setMenus(true)}>Plantillas</Button>
           <Button variant="contained" component={RouterLink} href={`${paths.client(client.id).print}?semana=${week + 1}`} startIcon={<Iconify icon="solar:download-bold" />}>Descargar PDF</Button>
         </Box>
       }
     >
       <AdaptedNotice sx={{ mb: 3 }} />
+      <AvoidAlert
+        sx={{ mb: 3 }}
+        places={[
+          ...days.map((d, i) => ({ label: DAYS[i].toLowerCase(), foods: mealFoods(d.meals), onClick: () => setDay(i) })),
+          ...diet.weeks.flatMap((_, w) => (w === week ? [] : { label: `semana ${w + 1}`, foods: adaptedWeek(state, target, diet, w).flatMap((d) => mealFoods(d.meals)), onClick: () => setWeek(w) })),
+        ]}
+      />
       <Tabs value={week} onChange={(_, v) => setWeek(v)} variant="scrollable" aria-label="Semana" sx={{ mb: 2 }}>
         {diet.weeks.map((_, i) => <Tab key={i} label={`Semana ${i + 1}`} />)}
       </Tabs>
@@ -160,7 +174,8 @@ export function PlanView() {
         }}
         onDelete={editing !== null && editing >= 0 && selected.meals.length > 1 ? () => saveDay(selected.meals.filter((_, i) => i !== editing)) : undefined}
       />
-      <CopyDayDialog open={copying} from={`${DAYS[day].toLowerCase()}, semana ${week + 1}`} weeks={diet.weeks.length} onCopy={copyDay} onClose={() => setCopying(false)} />
+      <CopyDayDialog open={copying} from={`${DAYS[day].toLowerCase()}, semana ${week + 1}`} weeks={diet.weeks.length} foods={mealFoods(selected.meals)} onCopy={copyDay} onClose={() => setCopying(false)} />
+      {menus && <MenusDialog open onClose={() => setMenus(false)} />}
     </Page>
   );
 }

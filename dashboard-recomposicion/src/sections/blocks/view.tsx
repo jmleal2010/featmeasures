@@ -11,7 +11,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { PLAN } from 'src/lib/plan';
-import { newBlock } from 'src/lib/blocks';
+import { newBlock, blockFoods } from 'src/lib/blocks';
 import { useProgress } from 'src/store/progress-context';
 
 import { toast } from 'src/components/snackbar';
@@ -21,6 +21,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { Page } from '../common/ui';
 import { BlockDialog } from './block-form';
 import { BlockEditor } from './block-editor';
+import { AvoidAlert } from '../foods/allergens';
 import { ApplyBlockDialog } from './apply-dialog';
 import { AdaptedNotice } from '../common/adapted-notice';
 
@@ -57,6 +58,7 @@ export function BlocksView() {
       }
     >
       <AdaptedNotice sx={{ mb: 3 }} />
+      <AvoidAlert sx={{ mb: 3 }} places={diet.blocks.map((b) => ({ label: b.name, foods: blockFoods(b), onClick: () => setSelected(b.id) }))} />
       <Tabs value={source.id} onChange={(_, v) => setSelected(v)} variant="scrollable" aria-label="Bloque" sx={{ mb: 3 }}>
         {diet.blocks.map((b) => <Tab key={b.id} value={b.id} label={b.name} />)}
       </Tabs>

@@ -4,7 +4,9 @@ import type { Plan, Client, CoachState } from 'src/types/coach';
 import { z } from 'zod';
 
 import { PLAN } from 'src/lib/plan';
+import { EXTRAS } from 'src/lib/extra-measures';
 import { BLOCK_TEMPLATES } from 'src/lib/blocks';
+import { MAX_LOGO, LOGO_FORMAT } from 'src/lib/brand';
 import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
 import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
 
@@ -168,6 +170,8 @@ export const routineSchema = z.object({
               reps: z.string().trim().min(1).max(20),
               rest: z.number().int().min(0).max(MAX_REST).optional(),
               notes: z.string().trim().max(200).optional(),
+              media: z.string().regex(/^[a-z0-9-]{1,80}$/).optional(),
+              superset: z.string().max(40).optional(),
               setTypes: z.array(setType).max(20).optional(),
               progression: progressionSchema.optional(),
             })
@@ -205,6 +209,7 @@ const stateSchema = z.object({
         squat: optionalNumber,
         row: optionalNumber,
         notes: z.string().max(500).optional(),
+        extra: z.partialRecord(z.enum(EXTRAS.map((e) => e.key)), z.number().positive()).optional(),
       })
     )
     .min(1),
@@ -303,6 +308,7 @@ const coachSchema = z
         photos: z.array(z.object({ id: text, date, pose: z.enum(['front', 'side', 'back', 'other']), note: text })),
         files: z.array(z.object({ id: text, name: text.min(1), size: z.number().min(0), date, kind: z.enum(['ficha', 'other']) })).default([]),
         intake: z.object({ date: date.nullable(), source: text, answers: z.record(text, z.string().max(5000)) }).optional(),
+        avoid: z.object({ allergens: z.array(allergen), foods: z.array(z.object({ key: text, name: text })) }).optional(),
       })
     ),
     plans: z.array(
@@ -323,6 +329,7 @@ const coachSchema = z
     routines: z.array(routineSchema).default(TEMPLATES),
     foods: foodsSchema.default(PLAN.foods),
     blocks: z.array(blockSchema.extend({ description: z.string().max(300).optional() })).default(BLOCK_TEMPLATES),
+    menus: z.array(z.object({ id: text, name: text.min(1), description: text.optional(), diet: dietSchema })).optional(),
     autoMenu: z.boolean().default(true),
     notices: z
       .array(
@@ -337,6 +344,13 @@ const coachSchema = z
         })
       )
       .default([]),
+    brand: z
+      .object({
+        name: z.string().max(60).optional(),
+        logo: z.string().regex(LOGO_FORMAT).max(MAX_LOGO).optional(),
+        color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+      })
+      .optional(),
     // Los posibles clientes iban aparte: ahora son clientes pendientes
     leads: z
       .array(

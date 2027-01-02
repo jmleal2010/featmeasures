@@ -22,8 +22,8 @@ import { Iconify } from 'src/components/iconify';
 
 import { GroupDot } from '../common/ui';
 import { GROUP_KEYS } from './food-form';
-import { AllergenLabels } from './allergens';
 import { DataTable } from '../common/data-table';
+import { AvoidLabels, AllergenLabels } from './allergens';
 
 type Props = { diet: Diet; onEdit: (key: string) => void; onDelete: (key: string) => void };
 
@@ -80,6 +80,7 @@ export function FoodTable({ diet, onEdit, onDelete }: Props) {
         <TableRow hover key={key} sx={{ '& td': { whiteSpace: 'nowrap' } }}>
           <TableCell>
             <Box sx={{ typography: 'subtitle2', '&::first-letter': { textTransform: 'uppercase' } }}>{f.name}</Box>
+            <Box sx={{ gap: 0.5, display: 'flex', '&:not(:empty)': { my: 0.5 } }}><AvoidLabels foods={[key]} unchecked={false} /></Box>
             <Box sx={{ typography: 'caption', color: 'text.secondary' }}>{[storeOf(f), f.source].filter(Boolean).join(' · ')}</Box>
             <Box sx={{ maxWidth: 280, whiteSpace: 'normal', typography: 'caption', color: 'text.disabled' }}>{micros.equivalent ? `${CIQUAL}: ${micros.equivalent.name}` : 'Sin equivalente en CIQUAL'}</Box>
           </TableCell>

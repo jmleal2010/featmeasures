@@ -4,7 +4,7 @@ import type { Routine, Workout, Exercise, WeightOverride } from 'src/types/routi
 
 import { toISO } from './format';
 import { activeRoutine } from './routine';
-import { nextLoad, DEFAULT_PROGRESSION } from './progression';
+import { nextLoad, oneRepMax, MAX_REPS_1RM, DEFAULT_PROGRESSION } from './progression';
 
 export const progressionOf = (state: AppState, exercise?: Pick<Exercise, 'progression'>) =>
   exercise?.progression ?? state.progression ?? DEFAULT_PROGRESSION;
@@ -63,3 +63,31 @@ export function saveWorkout(state: AppState, workout: Workout): AppState {
 }
 
 export const removeWorkout = (state: AppState, id: string): AppState => ({ ...state, workouts: state.workouts?.filter((w) => w.id !== id) });
+
+// ----------------------------------------------------------------------
+// Fuerza por ejercicio
+
+export type StrengthPoint = { date: string; weight: number; max: number | null };
+
+/** Mejor peso y mejor 1RM estimado de cada día, por ejercicio. Sin calentamientos ni semanas de descarga. */
+export function strengthHistory(workouts: Workout[] = []) {
+  const history = new Map<string, { name: string; points: StrengthPoint[] }>();
+  workouts.filter((w) => !w.deload).forEach((w) =>
+    w.exercises.forEach(({ name, sets }) => {
+      const work = sets.filter((s) => s.type !== 'warmup' && s.weight && s.reps > 0);
+      if (!work.length) return;
+      const key = name.trim().toLowerCase();
+      const entry = history.get(key) ?? { name, points: [] };
+      const valid = work.filter((s) => s.reps + (s.rir ?? 0) <= MAX_REPS_1RM);
+      const weight = Math.max(...work.map((s) => s.weight!));
+      const max = valid.length ? Math.max(...valid.map(oneRepMax)) : null;
+      const same = entry.points.find((p) => p.date === w.date);
+      if (same) {
+        same.weight = Math.max(same.weight, weight);
+        same.max = max === null ? same.max : Math.max(same.max ?? 0, max);
+      } else entry.points.push({ date: w.date, weight, max });
+      history.set(key, entry);
+    })
+  );
+  return [...history.values()].filter((e) => e.points.length > 1).sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name, 'es'));
+}

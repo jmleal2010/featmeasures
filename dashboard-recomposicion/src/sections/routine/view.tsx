@@ -53,6 +53,7 @@ import { ConfirmDialog } from 'src/components/custom-dialog';
 import { Page } from '../common/ui';
 import { ImportDialog } from './import-dialog';
 import { WorkoutTable } from './workout-table';
+import { StrengthCard } from './strength-card';
 import { AccentShape } from '../common/widgets';
 import { DataTable } from '../common/data-table';
 import { WorkoutDialog } from './workout-dialog';
@@ -162,6 +163,7 @@ export function RoutineView() {
           {routine.sessions.map((s, i) => <SessionTable key={s.id} session={s} onLog={() => setLogging(s)} day={days[i] === undefined ? 'Sin día' : WEEKDAYS[days[i]]} />)}
         </Box>
 
+        <StrengthCard />
         <WorkoutTable />
 
         <DataTable

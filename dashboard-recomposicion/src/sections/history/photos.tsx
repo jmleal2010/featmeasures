@@ -32,7 +32,8 @@ import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
-// Solo hace falta al añadir una foto
+// Solo hacen falta al comparar o al añadir una foto
+const CompareDialog = dynamic(() => import('./compare-dialog').then((m) => m.CompareDialog));
 const DatePicker = dynamic(() => import('@mui/x-date-pickers/DatePicker').then((m) => m.DatePicker), { loading: () => <Skeleton variant="rounded" height={56} /> });
 
 export const POSES: Record<ClientPhoto['pose'], string> = { front: 'Frente', side: 'Perfil', back: 'Espalda', other: 'Otra' };
@@ -138,13 +139,20 @@ function PhotoForm({ onClose }: { onClose: () => void }) {
 export function PhotosCard({ limit }: { limit?: number }) {
   const { client } = useProgress();
   const [open, setOpen] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const comparable = client.photos.some((a, i) => client.photos.findIndex((b) => b.pose === a.pose) < i);
   const photos = [...client.photos].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
   return (
     <Card>
       <CardHeader
         title="Fotos de progreso"
         subheader={client.photos.length ? undefined : 'Todavía no hay ninguna'}
-        action={<Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="solar:camera-add-bold" />} onClick={() => setOpen(true)}>Añadir foto</Button>}
+        action={
+          <Box sx={{ gap: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {comparable && <Button size="small" variant="outlined" color="inherit" onClick={() => setComparing(true)}>Comparar</Button>}
+            <Button size="small" variant="soft" color="primary" startIcon={<Iconify icon="solar:camera-add-bold" />} onClick={() => setOpen(true)}>Añadir foto</Button>
+          </Box>
+        }
       />
       <Box sx={{ p: 3, gap: 2, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))' }}>
         {photos.map((p) => (
@@ -155,6 +163,7 @@ export function PhotosCard({ limit }: { limit?: number }) {
         ))}
       </Box>
       <PhotoDialog open={open} onClose={() => setOpen(false)} />
+      {comparing && <CompareDialog onClose={() => setComparing(false)} />}
     </Card>
   );
 }

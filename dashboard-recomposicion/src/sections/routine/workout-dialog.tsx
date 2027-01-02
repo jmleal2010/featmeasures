@@ -18,6 +18,7 @@ import DialogContent from '@mui/material/DialogContent';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 import { todayISO } from 'src/lib/coach';
+import { supersetTags } from 'src/lib/exercises';
 import { workoutSchema } from 'src/store/repository';
 import { useProgress } from 'src/store/progress-context';
 import { isDeload, baseRoutine, activeRoutine } from 'src/lib/routine';
@@ -32,13 +33,14 @@ import { nextLabel } from './next-weight';
 // ----------------------------------------------------------------------
 
 type Row = { type: SetType; weight: number | null; reps: number | null; extraReps: number | null; rir: number | null };
-type Block = { exerciseId: string; name: string; planned: number; target?: string; step: number; rir: boolean; rows: Row[] };
+type Block = { exerciseId: string; name: string; planned: number; target?: string; tag?: string; step: number; rir: boolean; rows: Row[] };
 
 const blank = (type: SetType, weight: number | null = null): Row => ({ type, weight, reps: null, extraReps: null, rir: null });
 const toRow = ({ type, weight, reps, extraReps, rir }: LoggedSet): Row => ({ type, reps, weight: weight ?? null, extraReps: extraReps ?? null, rir: rir ?? null });
 
 /** Los ejercicios de la sesión, con lo ya apuntado si se está editando */
 function createBlocks(state: AppState, session?: RoutineSession, edit?: Workout): Block[] {
+  const tags = supersetTags(session?.exercises ?? []);
   const blocks = (session?.exercises ?? []).map((e): Block => {
     const logged = edit?.exercises.find((x) => x.exerciseId === e.id);
     const next = nextWeight(state, e);
@@ -48,6 +50,7 @@ function createBlocks(state: AppState, session?: RoutineSession, edit?: Workout)
     return {
       exerciseId: e.id,
       name: logged?.name ?? e.name,
+      tag: tags.get(e.id)?.tag,
       planned: logged?.planned ?? workingSets(e),
       step: progressionOf(state, e).step,
       rir: progressionOf(state, e).method === 'rir',
@@ -153,7 +156,7 @@ function WorkoutForm({ session: picked, edit, onClose }: Props) {
           {blocks.map((block, b) => (
             <Box key={block.exerciseId} sx={{ p: 2, gap: 2, display: 'flex', borderRadius: 1.5, flexDirection: 'column', bgcolor: 'background.neutral' }}>
               <div>
-                <Typography variant="subtitle2">{block.name}</Typography>
+                <Typography variant="subtitle2">{block.tag && `${block.tag} · `}{block.name}</Typography>
                 {block.target && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{block.target}</Typography>}
               </div>
               {block.rows.map((row, r) => {

@@ -21,6 +21,7 @@ import { useAccess } from 'src/auth/session';
 
 import { Page } from '../common/ui';
 import { BodyKpis } from './body-kpis';
+import { ExtraChart } from './extra-chart';
 import { WeightChart } from './weight-chart';
 import { DataTable } from '../common/data-table';
 import { LineChart } from '../common/line-chart';
@@ -87,6 +88,7 @@ export function ProgressView() {
             />
           </Grid>
         </Grid>
+        <ExtraChart />
 
         <DataTable
           paginate
