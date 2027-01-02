@@ -30,7 +30,10 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/nutrition.ts`: calorías, grasa corporal, regla quincenal, mínimos de calorías (`MIN_DAILY_KCAL`) y simulación por fases.
 - `src/lib/plan.ts`: `createDiet` une el plan base con los cambios del cliente y adapta las cantidades.
 - `src/lib/routine.ts`: plantillas de rutina (`CoachState.routines`) y rutinas de cada cliente (`AppState.routines`). Importar siempre copia, con ids nuevos. Las sesiones van en orden y se reparten en los días de entreno.
-- `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar».
+- `src/lib/food.ts`: nutrientes y alérgenos. Sin mirar la etiqueta, un alimento sale siempre «Sin comprobar». `conflictOf` lo compara con `Client.avoid`; nulo no significa seguro.
+- `src/lib/swap.ts`: alimentos equivalentes y cómo se vuelve a montar una comida editada.
+- `src/lib/menus.ts`: plantillas de menú semanal (`CoachState.menus`). Son copias con sus bloques y alimentos; las cantidades salen del objetivo del nuevo cliente.
+- `src/lib/test-alias.ts`: para probar módulos que importan con `src/`.
 - `src/store/food-search.ts`: buscador de productos en Open Food Facts (licencia ODbL: hay que citarla). Solo se le envía el texto buscado.
 - `src/lib/blocks.ts`: plantillas de bloques (`CoachState.blocks`). Aplicar una copia el bloque y los alimentos que falten.
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.

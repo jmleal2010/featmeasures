@@ -4,7 +4,8 @@
 
 > Las capturas están en `Guía de usuario de FitMeasures.pdf`. La guía describe la versión del 29 de diciembre por la mañana (`a58fc56`):
 > sus capturas aún no incluyen el registro de cuentas, los perfiles (entrenador, nutricionista o ambos), los micronutrientes,
-> el plan en PDF, los próximos cobros ni los avisos de copia y de calorías bajas.
+> el plan en PDF, los próximos cobros, los avisos de copia y de calorías bajas, las ilustraciones de los ejercicios, las alergias apuntadas
+> ni las plantillas de menú.
 
 FitMeasures es el panel con el que un nutricionista o preparador lleva a sus clientes: mediciones, comidas, rutinas, citas y cobros. Esta guía recorre todas las pantallas en el orden en que aparecen en el menú.
 
@@ -503,13 +504,17 @@ El menú tiene cinco semanas que se repiten, con las cantidades calculadas para 
 6. **Lista de la compra.** Todo lo que necesita esa semana.
 7. **Descargar PDF.** Prepara el documento para mandárselo al cliente.
 
+«Plantillas» guarda este menú para usarlo con otros clientes, o le pone a este uno guardado. Al aplicarla se sustituyen las cinco semanas, con las cantidades de su objetivo; sus alimentos y bloques no se borran. Antes ves cuántas kcal daría.
+
+Si has apuntado sus alergias, arriba sale qué alimentos del menú no debería comer, con enlaces para ir a cambiarlos.
+
 «Semana de inicio» marca cuándo empieza la semana 1. Siempre se ajusta al lunes. Si has cambiado un día, «Volver al original» recupera sus comidas de partida.
 
 ### Plan en PDF
 
 Se abre con «Descargar PDF», desde Menú semanal o desde Rutina. Elige qué incluir y qué semanas, repasa la vista previa y pulsa «Descargar PDF». En la ventana de imprimir, elige «Guardar como PDF».
 
-Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo.
+Salen las cantidades aprobadas. No salen tus notas privadas ni los cobros, pero sí las notas de cada ejercicio: repásalas antes de enviarlo. Si has apuntado alergias, también salen, con los alimentos que chocan.
 
 Con «Tu marca» pones tu nombre comercial, tu logo (PNG o JPG) y un color. Salen en el PDF de todos tus clientes. Si el color es claro, los títulos se oscurecen para que se lean.
 
@@ -522,9 +527,11 @@ Puedes usar un plato ya hecho o elegir alimento por alimento.
 1. **Bloque.** Qué tipo de comida es. Al lado está la hora.
 2. **Usar un plato.** Rellena la comida con una receta del bloque.
 3. **Añadir alimento.** Suma otro ingrediente. Las etiquetas muestran los macros al momento.
-4. **Alergias.** Avisa de alérgenos y compara con lo que dijo en su cuestionario. Si no respondió, te lo recuerda.
+4. **Alergias.** Enseña los alérgenos, lo que has apuntado y lo que dijo en su cuestionario. Si añades algo que choca, o falta mirar su etiqueta, tienes que confirmarlo.
 5. **Quitar del día.** Elimina esta comida.
 6. **Guardar.** Cambia solo esa comida de ese día.
+
+Cada alimento tiene un botón «Cambiar por otro equivalente». Propone otros de su grupo con la cantidad ya calculada y te dice cuánto cambian las kcal y los macros.
 
 ### Menú semanal: copiar un día
 
@@ -533,7 +540,7 @@ Copia todas las comidas de un día a otros.
 *[Captura en el PDF: Copiar un día]*
 
 1. **Destino.** Marca semanas y días.
-2. **Copiar.** Sustituye las comidas de los días elegidos.
+2. **Copiar.** Sustituye las comidas de los días elegidos. Si alguna choca con sus alergias, te pide confirmarlo.
 
 ### Menú semanal: lista de la compra
 
@@ -616,7 +623,7 @@ El cliente recibe su propia copia, con las cantidades de su objetivo.
 *[Captura en el PDF: Añadir una plantilla]*
 
 1. **Plantilla.** Elige uno de tus bloques generales. Debajo ves qué contiene y sus alérgenos.
-2. **Añadir.** Copia también los alimentos que le falten.
+2. **Añadir.** Copia también los alimentos que le falten. Si alguno choca con sus alergias, te pide confirmarlo.
 
 ### Alimentos del cliente
 
@@ -627,6 +634,8 @@ Son los alimentos con los que se montan sus bloques y su menú.
 1. **Traer de los generales.** Copia alimentos de tu lista.
 2. **Nuevo alimento.** Crea uno solo para este cliente.
 3. **Lápiz.** Cambia sus valores solo aquí. La papelera lo quita.
+
+Con «Apuntar alergias» marcas sus alergias y otros alimentos a evitar. El cuestionario no las rellena solo. Cada alimento se reconoce por su nombre: «atún al natural» no incluye «atún en aceite». Que un alimento no lleve aviso no significa que sea seguro: mira siempre la etiqueta.
 
 ### Alimentos del cliente: traer de los generales
 
@@ -880,7 +889,7 @@ Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
 ## Plantillas generales
 
-Las rutinas, bloques y alimentos del grupo Servicios son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene.
+Las rutinas, bloques y alimentos del grupo Servicios son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. Las plantillas de menú se gestionan desde el Menú semanal de cualquier cliente.
 
 ### Rutinas
 
