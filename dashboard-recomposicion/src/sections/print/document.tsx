@@ -1,13 +1,16 @@
 'use client';
 
 import type { BoxProps } from '@mui/material/Box';
+import type { Brand } from 'src/types/coach';
 import type { Macros } from 'src/types/progress';
 import type { Block, PlanDay } from 'src/types/plan';
 
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
+import { readableColor } from 'src/lib/brand';
 import { nextWeight } from 'src/lib/workouts';
+import { useCoach } from 'src/store/coach-context';
 import { weekStart, setsInOrder } from 'src/lib/print';
 import { fDate, toISO, addDays } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
@@ -37,18 +40,29 @@ const isTime = (text: string) => /^\d{2}:\d{2}$/.test(text);
 
 export function ClientDocument({ kind, parts, weeks }: { kind: string; parts: DocumentParts; weeks: number[] }) {
   const { client } = useProgress();
-  const { user } = useSession();
+  const { brand } = useCoach().state;
   return (
     <Box
       data-color-scheme="light"
-      sx={{ color: 'text.primary', colorScheme: 'light', overflowWrap: 'anywhere', '& section + section': { mt: 4 }, '@media print': { '& section[data-page] ~ section[data-page]': { mt: 0, breakBefore: 'page' } } }}
+      sx={{ color: 'text.primary', colorScheme: 'light', overflowWrap: 'anywhere', ...(brand?.color && { printColorAdjust: 'exact', '& h3': { color: readableColor(brand.color) } }), '& section + section': { mt: 4 }, '@media print': { '& section[data-page] ~ section[data-page]': { mt: 0, breakBefore: 'page' } } }}
     >
-      <Box component="header" sx={{ pb: 2, mb: 3, borderBottom: '2px solid currentColor' }}>
-        <Typography variant="h4" component="h2">{kind} de {client.name}</Typography>
-        <Typography variant="body2" sx={{ mt: 0.5 }}>Preparado por {user?.name} · {fDate(toISO(new Date()))}</Typography>
-      </Box>
+      <DocumentHeader title={`${kind} de ${client.name}`} brand={brand} />
       {(parts.menu || parts.shopping || parts.options) && <FoodPages parts={parts} weeks={weeks} />}
       {parts.routine && <RoutinePages />}
+    </Box>
+  );
+}
+
+/** Con la marca del profesional, si la ha puesto (`CoachState.brand`) */
+export function DocumentHeader({ title, brand, sx }: { title: string; brand?: Brand; sx?: BoxProps['sx'] }) {
+  const { user } = useSession();
+  return (
+    <Box component="header" sx={[{ pb: 2, mb: 3, borderBottom: '2px solid currentColor' }, !!brand?.color && { borderColor: brand.color }, !!brand?.logo && { gap: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      <div>
+        <Typography variant="h4" component="h2" sx={brand?.color ? { color: readableColor(brand.color) } : undefined}>{title}</Typography>
+        <Typography variant="body2" sx={{ mt: 0.5 }}>Preparado por {brand?.name?.trim() || user?.name} · {fDate(toISO(new Date()))}</Typography>
+      </div>
+      {brand?.logo && <Box component="img" src={brand.logo} alt={brand.name?.trim() || 'Logo'} sx={{ maxHeight: 64, maxWidth: '40%', flexShrink: 0, objectFit: 'contain' }} />}
     </Box>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
-import type { Measurement } from 'src/types/progress';
+import type { ExtraKey, Measurement } from 'src/types/progress';
 
 import { z } from 'zod';
 import dayjs from 'dayjs';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -12,15 +13,20 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import MenuItem from '@mui/material/MenuItem';
+import Accordion from '@mui/material/Accordion';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 
 import { toISO } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
+import { FOLDS, EXTRAS, GIRTHS } from 'src/lib/extra-measures';
 
 import { toast } from 'src/components/snackbar';
+import { Iconify } from 'src/components/iconify';
 import { Form, Field } from 'src/components/hook-form';
 
 // ----------------------------------------------------------------------
@@ -30,7 +36,7 @@ const required = (min: number, max: number) =>
     .number({ error: 'Rellena este campo' })
     .min(min, `Mínimo ${min}`)
     .max(max, `Máximo ${max}`);
-const optional = (max: number) => z.number().min(1, 'Mínimo 1').max(max, `Máximo ${max}`).nullable();
+const optional = (max: number, min = 1) => z.number().min(min, `Mínimo ${min}`).max(max, `Máximo ${max}`).nullable();
 
 const schema = z
   .object({
@@ -43,6 +49,7 @@ const schema = z
     squat: optional(600),
     row: optional(500),
     notes: z.string().max(500, 'Máximo 500 caracteres'),
+    extra: z.object(Object.fromEntries(EXTRAS.map((e) => [e.key, optional(e.max, e.min)])) as Record<ExtraKey, ReturnType<typeof optional>>),
   })
   .refine((v) => v.waist > v.neck, { path: ['waist'], message: 'Debe ser mayor que el cuello' });
 
@@ -58,21 +65,28 @@ export function MeasurementDialog({ open, onClose, edit }: Props) {
   );
 }
 
-const MAIN = [
+type NumberField = { name: string; label: string; unit: string; min: number; max: number; step: number };
+
+const MAIN: NumberField[] = [
   { name: 'weight', label: 'Peso medio', unit: 'kg', min: 40, max: 250, step: 0.1 },
   { name: 'waist', label: 'Cintura', unit: 'cm', min: 50, max: 200, step: 0.5 },
   { name: 'neck', label: 'Cuello', unit: 'cm', min: 25, max: 70, step: 0.5 },
 ];
-const LIFTS = [
+const LIFTS: NumberField[] = [
   { name: 'bench', label: 'Press banca', unit: 'kg', min: 1, max: 500, step: 2.5 },
   { name: 'squat', label: 'Sentadilla', unit: 'kg', min: 1, max: 600, step: 2.5 },
   { name: 'row', label: 'Remo', unit: 'kg', min: 1, max: 500, step: 2.5 },
 ];
 
+const extraFields = (list: typeof EXTRAS): NumberField[] => list.map(({ key, ...f }) => ({ ...f, name: `extra.${key}` }));
+/** Para decir arriba qué falta por corregir */
+const LABELS: Record<string, string> = { date: 'Fecha', notes: 'Notas', ...Object.fromEntries([...MAIN, ...LIFTS].map((f) => [f.name, f.label])), ...Object.fromEntries(EXTRAS.map((e) => [e.key, e.label])) };
+
 function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
   const { state, update, latest } = useProgress();
   const taken = state.measurements.map((m) => m.date).filter((d) => d !== edit?.date);
   const today = toISO(new Date());
+  const [more, setMore] = useState(!!edit?.extra);
 
   const methods = useForm<FormInput, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema) as any,
@@ -86,8 +100,11 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       squat: edit?.squat ?? null,
       row: edit?.row ?? null,
       notes: edit?.notes ?? '',
+      extra: Object.fromEntries(EXTRAS.map(({ key }) => [key, edit?.extra?.[key] ?? null])) as Record<ExtraKey, number | null>,
     },
   });
+  const { errors } = methods.formState;
+  const wrong = Object.keys({ ...errors, ...errors.extra }).flatMap((key) => LABELS[key] ?? []);
 
   const onSubmit = methods.handleSubmit((data) => {
     const day = dayjs(data.date);
@@ -100,6 +117,7 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       methods.setError('date', { message: 'Ya hay una medición ese día: edítala en vez de añadir otra' });
       return;
     }
+    const extra = EXTRAS.flatMap(({ key }) => (data.extra[key] === null ? [] : [[key, data.extra[key]]]));
     const item: Measurement = {
       date,
       weight: data.weight,
@@ -110,6 +128,7 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
       squat: data.squat ?? undefined,
       row: data.row ?? undefined,
       notes: data.notes.trim() || undefined,
+      extra: extra.length ? Object.fromEntries(extra) : undefined,
     };
     update((prev) => ({
       ...prev,
@@ -122,9 +141,9 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
   });
 
   const usedForExpenditure = !!edit && state.profile.measured?.date === edit.date;
-  const reference = (name: string) => latest[name as 'weight'] ?? undefined;
+  const reference = (name: string) => (name.startsWith('extra.') ? latest.extra?.[name.slice(6) as ExtraKey] : latest[name as 'weight']) ?? undefined;
 
-  const renderNumbers = (fields: typeof MAIN) => (
+  const renderNumbers = (fields: NumberField[]) => (
     <Box sx={{ gap: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}>
       {fields.map(({ unit, ...f }) => (
         <div key={f.name}>
@@ -138,6 +157,8 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
   return (
     <Form methods={methods} onSubmit={onSubmit}>
       <DialogTitle>{edit ? 'Editar medición' : 'Nueva medición'}</DialogTitle>
+      {/* Fuera de lo que se desplaza: se ve aunque se haya bajado */}
+      {!!wrong.length && <Alert severity="error" sx={{ mx: 3, mb: 2, flexShrink: 0 }}>No se puede guardar. Revisa: {wrong.join(', ')}.</Alert>}
       <DialogContent>
         <Alert severity="info" variant="outlined" sx={{ mb: 3 }}>
           En ayunas, con la media de peso de 3 días. Cintura a la altura del ombligo, sin meter barriga.
@@ -163,6 +184,18 @@ function MeasurementForm({ onClose, edit }: Omit<Props, 'open'>) {
           </Field.Select>
           <Typography variant="overline" sx={{ mb: -2, color: 'text.disabled' }}>Marcas (opcional)</Typography>
           {renderNumbers(LIFTS)}
+          <Accordion disableGutters variant="outlined" expanded={more || !!errors.extra} onChange={(_, open) => setMore(open)} sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
+            <AccordionSummary expandIcon={<Iconify icon="eva:arrow-ios-downward-fill" />} sx={{ '&&&': { px: 2 } }}>
+              <Typography component="span" variant="subtitle2">Más medidas (opcional)</Typography>
+            </AccordionSummary>
+            <AccordionDetails sx={{ '&&&': { px: 2, pb: 2 }, gap: 2, display: 'flex', flexDirection: 'column' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Solo para seguir su evolución: no cambian su % de grasa, los demás cálculos ni los avisos. Mide siempre el mismo lado.
+              </Typography>
+              {renderNumbers(extraFields(GIRTHS))}
+              {renderNumbers(extraFields(FOLDS))}
+            </AccordionDetails>
+          </Accordion>
           <Field.Text name="notes" label="Notas (opcional)" multiline minRows={2} />
         </Box>
       </DialogContent>

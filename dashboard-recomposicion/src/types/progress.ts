@@ -27,6 +27,9 @@ export type Profile = {
   leanGainPerYear: number;
 };
 
+/** Perímetros en cm (pecho, brazo, muslo) y pliegues en mm (los seis restantes) */
+export type ExtraKey = 'chest' | 'arm' | 'thigh' | 'triceps' | 'subscapular' | 'supraspinal' | 'abdominal' | 'thighFold' | 'calf';
+
 export type Measurement = {
   date: string; // YYYY-MM-DD
   weight: number;
@@ -37,6 +40,8 @@ export type Measurement = {
   squat?: number;
   row?: number;
   notes?: string;
+  /** Solo seguimiento (`src/lib/extra-measures`). Sin valor si no se midió nada más. */
+  extra?: Partial<Record<ExtraKey, number>>;
 };
 
 export type BodyGoal = 'weight' | 'fat' | 'lean';

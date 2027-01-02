@@ -98,6 +98,9 @@ export type Notice = {
   reviewed?: boolean;
 };
 
+/** Marca del profesional en el PDF del cliente. `logo`: PNG o JPG ya reducido, en base64. */
+export type Brand = { name?: string; logo?: string; color?: string };
+
 export type CoachState = {
   version: 2;
   clients: Client[];
@@ -113,4 +116,5 @@ export type CoachState = {
   autoMenu: boolean;
   /** Del más reciente al más antiguo (`src/lib/notices`) */
   notices: Notice[];
+  brand?: Brand;
 };

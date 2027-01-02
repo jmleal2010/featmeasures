@@ -4,7 +4,9 @@ import type { Plan, Client, CoachState } from 'src/types/coach';
 import { z } from 'zod';
 
 import { PLAN } from 'src/lib/plan';
+import { EXTRAS } from 'src/lib/extra-measures';
 import { BLOCK_TEMPLATES } from 'src/lib/blocks';
+import { MAX_LOGO, LOGO_FORMAT } from 'src/lib/brand';
 import { ALLERGEN_KEYS, NUTRIENT_KEYS } from 'src/lib/food';
 import { MAX_REST, TEMPLATES, MAX_SESSIONS } from 'src/lib/routine';
 
@@ -207,6 +209,7 @@ const stateSchema = z.object({
         squat: optionalNumber,
         row: optionalNumber,
         notes: z.string().max(500).optional(),
+        extra: z.partialRecord(z.enum(EXTRAS.map((e) => e.key)), z.number().positive()).optional(),
       })
     )
     .min(1),
@@ -339,6 +342,13 @@ const coachSchema = z
         })
       )
       .default([]),
+    brand: z
+      .object({
+        name: z.string().max(60).optional(),
+        logo: z.string().regex(LOGO_FORMAT).max(MAX_LOGO).optional(),
+        color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+      })
+      .optional(),
     // Los posibles clientes iban aparte: ahora son clientes pendientes
     leads: z
       .array(

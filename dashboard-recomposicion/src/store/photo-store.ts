@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 
+import { MAX_LOGO } from 'src/lib/brand';
+
 /**
  * Fotos de los clientes. No caben en localStorage, así que van en IndexedDB.
  * Con servidor, estas funciones pasan a subir y leer archivos.
@@ -71,11 +73,34 @@ export async function readAvatar(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
+const LOGO = { width: 480, height: 240 };
+
+/** Reduce el logo hasta que quepa, sin perder la transparencia de un PNG. Al redibujarlo solo queda la imagen. */
+export async function readLogo(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  const canvas = document.createElement('canvas');
+  let scale = Math.min(1, LOGO.width / bitmap.width, LOGO.height / bitmap.height);
+  let logo = '';
+  do {
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d')!;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    logo = canvas.toDataURL(type, 0.9);
+    scale *= 0.8;
+  } while (logo.length > MAX_LOGO);
+  bitmap.close();
+  return logo;
+}
+
+/** `undefined` mientras la lee; `null` si no está en este navegador */
 export function usePhoto(id: string) {
-  const [src, setSrc] = useState<string | null>(null);
+  const [src, setSrc] = useState<string | null>();
   useEffect(() => {
     let active = true;
-    photoStore.get(id).then((data) => active && setSrc(data ?? null)).catch(() => {});
+    photoStore.get(id).then((data) => active && setSrc(data ?? null)).catch(() => active && setSrc(null));
     return () => {
       active = false;
     };

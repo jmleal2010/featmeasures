@@ -18,6 +18,7 @@ import TimelineItem, { timelineItemClasses } from '@mui/lab/TimelineItem';
 
 import { todayISO } from 'src/lib/coach';
 import { useCoach } from 'src/store/coach-context';
+import { extraText } from 'src/lib/extra-measures';
 import { num, fDate, signed } from 'src/lib/format';
 import { useProgress } from 'src/store/progress-context';
 import { awardTitle, clientAwards } from 'src/lib/badges';
@@ -101,6 +102,7 @@ export function ClientTimeline({ limit }: { limit?: number }) {
               {item.change && <Label color="info">{item.change}</Label>}
             </Box>
             {item.detail && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{item.detail}</Typography>}
+            {!limit && item.measurement?.extra && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{extraText(item.measurement.extra)}</Typography>}
             {item.photos && (
               <Box sx={{ mt: 1, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
                 {item.photos.map((p) => <PhotoThumb key={p.id} photo={p} size="72px" />)}
