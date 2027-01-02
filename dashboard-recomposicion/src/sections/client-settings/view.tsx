@@ -41,7 +41,7 @@ export function ClientSettingsView() {
   });
 
   return (
-    <Page title="Configuración" description={`La foto de perfil y los datos personales de ${name}.`}>
+    <Page title="Datos personales" description={`La foto de perfil y los datos personales de ${name}.`}>
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={3}>

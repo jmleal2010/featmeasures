@@ -66,7 +66,7 @@ export function ReviewsView() {
             {state.autoMenu
               ? 'Tras cada medición te propongo las cantidades nuevas, con una vista previa. No cambia nada hasta que lo apruebes.'
               : 'Solo te aviso de los desvíos y tú cambias los valores a mano.'}{' '}
-            Cada cliente puede tener su propio modo en su Configuración.
+            Cada cliente puede tener su propio modo en su Ficha, en Datos personales.
           </Typography>
         </Card>
       )}

@@ -5,7 +5,7 @@
 > Las capturas están en `Guía de usuario de FitMeasures.pdf`. La guía describe la versión del 29 de diciembre por la mañana (`a58fc56`):
 > sus capturas aún no incluyen el registro de cuentas, los perfiles (entrenador, nutricionista o ambos), los micronutrientes,
 > el plan en PDF, los próximos cobros, los avisos de copia y de calorías bajas, las ilustraciones de los ejercicios, las alergias apuntadas
-> ni las plantillas de menú.
+> ni las plantillas de menú. Desde el 2 de enero, el menú y las pestañas de cada cliente están ordenados de otra forma: sigue el texto.
 
 FitMeasures es el panel con el que un nutricionista o preparador lleva a sus clientes: mediciones, comidas, rutinas, citas y cobros. Esta guía recorre todas las pantallas en el orden en que aparecen en el menú.
 
@@ -30,25 +30,25 @@ El menú de la izquierda lleva a cada pantalla y la barra de arriba está siempr
 
 *[Captura en el PDF: Menú y barra superior]*
 
-1. **Menú.** Tiene tres grupos: Mi negocio, Servicios y Datos. Al abrir un cliente aparece otro grupo con su nombre y sus pantallas.
-2. **Buscador.** Encuentra cualquier pantalla. También se abre con ⌘K.
+1. **Menú.** Tiene tres grupos: Día a día, Biblioteca y Negocio. Al abrir un cliente cambia por sus secciones, con «Clientes» arriba para volver.
+2. **Buscador.** Encuentra cualquier cliente o pantalla. También se abre con ⌘K, o Ctrl+K en Windows.
 3. **Avisos.** La campana guarda los avisos. El número rojo son los que faltan por revisar.
 4. **Ajustes.** Cambia el aspecto de la aplicación.
 5. **Tu cuenta.** Desde aquí cierras la sesión.
 6. **Próxima cita.** La tarjeta muestra la siguiente cita y «Ver calendario» te lleva a ella.
 
-La flecha pequeña junto al menú lo encoge para dejar más sitio. Bajo el título de cada pantalla está la ruta (Panel · Clientes · …): pulsa cualquier parte para volver atrás.
+La flecha pequeña junto al menú lo encoge para dejar más sitio. Bajo el título de las pantallas generales está la ruta: pulsa «Panel» para volver.
 
-### Buscar una pantalla
+### Buscar un cliente o una pantalla
 
-El buscador te lleva a una pantalla sin pasar por el menú.
+El buscador te lleva a un cliente o a una pantalla sin pasar por el menú.
 
 *[Captura en el PDF: Buscador de pantallas]*
 
-1. **Texto.** Escribe parte del nombre.
-2. **Resultado.** Púlsalo para abrir la pantalla. Con Esc cierras el buscador.
+1. **Texto.** Escribe parte del nombre. Puedes juntar cliente y sección: «damián dieta».
+2. **Resultado.** Púlsalo, o pulsa Intro para abrir el primero. Con Esc cierras el buscador.
 
-Para buscar a una persona, usa el buscador de la pantalla Clientes.
+Para buscar por correo o teléfono, usa el buscador de la pantalla Clientes.
 
 ### Ajustes de aspecto
 
@@ -139,7 +139,7 @@ Desde esta tabla encuentras a cualquier cliente, cambias su estado y abres su fi
 2. **Filtros.** Todos, Activos, Pendientes, Medición atrasada y En pausa, con el número de cada uno.
 3. **Plan.** Deja solo a quienes tienen un plan concreto.
 4. **Buscar.** Por nombre, correo o teléfono.
-5. **Fila del cliente.** Púlsala para abrir su ficha rápida.
+5. **Fila del cliente.** Púlsala para abrir su ficha completa. El ojo del final abre la ficha rápida.
 6. **Ficha.** Sube su ficha o cuestionario. Si ya la tiene, puedes verla o descargarla.
 7. **Estado.** Púlsalo para cambiarlo sin abrir la ficha.
 
@@ -182,7 +182,7 @@ Al bajar en la misma ventana eliges cómo empieza.
 
 ### Ficha rápida
 
-Al pulsar un cliente se abre un resumen a la derecha, sin salir de la lista.
+El ojo de cada cliente abre un resumen a la derecha, sin salir de la lista.
 
 *[Captura en el PDF: Ficha rápida]*
 
@@ -355,6 +355,20 @@ Pulsa una cita para abrirla con sus datos.
 
 Cada cliente tiene sus propias comidas, alimentos y rutinas. Lo que cambias en uno no afecta a los demás.
 
+Está ordenado en cinco secciones. En el ordenador salen en el menú de la izquierda; en el móvil, en una barra abajo.
+
+| Sección | Qué lleva |
+|---|---|
+| Resumen | Lo importante de un vistazo |
+| Dieta | Menú semanal, bloques y platos, alimentos, micronutrientes y calculadora |
+| Entreno | Rutina |
+| Progreso | Mediciones, objetivo y fases, historial y fotos, hábitos e insignias |
+| Ficha | Datos personales, archivos y copia |
+
+Un entrenador no ve Dieta y un nutricionista no ve Entreno.
+
+Pulsa el nombre del cliente para pasar a otro sin salir de la pantalla en la que estás.
+
 ### Resumen
 
 El Resumen reúne lo importante del cliente: plan, próxima medición y evolución.
@@ -363,7 +377,7 @@ El Resumen reúne lo importante del cliente: plan, próxima medición y evoluci�
 
 1. **Ficha rápida.** Abre el resumen lateral sobre cualquier pantalla del cliente.
 2. **Estado.** Pendiente, Activo o En pausa.
-3. **Pestañas.** Todas sus pantallas. Son las mismas que salen en el menú con su nombre.
+3. **Secciones.** Cada una lleva a sus pantallas, que salen como pestañas bajo el nombre.
 4. **Nueva medición.** Apunta su control quincenal.
 5. **Tarjetas.** Plan contratado, próxima medición y comidas hechas hoy.
 6. **Decisión.** Qué toca según su última medición: mantener o revisar.
@@ -876,7 +890,7 @@ Puedes guardar o recuperar a un cliente sin tocar a los demás.
 1. **Descargar copia.** Incluye también tus notas privadas: tenlo en cuenta si la compartes.
 2. **Restaurar una copia.** Suelta aquí el archivo que descargaste.
 
-### Configuración del cliente
+### Datos personales del cliente
 
 Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
@@ -889,7 +903,7 @@ Aquí cambias sus datos personales y cómo se tratan sus avisos.
 
 ## Plantillas generales
 
-Las rutinas, bloques y alimentos del grupo Servicios son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. Las plantillas de menú se gestionan desde el Menú semanal de cualquier cliente.
+Las rutinas, bloques y alimentos del grupo Biblioteca son tuyos y sirven para cualquier cliente. Al usarlos, el cliente recibe una copia: cambiar la plantilla después no toca lo que ya tiene. Las plantillas de menú se gestionan desde el Menú semanal de cualquier cliente.
 
 ### Rutinas
 
@@ -1011,7 +1025,7 @@ Open Food Facts lo completan voluntarios. Compara siempre los datos con la etiqu
 
 ## Negocio: planes, suscripciones y facturación
 
-### Planes
+### Tarifas
 
 Los planes son los packs que vendes, con su precio y lo que incluyen. Vienen tres de ejemplo: Basic, Pro y Elite.
 
@@ -1022,7 +1036,7 @@ Los planes son los packs que vendes, con su precio y lo que incluyen. Vienen tre
 3. **Papelera.** Lo borra, salvo que algún cliente lo tenga.
 4. **Asignar a un cliente.** Lo contrata para alguien.
 
-### Planes: crear o editar
+### Tarifas: crear o editar
 
 Escribe un nombre y una descripción corta, y completa el resto.
 
@@ -1035,7 +1049,7 @@ Escribe un nombre y una descripción corta, y completa el resto.
 5. **Qué incluye.** Una característica por línea.
 6. **Guardar.** Lo añade a tus planes.
 
-### Planes: asignar a un cliente
+### Tarifas: asignar a un cliente
 
 Al contratar un plan se anota su primer cobro. Si se repite, los siguientes los anotas en Facturación.
 
@@ -1055,7 +1069,7 @@ Es una pantalla de consulta: quién tiene cada plan, a qué precio y hasta cuán
 1. **Totales.** Suscripciones activas y cuántas hay de cada plan.
 2. **Suscripción.** Precio, recurrencia con su próximo cobro, fechas y último pago.
 
-Para vender o cambiar un plan, ve a Planes.
+Para vender o cambiar un plan, ve a Tarifas.
 
 ### Facturación
 

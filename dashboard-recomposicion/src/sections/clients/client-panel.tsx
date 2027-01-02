@@ -336,7 +336,7 @@ function FoodTab({ client, onClose }: { client: Client; onClose: () => void }) {
           ['Objetivo y fases', links.goal],
           ['Calculadora', links.calculator],
           ['Archivos y copia', links.files],
-          ['Configuración', links.settings],
+          ['Datos personales', links.settings],
         ].filter(([, href]) => canSee(role, href)).map(([label, href]) => (
           <Button key={href} variant="outlined" color="inherit" component={RouterLink} href={href} onClick={onClose}>{label}</Button>
         ))}

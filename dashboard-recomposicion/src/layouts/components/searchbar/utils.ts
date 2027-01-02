@@ -1,56 +1,16 @@
-import type { NavSectionProps } from 'src/components/nav-section';
+import { plain } from 'src/lib/food';
 
-// ----------------------------------------------------------------------
-
-export type NavItem = {
-  title: string;
-  path: string;
-  children?: NavItem[];
-};
-
-export type OutputItem = {
+export type SearchItem = {
   title: string;
   path: string;
   group: string;
+  /** No sale hasta que se escribe algo */
+  onlyIfSearched?: boolean;
 };
 
-const flattenNavItems = (navItems: NavItem[], parentGroup?: string): OutputItem[] => {
-  let flattenedItems: OutputItem[] = [];
-
-  navItems.forEach((navItem) => {
-    const currentGroup = parentGroup ? `${parentGroup}-${navItem.title}` : navItem.title;
-    const groupArray = currentGroup.split('-');
-
-    flattenedItems.push({
-      title: navItem.title,
-      path: navItem.path,
-      group: groupArray.length > 2 ? `${groupArray[0]}.${groupArray[1]}` : groupArray[0],
-    });
-
-    if (navItem.children) {
-      flattenedItems = flattenedItems.concat(flattenNavItems(navItem.children, currentGroup));
-    }
-  });
-  return flattenedItems;
-};
-
-export function flattenNavSections(navSections: NavSectionProps['data']): OutputItem[] {
-  return navSections.flatMap((navSection) =>
-    flattenNavItems(navSection.items, navSection.subheader)
-  );
-}
-
-// ----------------------------------------------------------------------
-
-type ApplyFilterProps = {
-  query: string;
-  inputData: OutputItem[];
-};
-
-export function applyFilter({ inputData, query }: ApplyFilterProps): OutputItem[] {
-  if (!query) return inputData;
-
-  return inputData.filter(({ title, path, group }) =>
-    [title, path, group].some((field) => field?.toLowerCase().includes(query.toLowerCase()))
-  );
+/** Cada palabra puede estar en el título o en el grupo: «damian dieta» lleva a la dieta de Damián */
+export function applyFilter(items: SearchItem[], query: string) {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return items.filter((i) => !i.onlyIfSearched);
+  return items.filter(({ title, group }) => words.every((word) => plain(`${title} ${group}`).includes(word)));
 }

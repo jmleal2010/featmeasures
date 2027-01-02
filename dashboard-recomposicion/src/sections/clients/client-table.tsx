@@ -3,8 +3,13 @@
 import type { Client } from 'src/types/coach';
 
 import Box from '@mui/material/Box';
+import Tooltip from '@mui/material/Tooltip';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
+import IconButton from '@mui/material/IconButton';
+
+import { paths } from 'src/routes/paths';
+import { useRouter } from 'src/routes/hooks';
 
 import { fCurrency } from 'src/utils/format-number';
 
@@ -13,6 +18,7 @@ import { useCoach } from 'src/store/coach-context';
 import { isActive, fullMonth, isTracked, checkStatus, sumPayments, lastMeasurement } from 'src/lib/coach';
 
 import { Label } from 'src/components/label';
+import { Iconify } from 'src/components/iconify';
 
 import { StatusMenu } from './status-menu';
 import { useClientPanel } from './client-panel';
@@ -22,10 +28,11 @@ import { PlanLabel, ClientName, clickableRow } from './parts';
 
 type Props = { clients: Client[]; title?: string; subheader?: string; action?: React.ReactNode; toolbar?: React.ReactNode; emptyText?: string };
 
-/** Al pulsar una fila se abre la ventana del cliente */
+/** Al pulsar una fila se abre la ficha completa; el ojo abre la rápida */
 export function ClientTable({ clients, ...other }: Props) {
   const { state } = useCoach();
-  const openClient = useClientPanel();
+  const router = useRouter();
+  const openPanel = useClientPanel();
   return (
     <DataTable
       paginate
@@ -39,6 +46,7 @@ export function ClientTable({ clients, ...other }: Props) {
         { id: 'billed', label: 'Facturado', align: 'right' },
         { id: 'debt', label: 'Sin cobrar', align: 'right' },
         { id: 'status', label: 'Estado' },
+        { id: 'quick' },
       ]}
       rows={clients.map((client) => {
         const last = isTracked(client) ? lastMeasurement(client) : null;
@@ -46,7 +54,7 @@ export function ClientTable({ clients, ...other }: Props) {
         const payments = state.payments.filter((p) => p.clientId === client.id);
         const debt = sumPayments(payments.filter((p) => !p.paidAt));
         return (
-          <TableRow key={client.id} {...clickableRow(`Abrir ${client.name}`, () => openClient(client.id))}>
+          <TableRow key={client.id} {...clickableRow(`Abrir ${client.name}`, () => router.push(paths.client(client.id).root))}>
             <TableCell><ClientName client={client} /></TableCell>
             <TableCell><FichaActions client={client} /></TableCell>
             <TableCell>
@@ -65,6 +73,9 @@ export function ClientTable({ clients, ...other }: Props) {
             <TableCell align="right">{fCurrency(sumPayments(payments))}</TableCell>
             <TableCell align="right" sx={debt ? { typography: 'subtitle2', color: 'warning.dark' } : undefined}>{fCurrency(debt)}</TableCell>
             <TableCell><StatusMenu client={client} /></TableCell>
+            <TableCell align="right" onClick={(event) => event.stopPropagation()}>
+              <Tooltip title="Ficha rápida"><IconButton aria-label={`Ficha rápida de ${client.name}`} onClick={() => openPanel(client.id)}><Iconify icon="solar:eye-bold" /></IconButton></Tooltip>
+            </TableCell>
           </TableRow>
         );
       })}

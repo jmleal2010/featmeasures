@@ -16,10 +16,9 @@ type Props = Omit<ListItemButtonProps, 'title'> & {
   href: string;
   labels: string[];
   title: { text: string; highlight: boolean }[];
-  path: { text: string; highlight: boolean }[];
 };
 
-export function ResultItem({ title, path, labels, href, sx, ...other }: Props) {
+export function ResultItem({ title, labels, href, sx, ...other }: Props) {
   const linkProps = isExternalLink(href)
     ? { component: 'a', href, target: '_blank', rel: 'noopener noreferrer' }
     : { component: RouterLink, href };
@@ -55,21 +54,6 @@ export function ResultItem({ title, path, labels, href, sx, ...other }: Props) {
             sx={{
               ...(part.highlight && {
                 color: 'primary.main',
-              }),
-            }}
-          >
-            {part.text}
-          </Box>
-        ))}
-        secondary={path.map((part, index) => (
-          <Box
-            key={index}
-            component="span"
-            sx={{
-              color: 'text.secondary',
-              ...(part.highlight && {
-                color: 'primary.main',
-                fontWeight: 'fontWeightSemiBold',
               }),
             }}
           >

@@ -33,16 +33,7 @@ export function Page({ title, description, action, children }: PageProps) {
     <DashboardContent maxWidth="xl">
       <CustomBreadcrumbs
         heading={title}
-        links={[
-          { name: 'Panel', href: paths.dashboard.root },
-          ...(client
-            ? [
-                { name: 'Clientes', href: paths.dashboard.clients },
-                { name: client.name, href: paths.client(client.id).root },
-              ]
-            : []),
-          { name: title },
-        ]}
+        links={client ? [] : [{ name: 'Panel', href: paths.dashboard.root }, { name: title }]} // en un cliente ya lo dicen el menú y las pestañas
         action={action}
         sx={{ mb: description ? 2 : { xs: 3, md: 5 } }}
       />

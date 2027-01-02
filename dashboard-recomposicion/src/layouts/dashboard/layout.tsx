@@ -21,10 +21,10 @@ import { VerticalDivider } from './content';
 import { NavVertical } from './nav-vertical';
 import { NavHorizontal } from './nav-horizontal';
 import { Searchbar } from '../components/searchbar';
-import { useNavData } from '../nav-config-dashboard';
 import { MenuButton } from '../components/menu-button';
 import { AccountButton } from '../components/account-button';
 import { SettingsButton } from '../components/settings-button';
+import { useNavData, useSearchItems } from '../nav-config-dashboard';
 import { dashboardLayoutVars, dashboardNavColorVars } from './css-vars';
 import { MainSection, layoutClasses, HeaderSection, LayoutSection } from '../core';
 
@@ -59,6 +59,7 @@ export function DashboardLayout({
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
   const clientNavData = useNavData();
+  const searchItems = useSearchItems();
   const navData = slotProps?.nav?.data ?? clientNavData;
 
   const isNavMini = settings.state.navLayout === 'mini';
@@ -126,7 +127,7 @@ export function DashboardLayout({
       rightArea: (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0, sm: 0.75 } }}>
           {/** @slot Searchbar */}
-          <Searchbar data={navData} />
+          <Searchbar items={searchItems} />
 
           {/** @slot Notifications */}
           <ReviewsButton />

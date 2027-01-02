@@ -58,7 +58,7 @@ export function ClientsView() {
   return (
     <Page
       title="Clientes"
-      description="Pulsa un cliente para ver sus datos. Pulsa su estado para cambiarlo: solo los activos cuentan en facturación."
+      description="Pulsa un cliente para abrir su ficha. Pulsa su estado para cambiarlo: solo los activos cuentan en facturación."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setCreating(true)}>Nuevo cliente</Button>}
     >
       <ClientTable

@@ -2,7 +2,7 @@
 
 import type { BoxProps } from '@mui/material/Box';
 import type { Breakpoint } from '@mui/material/styles';
-import type { NavSectionProps } from 'src/components/nav-section';
+import type { SearchItem } from './utils';
 
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -21,27 +21,30 @@ import Dialog, { dialogClasses } from '@mui/material/Dialog';
 import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 import InputBase, { inputBaseClasses } from '@mui/material/InputBase';
 
+import { useRouter } from 'src/routes/hooks';
+
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
 import { SearchNotFound } from 'src/components/search-not-found';
 
+import { applyFilter } from './utils';
 import { ResultItem } from './result-item';
-import { applyFilter, flattenNavSections } from './utils';
 
 // ----------------------------------------------------------------------
 
 export type SearchbarProps = BoxProps & {
-  data?: NavSectionProps['data'];
+  items: SearchItem[];
 };
 
 const breakpoint: Breakpoint = 'sm';
 
-export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps) {
+export function Searchbar({ items, sx, ...other }: SearchbarProps) {
   const theme = useTheme();
   const smUp = useMediaQuery(theme.breakpoints.up(breakpoint));
 
   const { value: open, onFalse: onClose, onTrue: onOpen, onToggle } = useBoolean();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleClose = useCallback(() => {
@@ -51,7 +54,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (event.metaKey && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         onToggle();
         setSearchQuery('');
@@ -72,16 +75,7 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
     setSearchQuery(event.target.value);
   }, []);
 
-  const formattedNavItems = flattenNavSections(navItems);
-
-  const dataFiltered = useMemo(
-    () =>
-      applyFilter({
-        inputData: formattedNavItems,
-        query: searchQuery,
-      }),
-    [formattedNavItems, searchQuery]
-  );
+  const dataFiltered = useMemo(() => applyFilter(items, searchQuery), [items, searchQuery]);
 
   const notFound = searchQuery && !dataFiltered.length;
 
@@ -156,16 +150,12 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
         const matchesTitle = match(item.title, searchQuery, { insideWords: true });
         const partsTitle = parse(item.title, matchesTitle);
 
-        const matchesPath = match(item.path, searchQuery, { insideWords: true });
-        const partsPath = parse(item.path, matchesPath);
-
         return (
-          <MenuItem disableRipple key={`${item.title}${item.path}`}>
+          <MenuItem disableRipple key={item.path}>
             <ResultItem
-              path={partsPath}
               title={partsTitle}
               href={item.path}
-              labels={item.group.split('.')}
+              labels={[item.group]}
               onClick={handleClose}
             />
           </MenuItem>
@@ -194,9 +184,14 @@ export function Searchbar({ data: navItems = [], sx, ...other }: SearchbarProps)
         <InputBase
           fullWidth
           autoFocus={open}
-          placeholder="Buscar pantalla..."
+          placeholder="Buscar un cliente o una pantalla"
           value={searchQuery}
           onChange={handleSearch}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || !searchQuery.trim() || !dataFiltered.length) return;
+            router.push(dataFiltered[0].path);
+            handleClose();
+          }}
           startAdornment={
             <InputAdornment position="start">
               <Iconify icon="eva:search-fill" width={24} sx={{ color: 'text.disabled' }} />
