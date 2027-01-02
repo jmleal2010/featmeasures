@@ -52,6 +52,8 @@ export type NavItemDataProps = Pick<NavItemStateProps, 'disabled'> & {
   info?: string[] | React.ReactNode;
   caption?: string;
   deepMatch?: boolean;
+  /** Para decir a mano si está abierto: una sección puede tener varias pantallas */
+  active?: boolean;
   allowedRoles?: string | string[];
   children?: NavItemDataProps[];
 };

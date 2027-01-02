@@ -27,7 +27,7 @@ export function NavList({
 
   const pathname = usePathname();
 
-  const isActive = isActiveLink(pathname, data.path, data.deepMatch ?? !!data.children);
+  const isActive = data.active ?? isActiveLink(pathname, data.path, data.deepMatch ?? !!data.children);
 
   const {
     open,

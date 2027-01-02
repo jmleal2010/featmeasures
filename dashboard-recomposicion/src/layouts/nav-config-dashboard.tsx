@@ -1,5 +1,6 @@
 'use client';
 
+import type { SearchItem } from './components/searchbar/utils';
 import type { NavSectionProps } from 'src/components/nav-section';
 
 import { useMemo } from 'react';
@@ -10,7 +11,9 @@ import { paths } from 'src/routes/paths';
 import { canSee } from 'src/lib/roles';
 import { CONFIG } from 'src/global-config';
 import { useCoach } from 'src/store/coach-context';
+import { openSection, clientSections } from 'src/lib/client-sections';
 
+import { Iconify } from 'src/components/iconify';
 import { SvgColor } from 'src/components/svg-color';
 
 import { useAccess } from 'src/auth/session';
@@ -57,35 +60,38 @@ const ICONS = {
 
 const navData: NavSectionProps['data'] = [
   {
-    subheader: 'Mi negocio',
+    subheader: 'Día a día',
     items: [
       { title: 'Panel', path: paths.dashboard.root, icon: ICONS.dashboard },
       { title: 'Clientes', path: paths.dashboard.clients, icon: ICONS.user, deepMatch: true },
-      { title: 'Avisos', path: paths.dashboard.reviews, icon: ICONS.mail },
       { title: 'Calendario', path: paths.dashboard.calendar, icon: ICONS.calendar },
-      { title: 'Facturación', path: paths.dashboard.billing, icon: ICONS.invoice },
+      { title: 'Avisos', path: paths.dashboard.reviews, icon: ICONS.mail },
     ],
   },
   {
-    subheader: 'Servicios',
+    subheader: 'Biblioteca',
     items: [
-      { title: 'Planes', path: paths.dashboard.plans, icon: ICONS.course },
       { title: 'Rutinas', path: paths.dashboard.routines, icon: ICONS.job },
       { title: 'Bloques', path: paths.dashboard.blocks, icon: ICONS.kanban },
       { title: 'Alimentos', path: paths.dashboard.foods, icon: ICONS.ecommerce },
-      { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
     ],
   },
   {
-    subheader: 'Datos',
-    items: [{ title: 'Archivos y copia', path: paths.dashboard.files, icon: ICONS.folder }],
+    subheader: 'Negocio',
+    items: [
+      { title: 'Facturación', path: paths.dashboard.billing, icon: ICONS.invoice },
+      { title: 'Tarifas', path: paths.dashboard.plans, icon: ICONS.course },
+      { title: 'Suscripciones', path: paths.dashboard.subscriptions, icon: ICONS.label },
+      { title: 'Archivos y copia', path: paths.dashboard.files, icon: ICONS.folder },
+    ],
   },
 ];
 
-/** Dentro de un cliente se añade su menú, con todo lo que se puede organizar para él. */
+/** El menú lateral: el general o, dentro de un cliente, solo sus secciones. */
 export function useNavData(): NavSectionProps['data'] {
   const { state } = useCoach();
-  const id = usePathname().match(/^\/dashboard\/clientes\/([^/]+)/)?.[1];
+  const pathname = usePathname();
+  const id = pathname.match(/^\/dashboard\/clientes\/([^/]+)/)?.[1];
   const client = state.clients.find((c) => c.id === id);
   const clientId = client?.id;
   const name = client?.name;
@@ -93,33 +99,34 @@ export function useNavData(): NavSectionProps['data'] {
   const { role } = useAccess();
 
   return useMemo(() => {
-    // Solo lo que usa su perfil
-    const visible = navData.map((group) => ({ ...group, items: group.items.filter((item) => canSee(role, item.path)) }));
-    if (!clientId || !name) return visible;
-    const links = paths.client(clientId);
-    const [business, ...others] = visible;
+    if (!clientId || !name) return navData.map((group) => ({ ...group, items: group.items.filter((item) => canSee(role, item.path)) })); // solo lo que usa su perfil
+    const sections = clientSections(clientId, role);
+    const { section } = openSection(sections, clientId, pathname);
     return [
-      { ...business, items: business.items.map((item) => ({ ...item, deepMatch: false })) },
+      { items: [{ title: 'Clientes', path: paths.dashboard.clients, deepMatch: false, icon: <Iconify icon="eva:arrow-ios-back-fill" /> }] },
       {
         subheader: name,
-        items: [
-          { title: 'Resumen', path: links.root, icon: ICONS.analytics },
-          { title: 'Progreso', path: links.progress, icon: ICONS.banking },
-          { title: 'Hábitos', path: links.habits, icon: ICONS.habits },
-          { title: 'Insignias', path: links.badges, icon: ICONS.medal },
-          { title: 'Menú semanal', path: links.plan, icon: ICONS.menuItem },
-          { title: 'Bloques y platos', path: links.blocks, icon: ICONS.kanban },
-          { title: 'Alimentos', path: links.foods, icon: ICONS.ecommerce },
-          { title: 'Micronutrientes', path: links.micros, icon: ICONS.label },
-          { title: 'Rutina', path: links.routine, icon: ICONS.job },
-          { title: 'Objetivo y fases', path: links.goal, icon: ICONS.tour },
-          { title: 'Historial y fotos', path: links.history, icon: ICONS.blog },
-          { title: 'Calculadora', path: links.calculator, icon: ICONS.params },
-          { title: 'Archivos y copia', path: links.files, icon: ICONS.file },
-          { title: 'Configuración', path: links.settings, icon: ICONS.user },
-        ].filter((item) => canSee(role, item.path)).slice(0, tracked ? undefined : 1), // sin sus medidas no hay nada más que enseñar
+        items: sections
+          .slice(0, tracked ? undefined : 1) // sin sus medidas no hay nada más que enseñar
+          .map((s) => ({ title: s.title, path: s.pages[0].path, icon: icon(s.icon), active: s.title === section.title })),
       },
-      ...others,
     ];
-  }, [clientId, name, tracked, role]);
+  }, [clientId, name, tracked, role, pathname]);
+}
+
+/** Lo que encuentra el buscador: el menú general y las pantallas de cada cliente. */
+export function useSearchItems(): SearchItem[] {
+  const { state } = useCoach();
+  const { role } = useAccess();
+  return useMemo(
+    () => [
+      ...navData.flatMap(({ subheader = '', items }) => items.filter((item) => canSee(role, item.path)).map(({ title, path }) => ({ title, path, group: subheader }))),
+      ...state.clients.flatMap((c) =>
+        clientSections(c.id, role)
+          .slice(0, c.state ? undefined : 1)
+          .flatMap((s, i) => s.pages.map((p) => ({ title: i ? `${c.name} · ${p.title}` : c.name, path: p.path, group: i ? s.title : 'Cliente', onlyIfSearched: i > 0 })))
+      ),
+    ],
+    [state.clients, role]
+  );
 }

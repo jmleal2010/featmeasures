@@ -39,6 +39,7 @@ Usuario local: `juan`, contraseña `juan`. Damián es un cliente de prueba con d
 - `src/lib/measurements.ts`: qué arrastra corregir o borrar una medición (metas, fase, ajustes e historial). Las cantidades no cambian: avisa la revisión.
 - `src/lib/review.ts`: revisión de cada medición. Las cantidades salen del peso aprobado (`AppState.menu`), no del último: una medición nueva solo genera un aviso y, en modo automático, una propuesta, que no baja del mínimo de calorías.
 - `src/lib/notices.ts`: avisos guardados, uno por medición. Se actualizan con cada cambio en `CoachProvider`, y la campana y Avisos los muestran aunque ya estén revisados.
+- `src/lib/client-sections.ts`: las cinco secciones de un cliente y sus pantallas. De aquí salen el menú lateral, las pestañas, la barra del móvil y el buscador.
 - `src/lib/roles.ts`: perfiles (entrenador, nutricionista, ambos o cliente) y qué pantallas ve cada uno (`canSee`). Dentro de las pantallas comunes, `useAccess()` dice si lleva la comida (`food`) y el entrenamiento (`training`). Ocultar no borra nada. El espacio del cliente está pendiente de tener servidor.
 - `src/auth/session.ts`: cuentas de este navegador, con el perfil que eligen en `/bienvenida`. Cada una guarda sus datos aparte (`repositoryOf`) y empieza con un cliente de ejemplo que se puede borrar (`createNew`).
 - `src/lib/micros.ts`: micronutrientes del menú frente a los valores de la EFSA. Un dato que falta no es un cero: sin datos de casi todo el menú no se habla de carencia. Solo lo ve quien lleva la comida.

@@ -46,7 +46,7 @@ export function PlansView() {
 
   return (
     <Page
-      title="Planes"
+      title="Tarifas"
       description="Los packs que vendes, con su precio y lo que incluyen. Lo demás se ajusta luego en la ficha de cada cliente."
       action={<Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => setEditing('new')}>Nuevo plan</Button>}
     >

@@ -85,7 +85,7 @@ export function OverviewView() {
           <SummaryWidget
             title="Plan contratado"
             value={client.plan?.name ?? NO_PLAN}
-            detail={!client.plan || !progress ? 'Asígnale uno en Planes' : progress.finished ? `Terminó el ${fDate(progress.end)}` : `Semana ${progress.week} de ${client.plan.weeks}`}
+            detail={!client.plan || !progress ? 'Asígnale uno en Tarifas' : progress.finished ? `Terminó el ${fDate(progress.end)}` : `Semana ${progress.week} de ${client.plan.weeks}`}
             tone={progress?.finished ? 'warning' : undefined}
             icon={<BookingIllustration />}
           />
